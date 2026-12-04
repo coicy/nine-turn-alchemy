@@ -1,5 +1,9 @@
 # 九转丹坊源码模块地图（V220 综合版）
 
+## V221 当前入口
+
+`index.html` 由 `bundle-manifest.json` 的 2 个 CSS 与 8 个 JS 模块构建，主体为 `spot-game.js`、`spot-tools.js`、`spot-growth-frames.js`、`fast-sim.css` 和 `spot-entry.css`。旧 V220 入口及其原包体以 `index-v220-preserved.html` 和 `v220-preserved-bundle.*` 保留。以下内容为 V220 结构追溯。
+
 历史迭代积累的 125 个零散运行文件（54 CSS + 71 JS）已按原有加载与层叠顺序综合收口为 **8 个样式模块 + 31 个脚本模块**（原件备份于 `archive/merged-warm-cinnabar/` 与 `archive/consolidated-v220/`）。修改业务或样式前先查下表直达目标模块。
 
 ## 一、运行与打包入口

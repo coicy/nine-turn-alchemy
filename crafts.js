@@ -4,7 +4,7 @@
  const defs=[
   {id:'bird',name:'机关鸟',material:'机关鸟器料',price:90,multiplier:1.8,atlas:'bird',customerId:'courier-shen',need:'机关鸟',reason:'山路不通，想买一只送信过山的机关鸟。',forms:["传话木雀", "驿路木鸽", "展翼木鸽", "铜翼信鸽", "长尾信隼", "展翼信隼", "双筒信燕", "复翼信使", "驮篮木鹤", "远驿信鹤", "巡天信鹤"]},
   {id:'lion',name:'守门石狮',material:'石狮器料',price:110,multiplier:2,atlas:'lion',customerId:'clothier-lu',need:'守门石狮',reason:'布庄夜里无人看守，想添一头能认门的石狮。',forms:["警门石兽", "守院石狮", "巡门石狮", "抬爪灵狮", "镇门踏珠狮", "伏地护狮", "镇宅立狮", "守院双镇狮", "探路石狮", "镇关伏狮", "门庭护法狮"]},
-  {id:'home',name:'随身洞府',material:'洞府器料',price:220,multiplier:3,atlas:'home',customerId:'traveller-lin',need:'随身洞府',reason:'远行借宿总不方便，想买一处能随身带走的住处。',forms:["栖身石屋", "靠山小屋", "安居小院", "双间合院", "临岩居", "月门小院", "连桥居", "重楼人家", "临崖小筑", "三合院", "方寸家园"]},
+  {id:'home',name:'缩景山居',material:'山居器料',price:220,multiplier:3,atlas:'home',customerId:'traveller-lin',need:'缩景山居',reason:'远行在外总念着家宅，想买一座能收进箱笼的缩景山居。',forms:["栖身石屋", "靠山小屋", "安居小院", "双间合院", "临岩居", "月门小院", "连桥居", "重楼人家", "临崖小筑", "三合院", "方寸家园"]},
   {id:'beast',name:'机关驮兽',material:'驮兽器料',price:130,multiplier:2.2,atlas:'beast',customerId:'merchant-zhou',need:'机关驮兽',reason:'山路运货费人，想买一头能驮箱笼的机关兽。',forms:["驮包木牛", "双篓木牛", "架货木牛", "双箱铜牛", "长脚驮牛", "驮桶机关牛", "辎重机关牛", "遮雨驮牛", "越岭驮兽", "重载机关牛", "远行辎重兽"]},
   {id:'tower',name:'守御建筑',material:'守御器料',price:180,multiplier:2.6,atlas:'tower',customerId:'watch-qin',need:'守御建筑',reason:'夜巡缺少望哨，想买一座能示警的缩形塔楼。',forms:["示警石标", "露台望哨", "梯木哨塔", "石基望楼", "木栅关门", "石拱门楼", "护关大门", "双台关隘", "四角石寨", "山关重垒", "方寸城塞"]},
   {id:'spring',name:'石泉水脉',material:'石泉器料',price:120,multiplier:2.1,atlas:'spring',customerId:'farmer-lu',need:'石泉水脉',reason:'旱时取水不便，想买一处能出清泉的石台。',forms:["滴泉石", "双眼泉台", "裂岩泉池", "双瀑石拱", "上下叠泉", "引水石渠", "三池连泉", "石门双池", "环岩水库", "三瀑流泉", "方寸水脉"]}

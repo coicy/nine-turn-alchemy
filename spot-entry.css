@@ -1,0 +1,71 @@
+.spot-entry {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #e8d7b4 url("assets/scene-entry/warm-cinnabar/room-desktop-closed.webp") center / cover no-repeat;
+}
+
+.spot-entry[hidden] {
+  display: none;
+}
+
+.spot-entry-card {
+  width: min(100%, 340px);
+  padding: 32px 28px;
+  text-align: center;
+  background: rgba(250, 239, 214, 0.96);
+  border: 1px solid #997a4e;
+  box-shadow: 0 12px 40px rgba(63, 38, 17, 0.25);
+}
+
+.spot-entry-card img {
+  display: block;
+  width: min(100%, 240px);
+  margin: 0 auto 28px;
+}
+
+.spot-entry-card button {
+  width: 100%;
+  min-height: 48px;
+  color: #fff7e6;
+  background: #953e2b;
+  border: 1px solid #6f3023;
+  font: inherit;
+  cursor: pointer;
+}
+
+.spot-entry-card button:focus-visible {
+  outline: 3px solid #51341f;
+  outline-offset: 3px;
+}
+
+.spot-entry-card .spot-secondary,
+.spot-slot-list button {
+  margin-top: 8px;
+  color: #583920;
+  background: #f8eed8;
+  border-color: #ac926e;
+}
+
+.spot-slot-list[hidden] {
+  display: none;
+}
+
+.spot-entry-card button[aria-pressed="true"] {
+  border-color: #953e2b;
+  box-shadow: inset 3px 0 #953e2b;
+}
+
+.spot-entry-card button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 650px) {
+  .spot-entry {
+    background-image: url("assets/scene-entry/warm-cinnabar/room-mobile-closed.webp");
+  }
+}

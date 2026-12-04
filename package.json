@@ -1,12 +1,14 @@
 {
   "name": "nine-turn-alchemy-github",
   "private": true,
-  "version": "220.0.0",
+  "version": "221.0.0",
   "description": "九转丹坊浏览器原型验证工具",
   "scripts": {
     "build": "node build-bundle.cjs",
     "build:check": "node build-bundle.cjs --check",
-    "verify:core": "node build-bundle.cjs --check && node verify-logic-fixes.cjs && node verify-economy.cjs && node verify-crafts.cjs && node verify-save-slots.cjs",
+    "verify:core": "node build-bundle.cjs --check && node verify-spot-rules.cjs && node verify-economy.cjs && node verify-crafts.cjs && node verify-save-slots.cjs",
+    "verify:headless": "node verify-headless-phase3.cjs",
+    "verify:headless-real": "node verify-headless-real.cjs",
     "verify:painted-scenes": "node verify-painted-scenes.cjs"
   },
   "devDependencies": {

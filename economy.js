@@ -34,12 +34,12 @@ const TOOL_DEFS=[
 {id:'steady_talisman',name:'稳元符',price:580,day:8,description:'每炉首次满9转归元时，归元药力保底+12。',school:'stable'},
 {id:'slow_plate',name:'缓升盘',price:620,day:9,description:'炸炉率始终降低8%，但30转起成丹药力降低8%。',school:'stable'},
 {id:'pressure_plate',name:'炉压盘',price:420,day:6,description:'炸炉率提高18%，药力创新高时攒下的余火+18%。',school:'overload'},
-{id:'red_nail',name:'赤焰钉',price:460,day:7,description:'6转起炸炉率提高22%；药力≥120时，创新高攒下的余火+22%。',school:'overload'},
-{id:'fissure_cone',name:'裂炉锥',price:500,day:8,description:'炉险曾达30%后，成功时药力+5%（限3次）；药力≥180时余火+15%；9转起炸炉率+12%。',school:'overload'},
+{id:'red_nail',name:'赤焰钉',price:460,day:7,description:'6转起炸炉率提高22%；催炼前药力≥120时，创新高攒下的余火+22%。',school:'overload'},
+{id:'fissure_cone',name:'裂炉锥',price:500,day:8,description:'炉险曾达30%后，成功时药力+5%（限3次）；催炼前药力≥180时余火+15%；9转起炸炉率+12%。',school:'overload'},
 {id:'reverse_lamp',name:'逆命灯',price:560,day:9,description:'炸炉被挡或丹受损时，将当次风险值的35%攒入余火。',school:'overload'},
 {id:'scorch_seal',name:'焦痕印',price:600,day:10,description:'每次真实受损，使本炉后续攒下的余火+8%，最多+32%。',school:'overload'},
 {id:'ignite_pearl',name:'引爆珠',price:640,day:11,description:'每连续1次未受损，创新高攒下的余火+5%，最多+25%。',school:'overload'},
-{id:'risk_ruler',name:'归险尺',price:700,day:12,description:'非护炉炼制时，将当前炸炉率的20%按2倍转为下次九转归元倍率（归元兑现后重置）；本炉累计转满30%后失效。',school:'overload'},
+{id:'risk_ruler',name:'归险尺',price:700,day:12,description:'非护炉炼制时，当前炸炉率降低20%，并将所降风险按2倍转为下次九转归元药力倍率（归元兑现后重置）；本炉累计转满30%后失效。',school:'overload'},
 {id:'ash_contract',name:'灰烬契',price:760,day:13,description:'本单所交丹药炉险曾达45%，委托超额部分报酬+10%。',school:'overload'},
 {id:'crack_bowl',name:'裂纹钵',price:390,day:4,description:'每次真实受损，余火直接+6。',school:'scar'},
 {id:'reverse_fire',name:'逆火符',price:430,day:5,description:'真实受损后，下一次成功或大成功多升1转（不叠加）。',school:'scar'},
@@ -47,7 +47,7 @@ const TOOL_DEFS=[
 {id:'scar_ruler',name:'伤痕尺',price:520,day:7,description:'每次真实受损，按已受损次数攒余火（第1~4次分别+3/+6/+9/+12）。',school:'scar'},
 {id:'ash_box',name:'灰烬匣',price:560,day:8,description:'炸炉后，下一炉开炉自带本炉25%药力作为初始余火。',school:'scar'},
 {id:'ember_tray',name:'余火盘',price:600,day:9,description:'曾受损过的丹药，出售或寄售时基础售价+8%。',school:'scar'},
-{id:'failed_contract',name:'败炉契',price:640,day:10,description:'委托失败时，每包未用客料返4铜钱，且次日委托目标降10%（最多降25%）。',school:'scar'},
+{id:'failed_contract',name:'败炉契',price:640,day:10,description:'委托失败时，每包未用客料返4文，且次日委托目标降10%（最多降25%）。',school:'scar'},
 {id:'pattern_tray',name:'回纹托',price:680,day:11,description:'曾受损的丹药收丹时，下一炉首炼免炸炉（每炉限1次，造物无效）。',school:'scar'},
 {id:'market_tag',name:'市价签',price:360,day:4,description:'丹药出售或寄售时，基础售价+8%（造物无效）。',school:'business'},
 {id:'medicine_seal',name:'药商印',price:420,day:5,description:'委托完成时，超出目标的药力额外多给12%报酬。',school:'business'},
@@ -60,7 +60,7 @@ const TOOL_DEFS=[
 const PRICES=[18,42],TOOLS=Object.fromEntries(TOOL_DEFS.map(t=>[t.id,t.price])),UPGRADES=[0,360,480];
 const CONSIGNMENT_MAX_DAY=30;
 const CONSIGNMENT_TIERS=[{id:'cabinet',name:'普通药柜',bonusRate:.10,waitDays:2,minDay:6},{id:'premium',name:'精品药柜',bonusRate:.18,waitDays:3,minDay:6},{id:'rare',name:'稀珍药柜',bonusRate:.28,waitDays:4,minDay:6},{id:'town',name:'镇坊展柜',bonusRate:.50,waitDays:7,minDay:6}];
-const EQUIP_SLOTS=3;
+const EQUIP_SLOTS=6;
 function equippedIds(value){return [...new Set(Array.isArray(value)?value:value?[value]:[])].filter(id=>TOOL_DEFS.some(tool=>tool.id===id)).slice(0,EQUIP_SLOTS);}
 function hasTool(value,id){return equippedIds(value).includes(id);}
 function toolRisk(value,pill){
@@ -89,18 +89,24 @@ function riskRulerShift(value,pill,rawRisk){
 function outcomeWeights(value){return {big:hasTool(value,'lucky')?4:2,success:hasTool(value,'stone')?14:12,hold:hasTool(value,'stone')?3:5,damage:2};}
 const LEGACY_TOOL_IDS={'\u4f59\u6599\u56ca':'material_pouch','consign\u724c':'consign_plate'};
 function migrateToolIds(list){return Array.isArray(list)?[...new Set(list.map(id=>LEGACY_TOOL_IDS[id]||id))]:list;}
-function ensure(c){if(!c||typeof c!=='object')return null;if(!c.economy)c.economy={coins:80,earned:0,spent:0,stock:[0,0],tools:[],equipped:null,furnace:0,sold:0,last:'开坊本金 80 铜钱'};if(!c.economy.herbs)c.economy.herbs={warm:0,cool:0,neutral:0};if(c.economy.pills===undefined)c.economy.pills=[];if(!Array.isArray(c.economy.consignments))c.economy.consignments=[];if(!Number.isInteger(c.economy.consignmentSeq))c.economy.consignmentSeq=1;if(!Number.isFinite(c.economy.nextOrderTargetPenalty))c.economy.nextOrderTargetPenalty=0;if(!Number.isFinite(c.economy.ritualCharge))c.economy.ritualCharge=0;if(c.selfOrder!==undefined)delete c.selfOrder;delete c.economy.selfCount;if(Array.isArray(c.economy.tools))c.economy.tools=migrateToolIds(c.economy.tools);if(typeof c.economy.equipped==='string')c.economy.equipped=[c.economy.equipped];c.economy.equipped=migrateToolIds(c.economy.equipped);if(Array.isArray(c.economy.pills))for(const pill of c.economy.pills){if(!pill||typeof pill!=='object')continue;delete pill.self;delete pill.source;delete pill.owner;if(Array.isArray(pill.refinement?.equipped))pill.refinement.equipped=migrateToolIds(pill.refinement.equipped);}c.economy.equipped=equippedIds(c.economy.equipped);Crafts?.ensure?.(c);return c.economy;}
+function ensure(c){if(!c||typeof c!=='object')return null;if(!c.economy)c.economy={coins:80,earned:0,spent:0,stock:[0,0],tools:[],equipped:null,furnace:0,sold:0,last:'开坊本金 80 文'};if(!c.economy.herbs)c.economy.herbs={warm:0,cool:0,neutral:0};if(c.economy.pills===undefined)c.economy.pills=[];if(!Array.isArray(c.economy.consignments))c.economy.consignments=[];if(!Number.isInteger(c.economy.consignmentSeq))c.economy.consignmentSeq=1;if(!Number.isFinite(c.economy.nextOrderTargetPenalty))c.economy.nextOrderTargetPenalty=0;if(!Number.isFinite(c.economy.ritualCharge))c.economy.ritualCharge=0;if(c.selfOrder!==undefined)delete c.selfOrder;delete c.economy.selfCount;if(Array.isArray(c.economy.tools))c.economy.tools=migrateToolIds(c.economy.tools);if(typeof c.economy.equipped==='string')c.economy.equipped=[c.economy.equipped];c.economy.equipped=migrateToolIds(c.economy.equipped);if(Array.isArray(c.economy.pills))for(const pill of c.economy.pills){if(!pill||typeof pill!=='object')continue;delete pill.self;delete pill.source;delete pill.owner;if(Array.isArray(pill.refinement?.equipped))pill.refinement.equipped=migrateToolIds(pill.refinement.equipped);}c.economy.equipped=equippedIds(c.economy.equipped);Crafts?.ensure?.(c);return c.economy;}
 function feel(event,detail={}){if(typeof window!=='undefined')window.AlchemyGameFeel?.emit(event,detail);}
 function recordCash(c,kind,before,reference){
   root.AlchemyTelemetry?.cash?.(c,kind,before,reference);
 }
 function buy(c,kind,id){const e=ensure(c);let price;if(kind==='craftMaterial'){const d=Crafts.get(id);if(!d||e.craftStock[id]>=999)return false;price=d.price*(hasTool(e.equipped,'material_scale')?.85:1);}else if(kind==='material'){if(!Number.isInteger(id)||id<0||id>=PRICES.length)return false;price=PRICES[id];}else if(kind==='tool'){if(!TOOLS[id]||e.tools.includes(id)||(c.day||1)<TOOL_DEFS.find(t=>t.id===id).day)return false;price=TOOLS[id];}else if(kind==='furnace'){if(e.furnace>=2)return false;price=UPGRADES[e.furnace+1];}else return false;price=Math.max(1,Math.round(root.AlchemyCounterTrade?.price(c,kind,id,price)??price));if(e.coins<price)return false;e.coins-=price;e.spent+=price;if(kind==='craftMaterial')e.craftStock[id]++;else if(kind==='material')e.stock[id]++;else if(kind==='tool')e.tools.push(id);else e.furnace++;recordCash(c,kind,e.coins+price,id??e.furnace);feel('purchase',{kind,id,price,tier:kind==='furnace'?'medium':'small'});return true;}
-function credit(c,n,label,reference){const e=ensure(c);n=Math.max(0,Math.round(n));e.coins+=n;e.earned+=n;e.last=label+' +'+n+' 铜钱';recordCash(c,label,e.coins-n,reference);return n;}
+function credit(c,n,label,reference){const e=ensure(c);n=Math.max(0,Math.round(n));e.coins+=n;e.earned+=n;e.last=label+' +'+n+' 文';recordCash(c,label,e.coins-n,reference);return n;}
 function fee(o){return 36+Math.round(o.target*.16);}
 function excessValue(o,pills){return Math.max(0,Math.round(pills.reduce((n,p)=>n+grossValue(p),0)-o.target));}
-function commissionReward(o,pills){return fee(o)+excessValue(o,pills);}
+const EXCESS_FEE_CAP = 1;
+function commissionExtra(o, excess) {
+ if (o.arcId || o.specialNoteId) return excess;
+ const base=fee(o);
+ return Math.min(Math.round(base*EXCESS_FEE_CAP),Math.round(Math.min(excess,base)*.5+Math.max(0,excess-base)*.25));
+}
+function commissionReward(o,pills){return fee(o)+commissionExtra(o,excessValue(o,pills));}
 function commissionRewardWithTools(c,o,pills){
- const total=pills.reduce((n,p)=>n+grossValue(p),0),excess=Math.max(0,total-(o?.target||0));
+ const total=pills.reduce((n,p)=>n+grossValue(p),0),excess=commissionExtra(o,excessValue(o,pills));
  let reward=fee(o)+excess;
  const e=ensure(c);
  if(hasTool(e.equipped,'medicine_seal')&&excess>0)reward+=Math.round(excess*.12);
@@ -126,7 +132,7 @@ function sale(c,id){const e=ensure(c);if(typeof id!=='string'||!Array.isArray(e.
 function consignmentTier(p){const turn=Number(p?.turn)||1;return CONSIGNMENT_TIERS[turn>=60?3:turn>=30?2:turn>=15?1:0];}
 function consignmentQuote(c,p){const tier=consignmentTier(p),base=saleValue(c,p),e=ensure(c),bonus=hasTool(e.equipped,'consign_plate')?.10:0,gross=base*(1+tier.bonusRate+bonus);return {tier:tier.id,tierName:tier.name,bonusRate:tier.bonusRate+bonus,waitDays:tier.waitDays,basePayout:base,guaranteedPayout:Math.ceil(gross-1e-9),settleDay:(Number(c?.day)||1)+tier.waitDays};}
 function consignmentEligibility(c,p){const e=ensure(c),q=consignmentQuote(c,p),listed=e.consignments.filter(x=>x?.status==='listed');if(p?.craftKind)return {ok:false,reason:'寄售柜只收丹药。',quote:q};if(q.basePayout===0)return {ok:false,reason:'抵清料款后无余款可寄售。',quote:q};if((Number(c?.day)||1)<6)return {ok:false,reason:'第6天开放寄售柜。',quote:q};if(listed.length>=3)return {ok:false,reason:'寄售柜已满，最多同时寄售3颗丹药。',quote:q};if(q.settleDay>CONSIGNMENT_MAX_DAY)return {ok:false,reason:'回款日超过本局经营结束，当前不能寄售。',quote:q};return {ok:true,reason:'',quote:q};}
-function consign(c,id){const e=ensure(c),index=e.pills.findIndex(p=>p?.id===id);if(index<0)return false;const p=e.pills[index],eligibility=consignmentEligibility(c,p);if(!eligibility.ok)return false;const q=eligibility.quote,snapshot={...p},entry={id:'consignment-'+(e.consignmentSeq++),pillSnapshot:snapshot,listedDay:c.day,settleDay:q.settleDay,tier:q.tier,tierName:q.tierName,bonusRate:q.bonusRate,guaranteedPayout:q.guaranteedPayout,status:'listed'};e.pills.splice(index,1);e.consignments.push(entry);e.last='已寄售，'+q.waitDays+'天后回款 '+q.guaranteedPayout+' 铜钱';feel('consign',{id,pill:p,quote:q,tier:'medium'});return entry;}
+function consign(c,id){const e=ensure(c),index=e.pills.findIndex(p=>p?.id===id);if(index<0)return false;const p=e.pills[index],eligibility=consignmentEligibility(c,p);if(!eligibility.ok)return false;const q=eligibility.quote,snapshot={...p},entry={id:'consignment-'+(e.consignmentSeq++),pillSnapshot:snapshot,listedDay:c.day,settleDay:q.settleDay,tier:q.tier,tierName:q.tierName,bonusRate:q.bonusRate,guaranteedPayout:q.guaranteedPayout,status:'listed'};e.pills.splice(index,1);e.consignments.push(entry);e.last='已寄售，'+q.waitDays+'天后回款 '+q.guaranteedPayout+' 文';feel('consign',{id,pill:p,quote:q,tier:'medium'});return entry;}
 function settleConsignments(c){const e=ensure(c),paid=[];for(const entry of e.consignments){if(entry?.status!=='listed'||entry.settleDay>(Number(c?.day)||1))continue;entry.status='paid';entry.paidDay=c.day;credit(c,entry.guaranteedPayout,'寄售回款',entry.id);paid.push(entry);}if(paid.length)feel('paid',{count:paid.length,total:paid.reduce((n,x)=>n+x.guaranteedPayout,0),tier:'medium'});return paid;}
 function craftSale(c,id){const e=ensure(c),q=Crafts.quote(c,id);if(!q.ok)return false;const index=e.pills.findIndex(p=>p.id===id);if(index<0)return false;e.pills.splice(index,1);e.craftMarket.offer.status='sold';e.sold++;credit(c,q.payout,'造物求购',id);feel('sell',{id,value:q.payout,tier:'medium'});return true;}
 function dismissCraftOffer(c){const o=ensure(c).craftMarket.offer;if(!o||o.status!=='waiting')return false;o.status='declined';return true;}
