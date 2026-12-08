@@ -2,8 +2,8 @@
 
 ## 本目录功能
 
-- 本文件记录本目录下直接子目录和文件的用途索引；具体历史版本信息以 `docs/` 和归档记录为准。
-- 当前运行资源使用稳定用途路径，不在目录名称中追加产品版本号。
+- 早期场景修复（`art-repair`）代际资源目录。
+- **代际定位**：**闲置（待 Q3 裁决）**。当前正式入口恒开 `warm-cinnabar-experiment`，场景图由 `assets/scene-entry/warm-cinnabar/` 提供；`tools.webp` 仅在非 warm 模式下被 `bundle.css:1892` 引用，已被 `bundle.css:2626` 覆盖。详情见 `docs/资产代际与路由说明.md`。
 
 ## 子目录
 
@@ -11,16 +11,8 @@
 
 ## 文件索引
 
-- furnace-desktop-closed.webp：运行视觉素材。
-- furnace-desktop-front.webp：运行视觉素材。
-- furnace-desktop-open.webp：运行视觉素材。
-- furnace-mobile-closed.webp：运行视觉素材。
-- furnace-mobile-front.webp：运行视觉素材。
-- furnace-mobile-open.webp：运行视觉素材。
-- room-desktop-closed.webp：运行视觉素材。
-- room-desktop-front.webp：运行视觉素材。
-- room-desktop-open.webp：运行视觉素材。
-- room-mobile-closed.webp：运行视觉素材。
-- room-mobile-front.webp：运行视觉素材。
-- room-mobile-open.webp：运行视觉素材。
-- tools.webp：运行视觉素材。
+- `furnace-desktop-{open,closed,front}.webp`：闲置（待裁决），早期炉前桌面场景。
+- `furnace-mobile-{open,closed,front}.webp`：闲置（待裁决），早期炉前移动场景。
+- `room-desktop-{open,closed,front}.webp`：闲置（待裁决），早期工坊桌面场景。
+- `room-mobile-{open,closed,front}.webp`：闲置（待裁决），早期工坊移动场景。
+- `tools.webp`：闲置（待裁决），早期法器合图（被 warm 单图 `assets/warm-cinnabar/props/tool-*.webp` 与 `assets/warm-cinnabar/tools.webp` 覆盖）。

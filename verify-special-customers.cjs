@@ -69,7 +69,8 @@ while (c.day < 30) {
     } else {
       if (special.arcId === 'special-cui' && special.arcStage === 2) {
         assert.equal(special.arcPrevOutcome, 'failed', 'Cui Stage 2 must remember Stage 1 failure');
-        assert.match(Customers.letterBody(special), /灌了烧刀子/);
+        assert.match(Customers.counterContext(special), /灌了烧刀子/);
+        assert.doesNotMatch(Customers.letterBody(special), /灌了烧刀子/);
       }
       Campaign.accept(c, special.id);
       Campaign.resolve(c, special.target + 30, 1);
@@ -123,6 +124,15 @@ assert.equal(Economy.claimPostscript(c, baiPost.id), false, 'Cannot double-claim
   for (const note of Catalog.randomNotes) {
     assert.doesNotMatch(note.letter + note.completed, /低血糖/);
   }
+  assert.doesNotMatch(Catalog.specialArcs['special-jiao'].stages[1].completed, /下个月/);
+  assert.match(Catalog.specialArcs['special-jiao'].stages[1].completed, /过几日/);
+  for (const [arcId, arc] of Object.entries(Catalog.specialArcs)) {
+    for (const [stNum, st] of Object.entries(arc.stages)) {
+      if (st.postscript) continue;
+      assert.ok(st.journalSkipped && st.journalSkipped.includes('未接'), `${arcId} stage ${stNum} must define journalSkipped`);
+      assert.ok(st.journalFailed && st.journalFailed.includes('未能'), `${arcId} stage ${stNum} must define journalFailed`);
+    }
+  }
 
   // Gao Quan: failed Act 1 (empty box) + completed Act 2 -> Act 3 uses receipt wording
   const gaoLine = Customers.line({ arcId: 'imperial-gao', arcStage: 3, arcPrevOutcome: 'completed', status: 'pending', materials: 3, target: 200 });
@@ -159,6 +169,24 @@ assert.equal(Economy.claimPostscript(c, baiPost.id), false, 'Cannot double-claim
   assert.match(jiaoFail.text, /未能如期交丹/);
   assert.equal(qinSkip?.status, 'skipped');
   assert.match(qinSkip.text, /本坊未接此单/);
+
+  // 4. Verify 2026-11-28 literary & diegetic UX polish + legacy save compatibility
+  const day1Pool = Campaign.ordersFor(1, () => 0.42, 10);
+  for (const ord of day1Pool) {
+    assert.doesNotMatch(ord.client + ord.name, /散修|修士|秘境/, 'Ordinary orders use grounded folk/jianghu roles');
+    assert.notEqual(Customers.profile(ord).id, 'unknown', `Ordinary order ${ord.client} resolves to a named customer`);
+  }
+  assert.equal(Customers.profile({ client: '采药散修' }).id, 'herbalist-he', 'Legacy save client 采药散修 still resolves to 何采药');
+  assert.equal(Customers.profile({ client: '探洞修士' }).id, 'explorer-yan', 'Legacy save client 探洞修士 still resolves to 晏寻');
+  assert.equal(Crafts.get('home')?.name, '缩景山居', 'Craft home renamed to grounded 缩景山居');
+  assert.doesNotMatch(Customers.traitHint({ arcId: 'special-bai', arcStage: 1 }), /%|≥/, 'Trait hint uses in-world apothecary phrasing without raw formulas');
+  for (const [arcId, arc] of Object.entries(Catalog.specialArcs)) {
+    assert.ok(arc.rumor && arc.rumor.length > 8, `${arcId} defines a non-spoiler rumor for unmet roster cards`);
+    for (const [stNum, st] of Object.entries(arc.stages)) {
+      if (st.postscript) continue;
+      assert.doesNotMatch(st.completed, /^(他|她|高全|老儒生|老兵|小仓吏|药商)/, `${arcId} stage ${stNum} completed line is 1st-person spoken dialogue`);
+    }
+  }
 }
 
 console.log('PASS unit & 30-day simulation: catalog, dialogue graph, 4-act scheduler, trait match bonus, failure branch memory, Act 4 postscripts, and random background notes.');

@@ -3,12 +3,20 @@
 (() => {
   'use strict';
   const start=document.getElementById('startButton');let pending=null;
+  const openFirstLetter=()=>{
+    window.AlchemyViewState.navigate('orders',{internal:true});
+    window.dispatchEvent(new Event('alchemy:first-order-letter'));
+  };
   start.addEventListener('click',()=>{const step=window.AlchemySaves.preference('openingStep');pending=!start.textContent.includes('继续经营')?0:Number.isInteger(step)&&step>=0&&step<3?step:null;},true);
   start.addEventListener('click',()=>{
     if(!window.AlchemyGame.snapshot().started)return;
     const dialogue=window.AlchemyDialogue;
     if(dialogue.pending){dialogue.resumeConversation();pending=null;return;}
-    if(pending!==null&&!dialogue.flags.openingComplete){const step=pending;pending=null;dialogue.openOpening(step);}
+    if(pending!==null&&!dialogue.flags.openingComplete){
+      const step=pending;pending=null;dialogue.openOpening(step);return;
+    }
+    const campaign=window.AlchemyGame.campaign();
+    if(campaign?.day===1&&campaign.phase==='open'&&!campaign.activeId&&campaign.orders[0]?.status==='pending')openFirstLetter();
   });
   // The dialogue cursor owns progress; openingStep is only a legacy-save bridge.
   window.addEventListener('alchemy:dialogue-state',()=>{
@@ -20,9 +28,12 @@
   });
   window.addEventListener('alchemy:dialogue-ended',e=>{if(e.detail.graph!=='opening')return;
     window.AlchemySaves.setPreference('openingStep',3);
-    window.AlchemyViewState.navigate('work',{internal:true,workMode:e.detail.skipped?'room':'furnace'});
+    const active=window.AlchemyGame.snapshot().commission;
+    if(active){
+      window.AlchemyViewState.navigate('work',{internal:true,workMode:e.detail.skipped?'room':'furnace'});
+      requestAnimationFrame(()=>document.querySelector('.furnace-resume')?.focus({preventScroll:true}));
+    }else openFirstLetter();
     window.dispatchEvent(new Event('alchemy:opening-finished'));
-    requestAnimationFrame(()=>document.querySelector('.furnace-resume')?.focus({preventScroll:true}));
   });
   window.AlchemyOpening={get active(){return !!(window.AlchemyDialogue?.active&&window.AlchemyDialogue?.present()?.graph==='opening');},snapshot:()=>({active:window.AlchemyOpening.active,step:window.AlchemySaves.preference('openingStep')||0,finishing:false})};
 })();

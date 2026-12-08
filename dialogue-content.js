@@ -10,9 +10,9 @@
     opening_referral:'街东那几家都忙着整批出货。我这点药，问了两日也没排上。你从前在哪儿做过？',
     opening_craft:'在别人的丹房帮工，配料、守火，接的也是这些日用丹。如今想自己开门做生意，总得从第一炉起。',
     opening_materials:'那就先托你一单。药料我带来了，所求和工钱都在纸笺上，你瞧瞧。',
-    opening_terms:'药料、所求、工钱，都对得上。这单我接，您在柜边稍候。',
+    opening_terms:'药料、所求、工钱，都得先核清。我看看您的手书。',
     opening_trust:'好，我不催你。若炼得合用，下回来备药，也省得满街去问了。',
-    opening_fire:'纸笺留在柜上，客人也没走。以前替人守炉，总有东家拿主意。如今这一声“掌柜”，叫的真是我了。',
+    opening_fire:'手书就在柜上，客人还在等我落印。以前替人守炉，总有东家拿主意。如今这一声“掌柜”，叫的真是我了。',
     opening_collect:'第一笔工钱还没到手，七日后的铺租已经定了。先稳住，替眼前的人炼好这一炉，才有下回。',
     opening_question:'药料和嘱咐，我都记下了。',
     opening_answer:'那就有劳掌柜了。',
@@ -72,7 +72,7 @@
       terms:{stage:1,shot:'customer',speaker:'player',line:'opening_terms',scene:'orders',facts:true,set:{'read_terms':true},next:'trust'},
       trust:{stage:1,shot:'customer',speaker:'visitor',line:'opening_trust',scene:'orders',next:'fire'},
       fire:{stage:2,shot:'customer',speaker:'player',line:'opening_fire',scene:'orders',next:'collect'},
-      collect:{stage:2,shot:'customer',speaker:'player',line:'opening_collect',scene:'orders',next:'end',nextText:'opt_begin'},
+      collect:{stage:2,shot:'customer',speaker:'player',line:'opening_collect',scene:'orders',next:'end',nextText:'opt_read_commission'},
       end:{end:true,set:{openingComplete:true}}
     }},
     visitor:{id:'visitor',version:1,title:'柜前交谈',start:'greeting',kind:'visitor',nodes:{

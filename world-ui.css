@@ -107,8 +107,8 @@
 .counter-note strong{font-weight:400;border-bottom:1px solid #bca27b;padding-bottom:4px}.counter-note span{font-size:20px}.counter-note small{font:11px system-ui;color:#8b6648}.counter-note:hover{filter:brightness(1.04);outline:1px solid #9e7651}.counter-note:focus-visible{outline:3px solid #945438;outline-offset:4px}
 .counter-board .letter-close{float:right;font:13px system-ui;padding:4px 10px;margin:-5px -6px 6px 8px;position:relative;z-index:2;color:#75442f;background:#eee0c3;border:1px solid #ad9067;cursor:pointer}
 .counter-board .counter-letter{z-index:10}.counter-letter-open .counter-note{visibility:hidden}
-body:has(.counter-board.counter-letter-open) .engine-nav,body:has(.counter-board.counter-letter-open) .engine-viewport{pointer-events:none!important;cursor:default!important}
-body:has(.counter-board.counter-letter-open) .engine-nav *,body:has(.counter-board.counter-letter-open) .engine-viewport *{cursor:default!important}
+body:has(.counter-board.counter-letter-open) .engine-viewport{pointer-events:none!important;cursor:default!important}
+body:has(.counter-board.counter-letter-open) .engine-viewport *{cursor:default!important}
 body:has(.counter-board.counter-letter-open) .counter-board button:not(.letter-close):not(.accept-stamp){cursor:default!important}
 @media(max-width:800px){.counter-board .counter-note{left:7%;top:73%;width:145px;min-height:80px;padding:9px 12px}.counter-note span{font-size:17px}.counter-board .counter-letter{width:min(430px,94%);left:3%;bottom:8%;max-height:75%;font-size:14px;overflow:auto}}
 @media(prefers-reduced-motion:no-preference){.counter-note:not([hidden]){animation:note-place .18s ease-out}@keyframes note-place{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}}
@@ -240,7 +240,7 @@ body:has(.engine-nav [data-view=bag][aria-pressed=true]) .engine-close{display:n
 .guided-opening #engineWallet{display:block}.engine-nav #engineWallet{font-size:12px}
 .refine-odds-toggle[hidden],#roomStock[hidden],#refineOddsResult[hidden],#refineOddsProtection[hidden]{display:none!important}
 .refine-odds dl>[data-outcome]{min-height:52px}.refine-odds h2{font-size:18px}.refine-odds dd{font-size:18px}.refine-odds details{font-size:12px}
-.odds-expanded #roomFacts>[data-fact="炸丹概率"]{display:none}
+.odds-expanded #roomFacts>:is([data-fact="炸丹概率"],[data-fact="炸炉概率"]){display:none}
 .room-observation .observation-pill{pointer-events:auto;touch-action:none}.canvas-room .room-observation{z-index:11}
 .room-observation .observation-details{pointer-events:auto}.observation-pill:focus-visible{outline:2px solid #9b4e35}
 .equipment-open #roomSettlement,.equipment-open #roomChoices{display:none!important}
@@ -299,7 +299,7 @@ body:has(.engine-nav [data-view=bag][aria-pressed=true]) .engine-close{display:n
 .object-world .engine-viewport{inset:0!important}
 .object-world .engine-viewport>.forge-panel,.object-world .pill-stage{width:var(--world-width,1600px)!important;height:var(--world-height,900px)!important}
 .object-world #alchemyScene{width:100%!important;height:100%!important}
-.object-world .pill-stage{background-image:url('assets/object-world/room-desktop.webp');background-size:1600px 900px;background-position:left top}
+.object-world .pill-stage{background-size:1600px 900px;background-position:left top}
 .object-world .world-readout{position:absolute;left:20px;top:20px;width:310px;z-index:24;color:var(--ink);background:#f7ecd4ed;border-left:3px solid #947047;padding:12px 16px;box-sizing:border-box}
 .object-world #roomFacts{display:flex;gap:24px;padding:0!important;min-height:0!important;font-size:14px!important;line-height:1.2}
 .object-world #roomFacts>div{display:flex;flex-direction:column;gap:6px;margin:0}.object-world #roomFacts strong{font-size:24px}
@@ -343,7 +343,7 @@ body:has(.engine-nav [data-view=bag][aria-pressed=true]) .engine-close{display:n
  body.object-world[data-work-mode="furnace"] .herb-slot img{width:66px;height:66px}
  body.object-world[data-work-mode="furnace"] .herb-slot strong{right:5px;bottom:5px;font-size:14px;background:#8e5a3d;color:#fff5dc;padding:1px 5px;border-radius:10px}
 }
-.object-world .herb-tray h2{font-size:18px}.object-world .herb-tray .herb-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px;max-height:170px;overflow:auto}.object-world .herb-slot{position:relative;width:78px;height:78px;min-height:78px;box-sizing:border-box;margin:0;background:#3c2b20;border:1px solid #af8554}.object-world .herb-slot img{width:60px;height:60px}.object-world .herb-slot.is-held img{visibility:hidden}.object-world .herb-slot strong{right:3px;bottom:2px;font-size:14px}.object-world .herb-slot span{display:none!important}.object-world .herb-slot:focus-visible span,.object-world .herb-slot:hover span{display:block!important;position:absolute;background:#f7ecd4;color:#49382a;z-index:4;bottom:100%;min-width:130px;font-size:12px}.object-world .herb-slot[aria-disabled=true]{opacity:.55}
+.object-world .herb-tray h2{font-size:18px}.object-world .herb-tray .herb-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px;max-height:170px;overflow:auto}.object-world .herb-slot{position:relative;width:78px;height:78px;min-height:78px;box-sizing:border-box;margin:0;background:#3c2b20;border:1px solid #af8554}.object-world .herb-slot img{width:60px;height:60px}.object-world .herb-slot.is-held img{visibility:hidden}.object-world .herb-slot strong{right:3px;bottom:2px;font-size:14px}.object-world .herb-slot .herb-slot-tip{display:none!important}.object-world .herb-slot:focus-visible .herb-slot-tip,.object-world .herb-slot:hover .herb-slot-tip{display:block!important;position:absolute;background:#f7ecd4;color:#49382a;z-index:4;bottom:100%;min-width:130px;font-size:12px}.object-world .herb-slot[aria-disabled=true]{opacity:.55}
 .object-world .refine-odds{left:auto!important;right:25px;top:25px!important;width:355px;z-index:24;font-size:14px}.object-world .refine-odds dl{gap:4px}.object-world .refine-odds h2{font-size:18px}.object-world .refine-odds dd{font-size:18px}.object-world .refine-odds details{font-size:12px}.object-world .refine-odds-toggle{left:auto;right:25px;top:25px;font-size:14px;min-height:44px}
 .object-world .engine-close{top:64px;right:30px;z-index:85;font-size:14px;min-height:44px}
 .object-world .engine-panel{top:64px!important;bottom:12px!important}
@@ -379,7 +379,7 @@ body:has(.engine-nav [data-view=bag][aria-pressed=true]) .engine-close{display:n
 @media(max-width:650px){
  .object-world .engine-nav{min-height:48px;gap:4px;padding:4px 8px}.object-world .engine-nav>button{font-size:12px!important;min-height:40px;padding:5px 9px}.object-world #engineWallet{font-size:12px!important}
  .world-mobile.object-world .engine-viewport>.forge-panel{width:var(--world-width)!important;height:var(--world-height)!important;transform:none!important;left:0!important;top:68px!important}
- .world-mobile.object-world .pill-stage{background-image:url('assets/object-world/room-mobile.webp');background-size:100% 100%;background-position:center}
+ .world-mobile.object-world .pill-stage{background-size:100% 100%;background-position:center}
  .world-mobile.object-world .world-readout{top:0;left:0;right:0;width:auto;height:66px;display:grid;grid-template-columns:100px 1fr;gap:2px 8px;padding:6px 10px;border:0;background:#f5e8cf}
  .world-mobile.object-world #roomFacts{grid-row:1/3;gap:12px;font-size:12px!important}.world-mobile.object-world #roomFacts strong{font-size:18px}.world-mobile.object-world #roomDecision{font-size:12px;margin:0;padding:0;border:0;line-height:1.4}.world-mobile.object-world #roomStock{font-size:12px;margin:0}.world-mobile.object-world .observation-details{position:absolute;right:8px;top:48px;font-size:12px;background:#f7ecd4;z-index:25}.world-mobile.object-world .observation-details[open]{top:64px;left:8px;padding:10px;max-height:200px;border:1px solid #ad8d65}
  .world-mobile.object-world .room-observation{width:102px!important;height:104px!important;border-width:6px}.world-mobile.object-world .observation-pill{width:64px!important;height:64px!important;left:13px!important;top:12px!important}.world-mobile .world-section-caption{bottom:-22px;line-height:18px;font-size:10px}
@@ -387,7 +387,7 @@ body:has(.engine-nav [data-view=bag][aria-pressed=true]) .engine-close{display:n
  .world-mobile.object-world .refine-odds header h2{font-size:14px}.world-mobile.object-world .refine-odds header button{font-size:12px;min-height:36px}.world-mobile.object-world .refine-odds p{font-size:12px;margin:2px 0}.world-mobile.object-world .refine-odds dl{margin:4px 0}.world-mobile.object-world .refine-odds dl>[data-outcome]{min-height:40px;padding:4px 0;gap:4px}.world-mobile.object-world .refine-odds dd{font-size:14px}.world-mobile.object-world .refine-odds dt{font-size:12px}.world-mobile.object-world .refine-odds details{font-size:12px;margin:3px 0}.world-mobile.object-world .refine-odds details[open]{background:#f7ecd4;position:relative}
  .world-mobile.object-world .refine-odds-toggle{position:fixed;left:8px;right:8px;bottom:12px;top:auto!important;min-height:44px}
  .world-mobile.object-world #refineAnimation{display:none}
- .world-mobile.object-world .herb-tray{left:5px;top:47%;width:77px!important;padding:4px;border-width:3px;max-height:43%;transform:none;background:#735231aa;overflow:auto}.world-mobile.object-world .herb-tray h2{font-size:12px;margin:0 0 2px}.world-mobile.object-world .herb-tray>p{display:none}.world-mobile.object-world .herb-tray .herb-slots{grid-template-columns:1fr!important;max-height:none}.world-mobile.object-world .herb-slot{width:60px;height:53px;min-height:53px;padding:0}.world-mobile.object-world .herb-slot img{width:48px;height:48px;position:static;transform:none}.world-mobile.object-world .herb-slot strong{position:absolute;right:3px;bottom:1px}.world-mobile.object-world .herb-slot:hover span,.world-mobile.object-world .herb-slot:focus-visible span{display:none!important}
+ .world-mobile.object-world .herb-tray{left:5px;top:47%;width:77px!important;padding:4px;border-width:3px;max-height:43%;transform:none;background:#735231aa;overflow:auto}.world-mobile.object-world .herb-tray h2{font-size:12px;margin:0 0 2px}.world-mobile.object-world .herb-tray>p{display:none}.world-mobile.object-world .herb-tray .herb-slots{grid-template-columns:1fr!important;max-height:none}.world-mobile.object-world .herb-slot{width:60px;height:53px;min-height:53px;padding:0}.world-mobile.object-world .herb-slot img{width:48px;height:48px;position:static;transform:none}.world-mobile.object-world .herb-slot strong{position:absolute;right:3px;bottom:1px}.world-mobile.object-world .herb-slot:hover .herb-slot-tip,.world-mobile.object-world .herb-slot:focus-visible .herb-slot-tip{display:none!important}
  .world-mobile .world-tool-row{left:59%;top:43%;width:40%;gap:0;justify-content:space-between}.world-mobile .world-placed-tool{width:44px;min-width:44px;height:53px;padding:0!important}.world-mobile .world-placed-tool .tool-art{width:42px;height:42px}.world-mobile .world-placed-tool:before{bottom:5px;height:12px}.world-mobile .world-placed-tool small{display:none}.world-mobile .world-empty-rest{width:35px;height:24px}
  .world-mobile .world-casket{left:auto;right:8px;top:auto;bottom:10%;width:74px;height:44px;font-size:12px;border-width:2px}.world-mobile .world-delivery-seals{left:auto;right:7px;top:auto;bottom:0;max-width:45%;font-size:12px;padding:3px}
  .world-mobile .world-books{left:8px;bottom:4px;gap:6px}.world-mobile .world-books button{font-size:12px;padding:5px 6px;min-height:40px}.world-mobile .passage-counter{right:8px;top:12%;min-height:44px;font-size:12px;padding:4px 8px}
@@ -414,7 +414,7 @@ body:has(.engine-nav [data-view=bag][aria-pressed=true]) .engine-close{display:n
 @media(max-width:650px){
  .object-world.engine-shell .pill-bag-panel.engine-panel{inset:56px 6px 6px!important}
  .world-mobile.object-world #roomFacts{flex-wrap:wrap;gap:4px 12px;align-content:start}
- .world-mobile.object-world #roomFacts>[data-fact="炸丹概率"]{flex-direction:row;align-items:center;font-size:12px!important}.world-mobile.object-world #roomFacts>[data-fact="炸丹概率"] strong{font-size:14px}
+ .world-mobile.object-world #roomFacts>:is([data-fact="炸丹概率"],[data-fact="炸炉概率"]){flex-direction:row;align-items:center;font-size:12px!important}.world-mobile.object-world #roomFacts>:is([data-fact="炸丹概率"],[data-fact="炸炉概率"]) strong{font-size:14px}
  
  .object-world .world-market .market-stalls{top:32%;height:25%}
 }
@@ -453,7 +453,7 @@ body:has(.engine-nav [data-view=bag][aria-pressed=true]) .engine-close{display:n
 .world-mobile.object-world .world-books{top:80%;right:95px}
 .object-world .refine-feedback{pointer-events:none}
 .object-world .world-herb-source{position:absolute;left:3px;bottom:1px;max-width:75%;font-size:12px;font-style:normal;color:#f6e7c2;line-height:16px}
-.object-world.engine-shell .counter-board.engine-panel{background-image:url('assets/object-world/counter.webp')!important}
+/* removed outdated object-world/counter.webp */
 .object-world .counter-board .world-counter-door{display:none}
 @media(max-width:650px){.world-mobile.object-world .herb-slot{height:62px;min-height:62px}.world-mobile.object-world .herb-slot img{height:43px;width:43px}.object-world .world-herb-source{font-size:12px}}
 
@@ -587,7 +587,7 @@ body.object-world .ledger-day{font-size:14px;line-height:1.6;border-top:1px soli
 body.object-world dialog{box-sizing:border-box;max-width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;background:#f7ecd4;color:#49382a;border:1px solid #9f794f;padding:20px;border-radius:4px}
 body.object-world dialog::backdrop{background:#382b1c80}body.object-world dialog h2{font-size:24px;margin:0}body.object-world dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px}body.object-world dialog p{font-size:14px;line-height:1.6}body.object-world dialog button{min-height:44px;font-size:14px}body.object-world .ux-confirm{width:420px}.ux-confirm>div{display:flex;gap:12px;margin-top:16px}.ux-data-settings .telemetry-option{display:flex;align-items:center;min-height:44px}.ux-data-settings .policy-link{display:flex;align-items:center}.ux-data-settings .deferred-note{font-size:14px}.ux-data-settings #uxDataSettingsSource{display:block}
 body.object-world .save-picker{width:520px}.save-slot-list{display:grid;gap:10px}.save-slot{padding:12px}.save-slot h3{font-size:18px;margin:0 0 6px}.save-slot p{margin:4px 0}.save-slot small{font-size:12px}.save-actions,.save-reset-confirm{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.save-reset-confirm>p{width:100%}.save-reset-confirm button:first-of-type{background:#914e35;color:#fff0d4}
-body.object-world .opening-screen{background:#e9dcc0 url('assets/object-world/room-desktop.webp') center/cover no-repeat;padding:24px;box-sizing:border-box}
+body.object-world .opening-screen{background:#e9dcc0;padding:24px;box-sizing:border-box}
 body.object-world .opening-content{background:#f7ecd4ed;padding:28px;width:min(510px,100%);gap:12px;border:1px solid #b8a07a;border-radius:3px;box-sizing:border-box;margin:auto}
 body.object-world .opening-launch{width:100%;max-width:none;display:grid;gap:8px}
 body.object-world .opening-story h1{font-size:44px;margin:0}.opening-tagline{font-size:14px}
@@ -599,8 +599,8 @@ body.object-world .opening-launch>.ux-data-open,body.object-world .opening-launc
  body.world-mobile.object-world .world-readout{position:absolute;left:0;right:0;top:0;height:auto;min-height:0;display:grid;grid-template-columns:130px 1fr;gap:4px 8px;padding:8px 10px;box-sizing:border-box}
  body.world-mobile.object-world #roomFacts{grid-row:1/3;min-height:0;font-size:12px!important;display:flex;flex-wrap:wrap;align-content:start;gap:4px 10px}
  body.world-mobile.object-world #roomFacts strong{font-size:18px}
- body.world-mobile.object-world #roomFacts>[data-fact="炸丹概率"]{flex:0 0 100%;font-size:12px!important}
- body.world-mobile.object-world #roomFacts>[data-fact="炸丹概率"] strong{font-size:14px}
+ body.world-mobile.object-world #roomFacts>:is([data-fact="炸丹概率"],[data-fact="炸炉概率"]){flex:0 0 100%;font-size:12px!important}
+ body.world-mobile.object-world #roomFacts>:is([data-fact="炸丹概率"],[data-fact="炸炉概率"]) strong{font-size:14px}
  body.world-mobile.object-world #roomDecision{font-size:14px;line-height:1.4;grid-column:2;margin:0;padding:0}
  body.world-mobile.object-world #roomStock{font-size:12px;grid-column:2;margin:0;line-height:1.4}
  body.world-mobile.object-world .refine-odds{position:fixed;left:8px!important;right:8px!important;top:auto!important;bottom:max(8px,env(safe-area-inset-bottom))!important;width:auto!important;height:auto;max-height:240px!important;padding:8px 10px;overflow:auto;z-index:45}
@@ -634,7 +634,7 @@ body.object-world .opening-launch>.ux-data-open,body.object-world .opening-launc
  body.object-world #pillBagSelected{position:static;margin-top:12px;padding:12px;background:#f7ecd4bb}body.object-world #pillBagSelected>.ux-pill-art{width:90px;height:90px;float:left;margin-right:12px}
  body.object-world .rune-atlas{grid-template-columns:1fr;gap:0}.rune-atlas .ux-pill-art{width:64px;height:64px}.rune-atlas article{gap:10px;padding:8px 0}.rune-atlas h3{font-size:18px}.rune-atlas p{font-size:14px}
  body.object-world .journal-heading{padding:12px 76px 10px 12px}.journal-tabs{gap:5px}.journal-tabs button{font-size:14px;padding:6px 9px}
- body.object-world .opening-screen{background-image:url('assets/object-world/room-mobile.webp');padding:16px;display:flex;align-items:center}body.object-world .opening-content{padding:24px;gap:8px}body.object-world .opening-story h1{font-size:40px}
+ body.object-world .opening-screen{padding:16px;display:flex;align-items:center}body.object-world .opening-content{padding:24px;gap:8px}body.object-world .opening-story h1{font-size:40px}
  body.object-world .engine-close{min-height:44px;top:59px;right:10px}
 }
 @media(prefers-reduced-motion:reduce){body.object-world *,body.object-world *:before,body.object-world *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

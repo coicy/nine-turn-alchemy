@@ -76,6 +76,7 @@ button,input {font:inherit}
 button {touch-action:manipulation}
 button:focus-visible,a:focus-visible,input:focus-visible {outline:3px solid var(--gold);outline-offset:4px}
 a {color:var(--cyan)}
+.alchemy-render-defs {position:fixed;width:0;height:0;overflow:hidden;pointer-events:none}
 .app-shell {width:min(1360px,calc(100% - 48px));margin:auto;padding:26px 0 20px}
 .topbar,.forge-header,.order-heading,.risk-heading,.footer-note {display:flex;align-items:center;justify-content:space-between;gap:14px}
 .topbar {padding:0 4px 22px;margin-bottom:20px;border-bottom:1px solid var(--line)}
@@ -209,7 +210,7 @@ button:disabled {opacity:.36;cursor:not-allowed}
 .policy-link {display:inline-block;margin-top:7px;font-size:11px;color:var(--cyan)}
 .footer-note {margin-top:20px;font-size:11px;color:var(--faint)}
 body[data-screen="opening"] .app-shell {display:none}
-body[data-screen="playing"] .app-shell {animation:opening-enter .45s ease both}
+body[data-screen="playing"] .app-shell {animation:opening-enter .45s ease backwards}
 .opening-screen {min-height:100svh;padding:0 24px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 28% 40%,#33544966,transparent 60%),#0c1b1c}
 .opening-screen.hidden {display:none}
 .opening-screen::before {content:"";position:absolute;inset:20% -10% 0;z-index:-1;opacity:.25;background:linear-gradient(150deg,transparent 53%,#38544a 53.2%,transparent 76%),linear-gradient(210deg,transparent 52%,#45644f 52.2%,transparent 80%);mask-image:linear-gradient(transparent,#000 60%,transparent)}

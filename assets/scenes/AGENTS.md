@@ -2,8 +2,8 @@
 
 ## 本目录功能
 
-- 本文件记录本目录下直接子目录和文件的用途索引；具体历史版本信息以 `docs/` 和归档记录为准。
-- 当前运行资源使用稳定用途路径，不在目录名称中追加产品版本号。
+- 早期场景图残留目录（已空，保留目录索引）。
+- **代际定位**：**已归档**。原 `market.webp`（死资产）已于 2026-12-02 移入 `archive/outdated-assets-20261202/`，`.painted-market` 死 CSS 规则已清理。详情见 `docs/资产代际与路由说明.md`。
 
 ## 子目录
 
@@ -11,6 +11,4 @@
 
 ## 文件索引
 
-- counter.png：运行视觉素材。
-- market.png：运行视觉素材。
-- market.webp：运行视觉素材。
+- 无（原 `market.webp` 已归档至 `archive/outdated-assets-20261202/scenes/market.webp`）。

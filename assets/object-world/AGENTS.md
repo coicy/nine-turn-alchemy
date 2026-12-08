@@ -2,8 +2,8 @@
 
 ## 本目录功能
 
-- 本文件记录本目录下直接子目录和文件的用途索引；具体历史版本信息以 `docs/` 和归档记录为准。
-- 当前运行资源使用稳定用途路径，不在目录名称中追加产品版本号。
+- 物件世界（`body.object-world`）壳层背景与基础道具目录。
+- **代际定位**：**部分当前生效 + 部分基路径**。过期文件 `room-desktop.webp`、`room-mobile.webp`、`counter.webp` 已于 2026-12-02 移入 `archive/outdated-assets-20261202/`。详情见 `docs/资产代际与路由说明.md`。
 
 ## 子目录
 
@@ -11,9 +11,6 @@
 
 ## 文件索引
 
-- casket.webp：运行视觉素材。
-- counter.webp：运行视觉素材。
-- cutaway.webp：运行视觉素材。
-- market.webp：运行视觉素材。
-- room-desktop.webp：运行视觉素材。
-- room-mobile.webp：运行视觉素材。
+- `casket.webp`：非 warm 基路径（warm 模式下重映射至 `assets/warm-cinnabar/props/casket.webp`）。
+- `cutaway.webp`：工坊剖面底图。
+- `market.webp`：当前坊市舞台背景（`bundle.css:1387`，风格修正中，暂不锁定最终权威）。

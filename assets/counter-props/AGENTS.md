@@ -2,8 +2,8 @@
 
 ## 本目录功能
 
-- 本文件记录本目录下直接子目录和文件的用途索引；具体历史版本信息以 `docs/` 和归档记录为准。
-- 当前运行资源使用稳定用途路径，不在目录名称中追加产品版本号。
+- 柜台访客与药包早期立绘目录（非 warm 基路径）。
+- **代际定位**：**非 warm 基路径（待 P3 裁决）**。warm 模式下 `herb-parcel.webp` 由 `AlchemyWarmProps.resolve` 重映射至 `assets/warm-cinnabar/props/parcel.webp`，访客立绘由 `asset-loader.js:138-153` 与 `scene2d.js:587-591` 重映射至 `assets/warm-cinnabar/`。详情见 `docs/资产代际与路由说明.md`。
 
 ## 子目录
 
@@ -11,12 +11,5 @@
 
 ## 文件索引
 
-- courier.png：运行视觉素材。
-- guard.png：运行视觉素材。
-- herb-parcel.png：运行视觉素材。
-- herb-parcel.webp：运行视觉素材。
-- herbal.png：运行视觉素材。
-- merchant.png：运行视觉素材。
-- merchant.webp：运行视觉素材。
-- recluse.png：运行视觉素材。
-- scholar.png：运行视觉素材。
+- `herb-parcel.webp`：非 warm 基路径（warm 重映射至 `assets/warm-cinnabar/props/parcel.webp`）。
+- `courier.webp`、`guard.webp`、`herbal.webp`、`merchant.webp`、`recluse.webp`、`scholar.webp`：非 warm 访客立绘（warm 模式下对应 `assets/warm-cinnabar/`）。

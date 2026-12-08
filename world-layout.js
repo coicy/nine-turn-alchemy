@@ -6,7 +6,7 @@
  function render(){const c=api.campaign();if(!c)return;const e=E.ensure(c),s=api.snapshot(),ids=E.equippedIds(e.equipped),atWork=!window.AlchemyViewState||window.AlchemyViewState.snapshot().location==='work',locked=!s.pillEnded||s.busy||!!window.AlchemyInteractionBusy||!!window.AlchemyScene2D?.busy||!atWork||window.AlchemyViewState?.snapshot().workMode==='furnace',tool=E.TOOL_DEFS.find(t=>t.id===selected);
   const readOnly=window.AlchemyViewState?.snapshot().workMode==='furnace'?'':!atWork?'到炼丹房才能布置。':!s.pillEnded?'炉内有丹，收丹后可调整。':c.phase!=='open'?'今日已收工。':'';
   const choices=E.TOOL_DEFS.filter(t=>e.tools.includes(t.id)).map(t=>{const result=api.canReplaceEquipment(selected,t.id);return '<button class="equipment-card" data-replace-equipment="'+t.id+'" '+(!result.ok?'disabled':'')+'><span data-tool-art="'+t.id+'"></span><strong>'+t.name+'</strong><small>'+UX.esc(t.description)+'</small>'+(!result.ok?'<small>'+result.reason+'</small>':'')+'</button>';}).join('');
-  const selector=!tool&&ids.length?'<div class="equipment-targets"><p>点选案上法器以查看或更换</p>'+ids.map(id=>'<button data-inspect-placed="'+id+'">'+E.TOOL_DEFS.find(t=>t.id===id).name+'</button>').join('')+'</div>':'';
+  const selector=!tool&&ids.length?'<div class="equipment-targets"><p>点选已布置的法器以查看或更换</p>'+ids.map(id=>'<button data-inspect-placed="'+id+'">'+E.TOOL_DEFS.find(t=>t.id===id).name+'</button>').join('')+'</div>':'';
   UX.html(panel,'<header class="equipment-heading"><h2>'+(tool?.name||'炉旁法器')+'</h2><button data-close-equipment data-focus-key="close-equipment">合上 ×</button></header><p role="status">'+UX.esc(notice)+'</p>'+(tool?'<div class="world-tool-portrait" data-tool-art="'+tool.id+'"></div><p>'+UX.esc(tool.description)+'</p><p>'+(s.pillEnded?'尚未开炉':progress(tool.id,s))+'</p>':selector)+(readOnly?'<p>'+readOnly+'</p>':'')+(tool&&!locked?'<div class="equipment-actions"><button data-change-equipment data-focus-key="change-equipment">更换</button><button data-remove-equipment data-focus-key="remove-equipment">撤下</button></div>':'')+((changing||!tool)&&e.tools.length&&!locked?'<div class="equipment-library"><h3>'+(selected?'替换为':'布置藏品')+'</h3>'+choices+'</div>':'')+(!e.tools.length?'<p>法器商会带货来丹坊，可在柜台选购。</p>':'')+(!atWork?'<button data-go-arrange>回炉布置</button>':''));
   window.AlchemyWorldUI?.decorateTools(panel);window.dispatchEvent(new Event('alchemy:ux-layout'));
  }
@@ -43,11 +43,11 @@
   const preview=UX.submissionSummary(api.previewSubmission(p.id));
   const purchase=lease.purchaseQuote(c,p.id);
   const blocked=s.busy||window.AlchemyInteractionBusy||window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held;
-  const purchaseAction=purchase?'<button type="button" class="pill-bag-action pill-bag-lease-purchase" data-lease-purchase="'+UX.esc(p.id)+'" '+(blocked?'disabled':'')+'>药铺收购 · '+purchase.payout+' 铜钱</button>':'';
+  const purchaseAction=purchase?'<button type="button" class="pill-bag-action pill-bag-lease-purchase" data-lease-purchase="'+UX.esc(p.id)+'" '+(blocked?'disabled':'')+'>药铺收购 · '+purchase.payout+' 文</button>':'';
   UX.html(detail,UX.art(p)+'<h3>'+p.turn+'转 · '+(p.craftKind?window.AlchemyCrafts.name(p):quality[p.quality]+'灵丹')+'</h3><p>'+(p.craftKind?'自购器料 · 成本 '+p.craftCost+' 文 · 估值 ':nature[p.nature]+' · 药力 ')+E.grossValue(p)+' · 第 '+p.day+' 天收取</p>'
    +(p.materialAdvance?'<p>交易报价已抵客料款，最多24文。</p>':'')+(preview?'<p class="pill-bag-submit-preview">'+preview+'</p>':'')+'<div class="pill-bag-detail-actions" aria-label="丹药处理动作">'
    +(preview?'<button data-submit-pill="'+p.id+'" '+(s.busy||window.AlchemyInteractionBusy||window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held?'disabled':'')+'>交丹</button>':'')
-   +'<button data-sell-pill="'+p.id+'" '+(s.busy||window.AlchemyInteractionBusy||window.AlchemyScene2D?.busy?'disabled':'')+'>出售 · '+E.saleValue(c,p)+' 铜钱</button>'+purchaseAction+'</div>');
+   +'<button data-sell-pill="'+p.id+'" '+(s.busy||window.AlchemyInteractionBusy||window.AlchemyScene2D?.busy?'disabled':'')+'>出售 · '+E.saleValue(c,p)+' 文</button>'+purchaseAction+'</div>');
  }
  panel.addEventListener('click',e=>{if(e.target.closest('[data-bag-return]')){window.AlchemyViewState.close();return;}const pick=e.target.closest('[data-pill-id]');if(pick){
   selected=pick.dataset.pillId;
@@ -107,13 +107,13 @@
     const actions = detail.querySelector('.pill-bag-detail-actions');
     setActionContent(detail.querySelector('[data-submit-pill]'), 'submit', '交丹');
     const sale = detail.querySelector('[data-sell-pill]');
-    if (sale && pill) setActionContent(sale, 'sell', `${pill.materialAdvance ? '抵料后出售' : '立即出售'} · ${economy.saleValue(game.campaign(), pill)} 铜钱`);
+    if (sale && pill) setActionContent(sale, 'sell', `${pill.materialAdvance ? '抵料后出售' : '立即出售'} · ${economy.saleValue(game.campaign(), pill)} 文`);
     if (!pill || pill.craftKind || !game.previewConsignment) return;
     const result = game.previewConsignment(id);
     const note = document.createElement('p');
     note.className = 'pill-bag-consignment-note';
     note.textContent = result.ok
-      ? `寄售${result.quote.waitDays}天后回款 ${result.quote.guaranteedPayout} 铜钱 · ${result.quote.tierName}`
+      ? `寄售${result.quote.waitDays}天后回款 ${result.quote.guaranteedPayout} 文 · ${result.quote.tierName}`
       : result.reason || '当前丹药不可寄售。';
     const button = document.createElement('button');
     button.type = 'button';

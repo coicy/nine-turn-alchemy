@@ -43,6 +43,11 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
   judgment.hidden = true;
   judgment.innerHTML = '<div class="furnace-facts"><b></b><div><span></span><small></small></div></div>';
   viewport.append(judgment);
+  const equippedStrip=document.createElement('div');equippedStrip.className='furnace-equipped-strip';equippedStrip.setAttribute('aria-label','炉前已装法器');judgment.prepend(equippedStrip);
+  const activeBanner=document.createElement('div');activeBanner.className='furnace-active-banner';activeBanner.hidden=true;activeBanner.setAttribute('role','status');judgment.append(activeBanner);
+  const hundredSeal=document.createElement('span');hundredSeal.className='hundred-turn-seal';hundredSeal.hidden=true;hundredSeal.textContent='百转成丹';hundredSeal.setAttribute('aria-label','百转成丹');judgment.prepend(hundredSeal);
+  const yuanStrip=document.createElement('div');yuanStrip.className='furnace-yuan-strip';yuanStrip.hidden=true;judgment.append(yuanStrip);
+  const multBadges=document.createElement('div');multBadges.className='furnace-mult-badges';judgment.querySelector('.furnace-facts').append(multBadges);
   judgment.append(document.getElementById('refineOdds'), document.querySelector('.refine-odds-toggle'));
   const facts = judgment.querySelector('.furnace-facts');
   let lastLiveKey = '';
@@ -52,6 +57,19 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
   let geometryKey = '';
   let viewportKey = '';
   let fitting = false;
+  let statusKey='',previousYuan=0,bannerTimer=0;
+  const yuanTools=new Set(['pressure_plate','red_nail','fissure_cone','reverse_lamp','scorch_seal','ignite_pearl','risk_ruler','crack_bowl','scar_ruler','ash_box','steady_talisman','breath_pearl']);
+  function renderFurnaceStatus(s){
+    const c=game.campaign(),e=c?.economy,E=window.AlchemyEconomy,tp=s.toolProgress||{},ids=e&&E?.equippedIds?E.equippedIds(e.equipped):[];
+    const key=JSON.stringify([ids,tp.uses,tp.chain,tp.valueFactor,tp.riskRulerBonus,tp.riskRulerConverted,tp.guardCasketUsed,tp.yuanFloorUsed,s.yuanPool,s.yuanBonus,s.turn,s.pillEnded]);
+    if(key===statusKey)return;statusKey=key;
+    equippedStrip.replaceChildren();
+    ids.forEach(id=>{const def=E?.TOOL_DEFS?.find(t=>t.id===id);if(!def)return;const b=document.createElement('button');b.type='button';b.className='furnace-equipped-tool';b.dataset.furnaceTool=id;b.setAttribute('aria-label','查看'+def.name);const uses=tp.uses?.[id];let state='';if(id==='seal'||id==='phoenix')state=uses?'已用':'余1';else if(id==='chain')state='连'+(tp.chain||0);else if(id==='guard_casket')state=tp.guardCasketUsed?'已用':'余1';else if(id==='steady_talisman')state=tp.yuanFloorUsed?'已用':'保底';else if(id==='fissure_cone')state=(tp.fissureTriggers||0)+'/3';else if(id==='risk_ruler')state=tp.riskRulerBonus>0?'×'+(1+tp.riskRulerBonus).toFixed(2):Math.round((tp.riskRulerConverted||0)*100)+'%';else if(typeof uses==='number')state='余'+uses;b.innerHTML='<span data-tool-art="'+id+'" aria-hidden="true"></span><small>'+def.name+'</small><em>'+state+'</em>';equippedStrip.append(b);});
+    equippedStrip.querySelectorAll('[data-tool-art]').forEach(el=>window.AlchemyDecorateTool?.(el,el.dataset.toolArt));
+    const pool=Math.round(s.yuanPool||0),hasYuan=pool>0||ids.some(id=>yuanTools.has(id));yuanStrip.hidden=!hasYuan;if(hasYuan){const next=(Math.floor((s.turn||1)/9)+1)*9;const rem=Math.max(0,next-(s.turn||1));const progress=Math.min(100,((s.turn||1)%9)/9*100);yuanStrip.innerHTML='<strong>余火 +'+pool+'</strong><span>距 '+next+' 转归元还差 '+rem+' 转</span><i style="--yuan-progress:'+progress+'%"></i>'+(tp.riskRulerBonus>0?'<em>归元 ×'+(1+tp.riskRulerBonus).toFixed(2)+'</em>':'');if(pool>previousYuan){yuanStrip.classList.remove('is-pulsing');void yuanStrip.offsetWidth;yuanStrip.classList.add('is-pulsing');}}previousYuan=pool;
+    const badges=[];if(Number(tp.valueFactor)>1.005)badges.push('<span class="badge-factor">底力倍率 ×'+Number(tp.valueFactor).toFixed(2)+'</span>');if(Number(s.yuanBonus)>0)badges.push('<span class="badge-yuan">已归元 +'+Math.round(s.yuanBonus)+'</span>');multBadges.innerHTML=badges.join('');
+  }
+  equippedStrip.addEventListener('click',e=>{const b=e.target.closest('[data-furnace-tool]');if(b)window.AlchemyEquipmentView?.inspect(b.dataset.furnaceTool,b);});
 
   const live = s => s.started && !s.pillEnded && !s.roundEnded;
   const active = () => route.snapshot().workMode === 'furnace';
@@ -156,8 +174,10 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
       Object.assign(layout.objects.pill, mobile ? pointRect(.275,.28,.19,.1267) : pointRect(.342,.245,.105,.1867));
       // Visible body and hit target share an anchor, but use independent screen sizes.
       const p = layout.objects.pill;
-      const visualDiameter = mobile ? 44 : 88/scale;
-      const size = Math.max(48/scale, visualDiameter);
+      const baseDiameter = mobile ? 44 : 88/scale;
+      const turn = game.snapshot().turn || 1;
+      const visualDiameter = mobile ? Math.min(54, baseDiameter + Math.min(10, turn/10)) : Math.min(104/scale, baseDiameter + Math.min(16/scale, turn*.16/scale));
+      const size = Math.max(48/scale, baseDiameter);
       p.x += (p.w-size)/2; p.y += (p.h-size)/2; p.w = p.h = size;
       p.visualDiameter = visualDiameter;
       Object.assign(layout.firebox, mobile ? pointRect(.22,.60,.27,.15) : pointRect(.30,.73,.18,.19));
@@ -195,7 +215,7 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
       const row = document.querySelector('.world-tool-row');
       rect(row, layout.toolRest);
       row.style.setProperty('--tool-size', (mobile?Math.max(44,imageWidth*.09):imageWidth*.072)+'px');
-      layout.toolRest.slots = mobile ? [[.765,.31],[.916,.31],[.84,.36]].map(([x,y]) => {
+      layout.toolRest.slots = mobile ? [[.72,.29],[.84,.29],[.96,.29],[.72,.37],[.84,.37],[.96,.37]].map(([x,y]) => {
         const center = pointRect(x,y,0,0);
         return {x:Math.min(width-48,center.x-22),y:center.y-44,w:44,h:44};
       }) : null;
@@ -222,6 +242,7 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
   function update() {
     const s = game.snapshot();
     const v = route.snapshot();
+    renderFurnaceStatus(s);
     const key = s.orderId + ':' + s.attempt;
     if (live(s)) {
       endingKey = '';
@@ -257,6 +278,8 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
     pill.setAttribute('aria-label',s.craftKind?'拿起炉内造物，收取入匣':'拿起炉内丹药，收丹入匣');
     pill.setAttribute('aria-disabled', String(blocked || held));
     fire.disabled = blocked || held || s.turn >= 100;
+    fire.dataset.ritualPrimed=String(!!s.ritualPrimed);
+    fire.setAttribute('aria-label',s.ritualPrimed?'点火门，燃敕火符':'点火门，催炼');
     tray.disabled = locked || (!collected && (!held || blocked));
     tray.setAttribute('aria-label', collected ? '查看收丹盘中的本炉丹药' : '收丹盘');
     controls.dataset.settled = collected ? 'stored' : '';
@@ -273,10 +296,11 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
       ? collected ? (s.order ? '已入丹匣 · 可交丹' : '已入丹匣') : '未成丹'
       : s.order
       ? '交丹后 '+Math.round(s.delivered+potency)+' / '+s.target
-      : '收丹入匣 · 售价估计 '+window.AlchemyEconomy.saleValue(campaign,s)+' 铜钱';
+      : '收丹入匣 · 售价估计 '+window.AlchemyEconomy.saleValue(campaign,s)+' 文';
     facts.querySelector('small').textContent = ended && s.roundEnded ? '' : s.order
       ? '本单余料 '+s.remaining+' 包' : '';
     facts.querySelector('small').hidden = !facts.querySelector('small').textContent;
+    hundredSeal.hidden = s.turn < 100 || s.pillEnded;
     judgment.hidden = !near || v.current !== 'work' || !live(s);
     if (held && !judgment.style.minHeight) judgment.style.minHeight = judgment.getBoundingClientRect().height+'px';
     if (!held) judgment.style.minHeight = '';
@@ -285,6 +309,43 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
   }
 
   window.AlchemyFurnaceView = {fit, returnToRoom, get ending(){return false;}};
+  const toolTimers=new WeakMap();
+  let triggerQueueTimer=0;
+  window.addEventListener('alchemy:refine-result',event=>{
+    const detail=event.detail||{},triggers=detail.toolTriggers||[],labels=[];
+    if(!triggers.length)return;
+    clearTimeout(triggerQueueTimer);
+    function activate(index){
+      const trigger=triggers[index];
+      if(!trigger)return;
+      const card=equippedStrip.querySelector('[data-furnace-tool="'+CSS.escape(trigger.toolId)+'"]');
+      if(card){
+        const stateNode=card.querySelector('em');
+        const baseState=stateNode.dataset.baseState??stateNode.textContent;
+        stateNode.dataset.baseState=baseState;
+        stateNode.textContent=trigger.shortLabel;
+        stateNode.classList.add('trigger-state');
+        card.classList.add('is-triggered');
+        card.dataset.active='true';
+        card.classList.toggle('protection-intercept',detail.protectedByTool&&trigger.toolId===detail.protectionSource);
+        clearTimeout(toolTimers.get(card));
+        toolTimers.set(card,setTimeout(()=>{
+          stateNode.textContent=baseState;
+          stateNode.classList.remove('trigger-state');
+          card.classList.remove('is-triggered','protection-intercept');
+          delete card.dataset.active;
+        },900));
+        labels.push(trigger.shortLabel);
+        clearTimeout(bannerTimer);
+        activeBanner.hidden=false;
+        activeBanner.textContent='法器生效 · '+labels.join(' → ');
+        activeBanner.classList.add('tool-active-burst');
+        bannerTimer=setTimeout(()=>{activeBanner.hidden=true;activeBanner.classList.remove('tool-active-burst');},1100);
+      }
+      if(index+1<triggers.length)triggerQueueTimer=setTimeout(()=>activate(index+1),110);
+    }
+    triggerQueueTimer=setTimeout(()=>activate(0),detail.protectedByTool?140:0);
+  });
   window.addEventListener('alchemy:render', () => {fanning = !!window.AlchemyScene2D?.busy; update();});
   window.addEventListener('alchemy:fanning', () => {fanning = true; update();});
   window.addEventListener('alchemy:carry', update);
@@ -356,6 +417,11 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
     const s=game.snapshot(),v=route.snapshot(),held=window.AlchemyScene2D.held;
     if(described){described.removeAttribute('aria-describedby');described=null;}
     clearLight();
+    const guideBox=document.getElementById('refineFeedback');
+    if(guideBox){
+      guideBox.dataset.guideTarget='';
+      guideBox.style.removeProperty('--herb-guide-bottom');
+    }
     toggle.textContent=enabled?'关闭操作指引':'开启操作指引';
     if(v.current!=='work'||document.querySelector('#gameDialogue[open]')||window.AlchemyOpening?.active||!s.started||s.ritualActive||s.busy||window.AlchemyScene2D.busy){window.AlchemyFeedback.setGuide('');return;}
     const near=v.workMode==='furnace',live=!s.pillEnded&&!s.roundEnded;
@@ -376,7 +442,14 @@ const baseFit=L.fit;L.fit=function(){const r=baseFit();fit();return r;};window.a
       if(target?.checkVisibility())rect=screenRect(target);
     }else if(near&&s.pillEnded&&!flags.take){
       target=[...document.querySelectorAll('.herb-slot[aria-disabled=false]')].find(el=>el.checkVisibility());
-      if(target){rect=screenRect(target);text='取一包药';}
+      if(target){
+        rect=screenRect(target);text='取一包药';
+        if(guideBox){
+          guideBox.dataset.guideTarget='herbs';
+          const dock=target.closest('.scene-stock')?.getBoundingClientRect();
+          if(dock)guideBox.style.setProperty('--herb-guide-bottom',Math.max(8,stage.getBoundingClientRect().bottom-dock.top+8)+'px');
+        }
+      }
     }
     if(!rect||!target){window.AlchemyFeedback.setGuide('');return;}
     illuminate(target,held==='herbs'?'mouth':target.matches('.furnace-fire')?'fire':'control');
@@ -419,29 +492,58 @@ window.AlchemySceneProjection={"room-desktop":{"width":1600,"height":1600,"mouth
 window.AlchemySceneProjection['room-mobile'].fire.y=0.519875359841248;
 // Experiment mother art uses the same camera, with the visible bowl centers traced separately.
 if (document.body.classList.contains('warm-cinnabar-experiment')) {
-  window.AlchemySceneProjection['room-mobile'].pill.y = 397 / 900;
-  window.AlchemySceneProjection['furnace-mobile'].pill.y = 392 / 900;
+  const projection = window.AlchemySceneProjection;
+  const square = 1254;
+  const box = (x, y, w, h) => ({x: x / square, y: y / square, w: w / square, h: h / square});
+  const shelf = (artWidth, artHeight, left, right, boards, iconHeight, drawerX, drawerY) => ({
+    tools: [left, right].flatMap(x => boards.map(y => ({
+      foot: {x: x / artWidth, y: y / artHeight},
+      top: {x: x / artWidth, y: (y - iconHeight) / artHeight},
+    }))),
+    casket: {x: drawerX / artWidth, y: drawerY / artHeight},
+  });
+  Object.assign(projection['room-desktop'], {
+    mouth: box(333, 547, 185, 57),
+    fire: box(364, 735, 128, 58),
+    pill: {x: 426 / square, y: 579 / square},
+    pillDiameter: 40 / square,
+    bodyRight: 570 / square,
+    door: box(920, 442, 116, 224),
+    ...shelf(square, square, 771, 834, [465, 538, 609], 39, 800, 660),
+  });
+  Object.assign(projection['furnace-desktop'], {
+    mouth: box(184, 453, 373, 119),
+    fire: box(263, 824, 209, 105),
+    pill: {x: 372 / square, y: 526 / square},
+    pillDiameter: 80 / square,
+    bodyRight: 650 / square,
+    tools: [],
+  });
+  Object.assign(projection['room-mobile'], {
+    door: {x: 315 / 390, y: 414 / 900, w: 72 / 390, h: 48 / 900},
+    ...shelf(390, 900, 271, 328, [312, 356, 399], 27, 229, 425),
+  });
+  projection['room-mobile'].pill.y = 397 / 900;
+  Object.assign(projection['furnace-mobile'], {
+    mouth: {x: 64 / 390, y: 300 / 900, w: 176 / 390, h: 58 / 900},
+    pill: {x: 152 / 390, y: 332 / 900},
+  });
+  projection['furnace-mobile'].tools = [];
 }
 
 // Interior of the painted mobile fire doors, measured on the 390 × 900 artwork.
 window.AlchemyWarmFireProjection={
   'room-mobile':{x:73/390,y:474/900,w:44/390,h:37/900},
-  'furnace-mobile':{x:88/390,y:539/900,w:74/390,h:54/900}
+  'furnace-mobile':{x:102/390,y:486/900,w:100/390,h:66/900}
 };
 ;
 /* === Consolidated source: scene-lid-layer.js === */
-/* Keep the open painting as the static room where the two lid patches align.
-   The experiment's mobile paintings and desktop furnace plates swap as a whole. */
+/* Legacy paints share an open plate. Warm scenes have matching full plates. */
 (() => {
   'use strict';
 
-  const directory = key => {
-    return document.body.classList.contains('warm-cinnabar-experiment')
-      ? 'assets/scene-entry/warm-cinnabar/'
-      : key.endsWith('desktop') ? 'assets/scene-entry/' : 'assets/scene-illustrated/';
-  };
-  const usesFullPlate = key => (key.endsWith('mobile') || key === 'furnace-desktop') &&
-    document.body.classList.contains('warm-cinnabar-experiment');
+  const directory = key => window.AlchemyAssets.sceneDirectory(key);
+  const usesFullPlate = () => document.body.classList.contains('warm-cinnabar-experiment');
   const patches = {
     'room-desktop': {
       size: [1600, 1600], feather: 4,
@@ -493,11 +595,6 @@ window.AlchemyWarmFireProjection={
 
     let currentKey, currentLid;
     return (key, lid) => {
-      if (usesFullPlate(key)) {
-        layer.style.visibility = 'hidden';
-        currentLid = null;
-        return;
-      }
       if (key !== currentKey) {
         const {size: [width, height], feather, lid: lidPath, rest} = patches[key];
         layer.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
@@ -506,12 +603,12 @@ window.AlchemyWarmFireProjection={
           node.setAttribute('height', height);
         }
         blur.setAttribute('stdDeviation', feather);
-        footprint.setAttribute('d', lidPath + ' ' + rest);
+        footprint.setAttribute('d', usesFullPlate() ? lidPath : lidPath + ' ' + rest);
         painting.setAttribute('href', directory(key) + key + '-closed.webp');
         currentKey = key;
       }
       if (lid !== currentLid) {
-        layer.style.visibility = lid === 'closed' ? 'visible' : 'hidden';
+        layer.style.visibility = lid === 'closed' && !usesFullPlate() ? 'visible' : 'hidden';
         currentLid = lid;
       }
     };
@@ -519,7 +616,7 @@ window.AlchemyWarmFireProjection={
 
   window.AlchemySceneLidLayer = {
     mount,
-    baseImage: (key, lid) => directory(key) + key + (usesFullPlate(key) && lid === 'closed' ? '-closed.webp' : '-open.webp')
+    baseImage: (key, lid) => directory(key) + key + (usesFullPlate() && lid === 'closed' ? '-closed.webp' : '-open.webp')
   };
 })();
 ;
@@ -530,7 +627,7 @@ window.AlchemyWarmFireProjection={
  const game=window.AlchemyGame,route=window.AlchemyViewState,L=window.AlchemyWorldLayout,P=window.AlchemySceneProjection;
  const stage=document.getElementById('pillStage'),forge=document.querySelector('.forge-panel'),viewport=document.querySelector('.engine-viewport');
  const judgment=document.querySelector('.furnace-judgment'),facts=judgment.querySelector('.furnace-facts'),herbs=document.querySelector('.herb-tray'),collect=document.querySelector('.furnace-tray');viewport.append(collect);
- document.body.classList.add('scene-continuity','scene-spatial','art-repair');let fitting=false,queued=false,geometry='',heldViewport='',stockKey='',notice='',noticeTimer,noticeScope='';
+ document.body.classList.add('scene-continuity','scene-spatial','art-repair');let fitting=false,queued=false,geometry='',heldViewport='',stockKey='',notice='',noticeTimer,noticeScope='',potencyFrame=0,potencyValue=null;
  const drawLid=window.AlchemySceneLidLayer.mount(stage);
  const foreground=document.createElement('div');foreground.className='scene-front-mask';foreground.setAttribute('aria-hidden','true');stage.append(foreground);
  const caption=document.createElement('p');caption.className='scene-value-caption';caption.textContent='药力';judgment.prepend(caption);
@@ -558,7 +655,6 @@ window.AlchemyWarmFireProjection={
   const e=game.campaign()?.economy;if(!e)return;herbs.querySelector('.scene-balance').textContent=String(e.coins);
   const list=Array.isArray(e.pills)?e.pills:[];pills.hidden=!warm&&!list.length;const next=list.map(p=>p.id+':'+p.value+':'+(p.yuanBonus||0)+':'+p.turn+':'+(p.appearance||'plain')).join('|');
   if(next!==stockKey||!pills.childElementCount){stockKey=next;window.AlchemyUX.html(pills,'<div class="scene-pill-caption">收纳 <span>'+list.length+'</span></div>'+(list.length?'<div class="scene-pill-row">'+list.map(p=>{const v=window.AlchemyEconomy.grossValue(p);return '<button type="button" data-stock-pill="'+p.id+'" data-focus-key="stock-pill-'+p.id+'" aria-label="查看'+p.turn+'转丹药，药力'+v+'">'+window.AlchemyUX.art(p)+'<span>'+v+'</span></button>';}).join('')+'</div>':warm?'<p class="warm-stock-empty">暂无成品</p>':''));}
-  herbs.querySelectorAll('.herb-slot[data-slot]').forEach(el=>{const title=el.getAttribute('title')||'';el.dataset.shortLabel=(title.includes('委托供料')||title.includes('本单供料'))?'本单料':title.startsWith('本炉药包')?'本炉料':title.startsWith('普通药包')?'普通料':title.startsWith('精选药包')?'精选料':title.split(' · ')[0];});
  }
  function fit(){if(fitting)return true;fitting=true;try{
   const s=game.snapshot(),v=route.snapshot(),near=v.workMode==='furnace',mobile=innerWidth<=650,w=viewport.clientWidth,h=viewport.clientHeight,data=P[keyFor()];if(!w||!h||!data)return true;
@@ -586,7 +682,7 @@ window.AlchemyWarmFireProjection={
   for(const el of [stage,forge]){for(const [k,n]of Object.entries({'--world-width':width,'--world-height':height,'--room-base-width':width,'--room-base-height':imageHeight,'--room-camera-left':0}))el.style.setProperty(k,n+'px');el.style.setProperty('width',width+'px','important');el.style.setProperty('height',height+'px','important');}
   stage.style.setProperty('--scene-scale',String(scale));stage.style.setProperty('--scene-image-top',top+'px');forge.style.left='0';forge.style.top='0';forge.style.transform='scale('+scale+')';forge.style.transformOrigin='0 0';
   const canvas=document.getElementById('alchemyScene');if(canvas.width!==Math.round(width))canvas.width=Math.round(width);if(canvas.height!==Math.round(height))canvas.height=Math.round(height);
-  const lid=lidState(),src=imageFor();drawLid(keyFor(),lid);stage.style.setProperty('--scene-image','url("'+src+'")');const desktopDirectory=document.body.classList.contains('warm-cinnabar-experiment')?'assets/scene-entry/warm-cinnabar/':'assets/scene-entry/';stage.style.setProperty('--scene-front-image','url("'+(document.body.classList.contains('warm-cinnabar-experiment')?desktopDirectory:mobile?'assets/scene-illustrated/':desktopDirectory)+keyFor()+'-front.webp")');foreground.hidden=s.ritualActive||!live(s)||!!window.AlchemyScene2D.held||s.busy||window.AlchemyScene2D.busy;stage.dataset.sceneImage=src;stage.dataset.lidState=lid;stage.dataset.camera='work';stage.dataset.cameraCropped='false';
+  const lid=lidState(),src=imageFor();drawLid(keyFor(),lid);stage.style.setProperty('--scene-image','url("'+src+'")');stage.style.setProperty('--scene-front-image','url("'+window.AlchemyAssets.sceneDirectory(mobile?'mobile':'desktop')+keyFor()+'-front.webp")');foreground.hidden=s.ritualActive||!live(s)||!!window.AlchemyScene2D.held||s.busy||window.AlchemyScene2D.busy;stage.dataset.sceneImage=src;stage.dataset.lidState=lid;stage.dataset.camera='work';stage.dataset.cameraCropped='false';
   const point=p=>({x:p.x*width,y:top+p.y*imageHeight}),project=r=>({x:r.x*width,y:top+r.y*imageHeight,w:r.w*width,h:r.h*imageHeight});
   // Place the trace on the clay between the projected mouth and the firebox.
   const mouth=project(data.mouth),fire=project(fireAnchor);
@@ -600,7 +696,7 @@ window.AlchemyWarmFireProjection={
   viewport.style.setProperty('--rite-y',riteCenterY+'px');
   viewport.style.setProperty('--rite-w',runeWidth+'px');
   viewport.style.setProperty('--rite-h',Math.max(150,Math.min(runeWidth*.86,(grate-rim)*1.05))+'px');
-  viewport.dataset.rite=near&&v.current==='work'?(s.ritualActive?'trace':s.ritualRemaining?'sealed':''):'';
+  viewport.dataset.rite=near&&v.current==='work'?(s.ritualActive?'trace':s.ritualRemaining&&!s.ritualManual?'sealed':''):'';
   const minimum=(r,min=44/scale)=>{const nw=Math.max(r.w,min),nh=Math.max(r.h,min);return{x:r.x-(nw-r.w)/2,y:r.y-(nh-r.h)/2,w:nw,h:nh};};
   Object.assign(L.mouth,minimum(mouth));Object.assign(L.firebox,minimum(fire));
   const fireTop=Math.min(fire.y,L.firebox.y)*scale;
@@ -610,7 +706,7 @@ window.AlchemyWarmFireProjection={
   viewport.style.setProperty('--rite-arc-x',(fire.x+fire.w/2)*scale+'px');
   viewport.style.setProperty('--rite-arc-y',arcBottom+'px');
   viewport.style.setProperty('--rite-arc-w',arcW+'px');
-  const center=point(data.pill),diameter=data.pillDiameter*width*(s.craftKind?(near?2.6:1.5):1),size=Math.max(48/scale,diameter),shape=s.craftKind?window.AlchemyPillArt.geometry(s):null;let contact=null;
+  const center=point(data.pill),turnScale=1+Math.min(1,Math.max(0,(Number(s.turn)||1)-1)/99)*.22,diameter=data.pillDiameter*width*(s.craftKind?(near?2.6:1.5):turnScale),size=Math.max(48/scale,diameter),shape=s.craftKind?window.AlchemyPillArt.geometry(s):null;let contact=null;
   if(shape){const base=mouth.y+mouth.h*.73,footprint={bird:.34,lion:.7,home:.85,beast:.65,tower:.85,spring:.85}[s.craftKind]||.7;center.y=base-diameter*shape.h/2;contact={x:center.x,y:base+diameter*.01,rx:Math.min(diameter*shape.w*footprint/2,mouth.w*.22),ry:Math.min(diameter*.045,mouth.h*.09),mouth:{...mouth}};}
   Object.assign(L.objects.pill,{x:center.x-size/2,y:center.y-size/2,w:size,h:size,visualDiameter:diameter,contact});L.cutaway.source=null;
   // Only the painted lip crossing the pill can occlude it. Leave the furnace body on the shared backdrop.
@@ -630,13 +726,15 @@ window.AlchemyWarmFireProjection={
    rect(collect,{x:cxBtn,y:cyBtn,w:cw,h:44});
    Object.assign(L.objects.tray,{x:cxBtn/scale,y:cyBtn/scale,w:cw/scale,h:44/scale});
   }else if(desktopCard){
-   const minW=216,maxW=286,padRight=12;
-   const x=Math.max(12,Math.min(w-minW-padRight,Math.max(Math.round(w*0.522),Math.round(data.bodyRight*w+28))));
+   const minW=216,maxW=284,padRight=14;
+   const x=Math.max(12,Math.min(w-minW-padRight,Math.max(Math.round(w*0.528),Math.round(data.bodyRight*w+32))));
    const jw=Math.min(maxW,Math.max(minW,w-x-padRight));
    const jy=Math.round((top+(data.mouth.y+data.mouth.h)*imageHeight)*scale+10);
    rect(judgment,{x,y:jy,w:jw,h:240});judgment.style.removeProperty('height');
    const jh=Math.ceil(judgment.getBoundingClientRect().height);
-   const adjustedY=Math.max(8,Math.min(jy,sceneH-jh-10));
+   const fireBottomPx=Math.round((L.firebox.y+L.firebox.h)*scale+12);
+   const targetY=Math.max(jy,Math.min(fireBottomPx-jh,sceneH-jh-18));
+   const adjustedY=Math.max(8,Math.min(targetY,sceneH-jh-10));
    judgment.style.setProperty('top',adjustedY+'px','important');
    Object.assign(L.judgment,{x,y:adjustedY,w:jw,h:jh});
    const padX=13,padB=12,btnH=44;
@@ -650,34 +748,60 @@ window.AlchemyWarmFireProjection={
    judgment.style.setProperty('top',Math.max(8,adjustedY)+'px','important');Object.assign(L.judgment,{x,y:Math.max(8,adjustedY),w:jw,h:jh});
    rect(collect,{x,y:Math.max(8,adjustedY)+jh+10,w:Math.min(90,jw),h:44});Object.assign(L.objects.tray,{x:x/scale,y:(Math.max(8,adjustedY)+jh+10)/scale,w:Math.min(90,jw)/scale,h:44/scale});
   }
-  const row=document.querySelector('.world-tool-row');rect(row,{x:0,y:0,w:width,h:height});L.toolRest.slots=[];
-  [...row.children].forEach((el,i)=>{const slot=data.tools[i],foot=point(slot.foot),tip=point(slot.top),visual=Math.abs(foot.y-tip.y),r={x:foot.x-visual/2,y:foot.y-visual,w:visual,h:visual},interactive=!mobile&&visual*scale>=44;L.toolRest.slots.push(r);rect(el,r);el.style.setProperty('position','absolute','important');el.style.setProperty('--tool-size',visual+'px');el.style.pointerEvents=interactive?'auto':'none';el.tabIndex=interactive?0:-1;el.setAttribute('aria-hidden',String(!interactive));
-   const art=el.querySelector('[data-tool-art]'),index=window.AlchemyEconomy.TOOL_DEFS.findIndex(t=>t.id===art?.dataset.toolArt),bounds=window.AlchemyWarmProps?.tools[art?.dataset.toolArt]?.bounds||P.toolSprites[index];if(art&&bounds){const frame=visual/(bounds.b-bounds.t);el.style.setProperty('--tool-art-size',frame+'px');el.style.setProperty('--tool-art-left',(visual/2-frame*(bounds.l+bounds.r)/2)+'px');el.style.setProperty('--tool-art-top',(visual-frame*bounds.b)+'px');}
-  });
+   const roomShelf=warm&&!near,maxBottom=mobile&&!near?Math.max(245,h-stockHeight):sceneH;
+   stage.toggleAttribute('data-room-shelf',roomShelf);
+   const row=document.querySelector('.world-tool-row');rect(row,{x:0,y:0,w:width,h:height});L.toolRest.slots=[];
+   const shelfGap=roomShelf?(data.tools[3].foot.x-data.tools[0].foot.x)*width:0;
+   [...row.children].forEach((el,i)=>{
+    const slot=data.tools?.[i],art=el.querySelector('[data-tool-art]');
+    if(!slot||(roomShelf&&!art)){
+     el.style.display='none';el.setAttribute('aria-hidden','true');el.style.pointerEvents='none';el.tabIndex=-1;return;
+    }
+    el.style.display='';
+    const foot=point(slot.foot),tip=point(slot.top),visual=foot.y-tip.y;
+    const targetW=roomShelf?Math.min(shelfGap-2/scale,44/scale):visual;
+    const targetH=roomShelf?40/scale:visual;
+    const r={x:foot.x-targetW/2,y:foot.y-(visual+targetH)/2,w:targetW,h:targetH};
+    const onscreen=r.x>=0&&(r.x+r.w)*scale<=w&&r.y>=0&&(r.y+r.h)*scale<=maxBottom;
+    const interactive=roomShelf?onscreen:!mobile&&visual*scale>=44;
+    L.toolRest.slots.push(r);rect(el,r);
+    el.style.setProperty('position','absolute','important');
+    el.style.setProperty('--tool-size',visual+'px');
+    el.style.pointerEvents=interactive?'auto':'none';el.tabIndex=interactive?0:-1;el.setAttribute('aria-hidden',String(!interactive));
+    const index=window.AlchemyEconomy.TOOL_DEFS.findIndex(t=>t.id===art?.dataset.toolArt);
+    const bounds=window.AlchemyWarmProps?.tools[art?.dataset.toolArt]?.bounds||P.toolSprites[index];
+    if(art&&bounds){
+     const artHeight=visual/(bounds.b-bounds.t),artWidth=Math.min(artHeight,(targetW-2/scale)/(bounds.r-bounds.l));
+     const frame=roomShelf?artWidth:artHeight;
+     el.style.setProperty('--tool-art-size',frame+'px');
+     el.style.setProperty('--tool-art-left',(targetW/2-frame*(bounds.l+bounds.r)/2)+'px');
+     el.style.setProperty('--tool-art-top',(foot.y-r.y-frame*bounds.b)+'px');
+    }
+   });
   Object.assign(L.toolRest,{x:0,y:0,w:width,h:height});Object.assign(L.objects.tool,{x:-300,y:-300,w:100,h:100});
-  const book=point(data.book),casket=point(data.casket),door=minimum(project(data.door));if(mobile&&!near){const mw=Math.min(door.w,72/scale);door.x=Math.min(door.x,width-mw-6/scale);door.w=mw;}rect(document.querySelector('.world-book-stack'),{x:book.x-48/scale,y:book.y-30/scale,w:96/scale,h:48/scale});rect(document.querySelector('.world-books'),{x:book.x-48/scale,y:book.y-30/scale,w:96/scale,h:48/scale});rect(document.querySelector('.world-casket'),{x:casket.x-28/scale,y:casket.y-24/scale,w:56/scale,h:48/scale});rect(document.querySelector('.passage-counter'),door);
-  const maxBottom=mobile&&!near?Math.max(245,h-stockHeight):sceneH;
+   const book=point(data.book),casket=point(data.casket),door=minimum(project(data.door));if(mobile&&!near){const mw=Math.min(door.w,72/scale);door.x=Math.min(door.x,width-mw-6/scale);door.w=mw;}rect(document.querySelector('.world-book-stack'),{x:book.x-48/scale,y:book.y-30/scale,w:96/scale,h:48/scale});rect(document.querySelector('.world-books'),{x:book.x-48/scale,y:book.y-30/scale,w:96/scale,h:48/scale});rect(document.querySelector('.world-casket'),{x:casket.x-28/scale,y:casket.y-24/scale,w:56/scale,h:48/scale});rect(document.querySelector('.passage-counter'),door);
   for(const sel of ['.world-book-stack','.world-books','.world-casket','.passage-counter']){const el=document.querySelector(sel);const r=el.getBoundingClientRect();el.style.visibility=near||r.right>w||r.left<0||r.bottom>maxBottom||r.width<40?'hidden':'visible';}
   if(!mobile&&window.AlchemyWarmStyle&&matchMedia('(pointer:fine)').matches){
-   for(const name of ['left','top','width','height','--stock-max-height'])herbs.style.removeProperty(name);
+   for(const name of ['left','right','top','bottom','width','height','--stock-max-height'])herbs.style.removeProperty(name);
    herbs.style.setProperty('--warm-stock-top',Math.max(0,viewport.getBoundingClientRect().top)+'px');
   }else{
    rect(herbs,{x:mobile?0:w-dockWidth-12,y:mobile?h-stockHeight:Math.max(0,h-stockHeight-12),w:dockWidth,h:stockHeight});herbs.style.removeProperty('height');herbs.style.setProperty('--stock-max-height',(mobile?stockLimit:stockHeight)+'px');
   }
   if(geometry!==next){geometry=next;window.dispatchEvent(new Event('alchemy:world-layout'));}return true;
  }finally{fitting=false;}}
- function update(){const s=game.snapshot(),v=route.snapshot(),near=v.workMode==='furnace',heading=document.querySelector('.furnace-heading');
+ function update(){const s=game.snapshot(),v=route.snapshot(),near=v.workMode==='furnace',heading=document.querySelector('.furnace-heading'),probabilities=game.refinementProbabilities?.();
   document.body.dataset.mobileFurnaceDock=(innerWidth<=650&&warm&&near&&live(s)&&v.current==='work')?'true':'';
   document.body.dataset.desktopFurnaceCard=(innerWidth>650&&warm&&near&&live(s)&&v.current==='work')?'true':'';
   stock();
   const host=near?heading:document.querySelector('.engine-nav');if(demand.parentElement!==host)host.append(demand);demand.hidden=v.location!=='work'||!s.order||s.roundEnded;demand.textContent=warm?'交丹进度 '+Math.round(s.delivered)+'\u00a0/\u00a0'+s.target:(s.order?.client||'委托')+' · 还需'+Math.max(0,Math.ceil(s.target-s.delivered))+'药力';demand.setAttribute('aria-label',(warm?'委托要求，':'查看完整需求，')+'目标'+s.target+'药力，已交'+Math.round(s.delivered)+'，还需'+Math.max(0,Math.ceil(s.target-s.delivered))+'药力');
   caption.textContent=s.craftKind?window.AlchemyCrafts.name(s)+' · 估值':'药力';
-  const amount=facts.querySelector('b');amount.textContent=Math.round(s.value);amount.style.fontSize=amount.textContent.length>7?(innerWidth<=340?'14px':'18px'):amount.textContent.length>4?'22px':innerWidth<=650?'28px':'32px';amount.style.setProperty('--mobile-potency-size',amount.textContent.length>7?'18px':amount.textContent.length>5?'22px':'26px');amount.style.lineHeight='1.2';facts.querySelector('span').textContent=s.turn+'转';facts.querySelector('small').hidden=true;
+  const odds=document.getElementById('refineOdds');if(odds){const risk=Number(probabilities?.baseExplosion)||0;odds.dataset.riskTier=risk>.30?'critical':risk>=.15?'hot':risk>0?'warm':'safe';}
+  const amount=facts.querySelector('b'),targetPotency=Math.round(s.value);if(potencyValue===null)potencyValue=targetPotency;if(potencyValue!==targetPotency){const from=potencyValue,start=performance.now(),duration=(s.turn>=100||s.yuanBonus>0)?360:240;cancelAnimationFrame(potencyFrame);const roll=now=>{const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);potencyValue=Math.round(from+(targetPotency-from)*ease);amount.textContent=potencyValue;if(t<1)potencyFrame=requestAnimationFrame(roll);};if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('reduced-feedback')){potencyValue=targetPotency;amount.textContent=targetPotency;}else potencyFrame=requestAnimationFrame(roll);}else amount.textContent=targetPotency;amount.style.fontSize=amount.textContent.length>7?(innerWidth<=340?'14px':'18px'):amount.textContent.length>4?'22px':innerWidth<=650?'28px':'32px';amount.style.setProperty('--mobile-potency-size',amount.textContent.length>7?'18px':amount.textContent.length>5?'22px':'26px');amount.style.lineHeight='1.2';facts.querySelector('span').textContent=s.turn+'转';facts.querySelector('small').hidden=true;
   judgment.hidden=!near||v.current!=='work'||!live(s);
   const back=heading.querySelector('.furnace-back');back.textContent='‹';back.setAttribute('aria-label','返回炼丹房');
   herbs.classList.add('scene-stock');herbs.dataset.sceneVisible=String(v.location==='work'&&v.current==='work'&&document.getElementById('roomSettlement').hidden);
   document.body.dataset.sceneAtWork=String(v.location==='work');document.body.dataset.sceneReading=String(v.reading);
-  collect.dataset.sceneLabel=s.craftKind?'收取':'收丹';collect.setAttribute('aria-label',s.craftKind?'收取造物入匣':'收丹');collect.hidden=!near||v.current!=='work'||!live(s);collect.dataset.held=String(window.AlchemyScene2D.held==='pill');collect.disabled=!live(s)||s.busy||s.ritualActive||window.AlchemyScene2D.busy||!!(window.AlchemyScene2D.held&&window.AlchemyScene2D.held!=='pill');
+  collect.dataset.sceneLabel=s.craftKind?'收取':'收丹';collect.setAttribute('aria-label',s.craftKind?'收取造物入匣':'收丹');collect.hidden=!near||v.current!=='work'||!live(s);collect.dataset.held=String(window.AlchemyScene2D.held==='pill');collect.dataset.hundredTurn=String(s.turn>=100);stage.dataset.hundredTurn=String(s.turn>=100);collect.disabled=!live(s)||s.busy||s.ritualActive||window.AlchemyScene2D.busy||!!(window.AlchemyScene2D.held&&window.AlchemyScene2D.held!=='pill');
   const restock=document.querySelector('[data-furnace-room]');if(restock)restock.textContent='继续取料';fit();
  }
  const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;update();});};
@@ -735,10 +859,10 @@ window.AlchemyWarmFireProjection={
  function busy(s){return s.busy||window.AlchemyScene2D.busy||!!window.AlchemyScene2D.held||!!window.AlchemyInteractionBusy;}
  function terminate(){UX.confirm({title:'终止本单',message:'未用本单料退还，本单记为未完成。丹匣丹药保留，免赔。',confirmLabel:'终止并退还',onConfirm:()=>game.abandonOrder()});}
  function openDemand(anchor){const s=game.snapshot();if(!s.commission)return;renderLetter();route.navigate('demand',{anchor});}
- function renderLetter(){const s=game.snapshot(),o=s.commission;if(!o)return;html(letter,'<header class="journal-heading"><h2>'+UX.esc(o.name)+'</h2><button data-close-demand>合上 ×</button></header><div class="loop-letter-body"><p>'+UX.esc(o.client)+' · 来客手书</p><dl><dt>所求药力</dt><dd>'+o.target+'</dd><dt>已交药力</dt><dd>'+Math.round(s.delivered)+'</dd><dt>还需</dt><dd>'+Math.max(0,Math.ceil(o.target-s.delivered))+'</dd><dt>本单余料</dt><dd>'+s.remaining+' 包</dd><dt>约定工钱</dt><dd>'+E.fee(o)+' 铜钱，超额药力每点补1铜钱</dd></dl><p>收丹先入匣。选中丹药后点“交丹”，本单按全额药力累计，达标即结单。成丹转售先抵每包24文客料款。炸炉免赔，结单后余料赠留。</p></div>');}
+ function renderLetter(){const s=game.snapshot(),o=s.commission;if(!o)return;html(letter,'<header class="journal-heading"><h2>'+UX.esc(o.name)+'</h2><button data-close-demand>合上 ×</button></header><div class="loop-letter-body"><p>'+UX.esc(o.client)+' · 来客手书</p><dl><dt>所求药力</dt><dd>'+o.target+'</dd><dt>已交药力</dt><dd>'+Math.round(s.delivered)+'</dd><dt>还需</dt><dd>'+Math.max(0,Math.ceil(o.target-s.delivered))+'</dd><dt>本单余料</dt><dd>'+s.remaining+' 包</dd><dt>约定工钱</dt><dd>'+E.fee(o)+' 文'+(o.arcId||o.specialNoteId?'，按本单约定补价':'，超额补价递减，最高等于约定工钱')+'</dd></dl><p>收丹先入匣。选中丹药后点“交丹”，本单按全额药力累计，达标即结单。成丹转售先抵每包24文客料款。炸炉免赔，结单后余料赠留。</p></div>');}
  letter.addEventListener('click',e=>{if(e.target.closest('[data-close-demand]'))route.close();});letter.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();route.close();}});
  function showNotice(text){notice=text;noticeUntil=performance.now()+1600;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice='';schedule();},1600);}
- function consignmentSummary(q){return q?.quote?.guaranteedPayout?`寄售${q.quote.waitDays}天后回款 ${q.quote.guaranteedPayout} 铜钱 · ${q.quote.tierName}`:'';}
+ function consignmentSummary(q){return q?.quote?.guaranteedPayout?`寄售${q.quote.waitDays}天后回款 ${q.quote.guaranteedPayout} 文 · ${q.quote.tierName}`:'';}
  function trade(kind,id){const p=game.campaign()?.economy.pills.find(p=>p.id===id);if(!p)return;selected=null;const ok=kind==='submit'?game.submit(id):kind==='consign'?game.economyAction('consign',id):game.economyAction('sell',id);if(!ok){selected=id;showNotice('未处理，请重新查看。');}else{const s=game.snapshot();showNotice(kind==='submit'?(s.commission?'已交丹 · '+Math.round(s.delivered)+' / '+s.target:'本单已结清'):kind==='consign'?'已寄售，等待回款':'已出售');}schedule();}
  stock.addEventListener('click',e=>{
    const card=e.target.closest('[data-stock-pill]'),sell=e.target.closest('[data-loop-sell]'),submit=e.target.closest('[data-loop-submit]'),consign=e.target.closest('[data-loop-consign]'),inspect=e.target.closest('[data-loop-inspect]'),clear=e.target.closest('[data-loop-clear]');
@@ -768,12 +892,13 @@ window.AlchemyWarmFireProjection={
    const consignDisabled=cq?.ok?'':' disabled';
    html(selection,'<div class="loop-selected-heading"><strong>'+p.turn+'转 · '+(p.craftKind?window.AlchemyCrafts.name(p)+' · 估值 ':'药力 ')+E.grossValue(p)+'</strong><button data-loop-inspect aria-label="查看选中物品">看丹</button><button data-loop-clear aria-label="取消选中丹药">×</button></div>'
     +(preview?'<p class="loop-preview">'+preview+'</p>':'')+'<div class="loop-trades">'
-    +(q.ok?actionButton('submit',p.id,'交丹',disabled):'')+actionButton('sell',p.id,(p.materialAdvance?'抵料后出售 · ':'立即出售 · ')+E.saleValue(c,p)+' 铜钱',disabled)
-    +(!p.craftKind&&cq?.quote?actionButton('consign',p.id,'寄售',consignDisabled+(warm&&!cq.ok?' title="'+UX.esc(cq.reason||'')+'"':'')):'')+'</div>'
-    +(!warm&&!p.craftKind&&consignPreview?'<p class="loop-consignment-note">'+consignPreview+(cq.ok?'':' · '+UX.esc(cq.reason))+'</p>':''));
+    +(q.ok?actionButton('submit',p.id,'交丹',disabled):'')+actionButton('sell',p.id,(p.materialAdvance?'抵料后出售 · ':'立即出售 · ')+E.saleValue(c,p)+' 文',disabled)
+    +(!p.craftKind&&cq?.quote?actionButton('consign',p.id,'寄售',consignDisabled+(cq.ok?'':' aria-describedby="loopConsignmentReason"')):'')+'</div>'
+    +(!p.craftKind&&cq?.quote&&!cq.ok?'<p class="loop-consignment-note" id="loopConsignmentReason">'+UX.esc(cq.reason)+'</p>':'')
+    +(!warm&&cq?.ok&&consignPreview?'<p class="loop-consignment-note">'+consignPreview+'</p>':''));
   }
   else html(selection,notice?'<p class="loop-notice" role="status">'+UX.esc(notice)+'</p>':'');
-  const pending=c.orders.some(o=>o.status==='pending');let footer='';if(c.phase==='open'&&!s.commission){if(!pending)footer='<button data-loop-close-day'+(locked?' disabled':'')+'>回柜台收工</button>';if(!s.order||s.order.status!=='active')footer+=c.economy.stock[0]<=1?'<button data-loop-market'+disabled+'>请何采药送药</button>':'';}
+  const pending=c.orders.some(o=>o.status==='pending');let footer='';if(c.phase==='open'&&!s.commission){if(!pending)footer='<button data-loop-close-day'+(locked?' disabled':'')+'>回柜台收工</button>';if(!s.order||s.order.status!=='active')footer+=c.economy.stock[0]<=1?'<button data-loop-market'+disabled+'>请何采药送药</button>':'<button disabled>药包充足 · 库存 ≤1 时可补货</button>';}
   else if(s.commission&&s.pillEnded&&s.remaining===0)footer='<span>本单料已尽 · 还需'+Math.max(0,Math.ceil(s.target-s.delivered))+'</span><button data-loop-stop'+disabled+'>终止本单</button>';
   html(next,footer);next.hidden=!footer;
   back.hidden=!atWork||!['herbs','pill'].includes(window.AlchemyScene2D.held);if(!back.hidden){const sr=stock.getBoundingClientRect(),vr=viewport.getBoundingClientRect();back.style.left=Math.max(8,Math.min(vr.width-80,sr.left-vr.left+8))+'px';back.style.top=Math.max(8,sr.top-vr.top-52)+'px';}

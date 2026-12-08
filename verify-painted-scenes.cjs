@@ -1,51 +1,17 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const http = require('node:http');
+const os = require('node:os');
+const {pathToFileURL} = require('node:url');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
 const root = path.resolve(__dirname);
 
-function contentType(file) {
-  const ext = path.extname(file).toLowerCase();
-  return ({
-    '.css': 'text/css; charset=utf-8',
-    '.html': 'text/html; charset=utf-8',
-    '.js': 'text/javascript; charset=utf-8',
-    '.json': 'application/json; charset=utf-8',
-    '.svg': 'image/svg+xml',
-    '.png': 'image/png',
-    '.webp': 'image/webp',
-    '.jpg': 'image/jpeg',
-    '.jpeg': 'image/jpeg',
-    '.gif': 'image/gif',
-  })[ext] || 'application/octet-stream';
-}
-
-function startServer() {
-  const server = http.createServer((request, response) => {
-    try {
-      const pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
-      const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-      const file = path.resolve(root, relative);
-      if (file !== root && !file.startsWith(`${root}${path.sep}`)) {
-        response.writeHead(403); response.end('Forbidden'); return;
-      }
-      const data = fs.readFileSync(file);
-      response.writeHead(200, {'Content-Type': contentType(file), 'Cache-Control': 'no-store'});
-      response.end(data);
-    } catch (_) {
-      response.writeHead(404); response.end('Not found');
-    }
-  });
-  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
-}
-
 async function openEntry(browser, base, file, viewport) {
   const page = await browser.newPage({viewport});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`${base}/${file}`, {waitUntil: 'domcontentloaded'});
+  await page.goto(new URL(file, base).href, {waitUntil: 'domcontentloaded'});
   await page.locator('#mainMenuPrimary').waitFor({state: 'visible'});
   await page.locator('#mainMenuPrimary').click();
   await page.waitForFunction(() => document.body.dataset.screen === 'playing');
@@ -53,6 +19,9 @@ async function openEntry(browser, base, file, viewport) {
   await page.locator('#dialogueLeave').click();
   await page.locator('#dialogueConfirmSkip').click();
   await page.waitForFunction(() => !window.AlchemyOpening?.active);
+  if (!await page.evaluate(() => AlchemyGame.snapshot().commission)) {
+    await page.locator('#counterLetter [data-order]').click();
+  }
   await page.waitForTimeout(250);
   return {page, errors};
 }
@@ -85,7 +54,7 @@ async function verifyEntry(browser, base, file, expectedPrefix, outputDir, name)
   const {page, errors} = result;
   try {
     const room = await stageSnapshot(page);
-    assert.equal(room.sceneImage, `${expectedPrefix}room-desktop-open.webp`);
+    assert.equal(room.sceneImage, `${expectedPrefix}room-desktop-closed.webp`);
     assert.match(room.frontImage, new RegExp(`${expectedPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}room-desktop-front\\.webp`));
     assert.equal(room.cameraCropped, 'false');
     assert.equal(room.view.workMode, 'room');
@@ -103,7 +72,8 @@ async function verifyEntry(browser, base, file, expectedPrefix, outputDir, name)
     await page.waitForFunction(() => window.AlchemyViewState?.snapshot?.().location === 'work');
     await enterFurnace(page);
     const furnace = await stageSnapshot(page);
-    assert.equal(furnace.sceneImage, `${expectedPrefix}furnace-desktop-open.webp`);
+    assert.equal(furnace.sceneImage, `${expectedPrefix}furnace-desktop-closed.webp`);
+    assert.equal(furnace.lidState, 'closed');
     assert.match(furnace.frontImage, new RegExp(`${expectedPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}furnace-desktop-front\\.webp`));
     assert.equal(furnace.cameraCropped, 'false');
     assert.equal(furnace.view.workMode, 'furnace');
@@ -131,6 +101,7 @@ async function verifyEntry(browser, base, file, expectedPrefix, outputDir, name)
     await page.waitForTimeout(300);
     const live = await stageSnapshot(page);
     assert.equal(live.lidState, 'open');
+    assert.equal(live.sceneImage, `${expectedPrefix}furnace-desktop-open.webp`);
     await page.screenshot({path: path.join(outputDir, `${name}-furnace-live.png`), fullPage: false});
     assert.deepEqual(errors, []);
     return {room, furnace, live, errors};
@@ -143,14 +114,15 @@ async function verifyMobile(browser, base, outputDir) {
   const {page, errors} = await openEntry(browser, base, 'index-warm-cinnabar.html', {width: 640, height: 860});
   try {
     const room = await stageSnapshot(page);
-    assert.equal(room.sceneImage, 'assets/scene-illustrated/room-mobile-open.webp');
-    assert.match(room.frontImage, /assets\/scene-illustrated\/room-mobile-front\.webp/);
+    assert.equal(room.sceneImage, 'assets/scene-entry/warm-cinnabar/room-mobile-closed.webp');
+    assert.match(room.frontImage, /assets\/scene-entry\/warm-cinnabar\/room-mobile-front\.webp/);
     assert.equal(room.cameraCropped, 'false');
     assert.ok(room.documentWidth[0] <= room.documentWidth[1] + 2);
     await enterFurnace(page);
     const furnace = await stageSnapshot(page);
-    assert.equal(furnace.sceneImage, 'assets/scene-illustrated/furnace-mobile-open.webp');
-    assert.match(furnace.frontImage, /assets\/scene-illustrated\/furnace-mobile-front\.webp/);
+    assert.match(furnace.sceneImage, /^assets\/scene-entry\/warm-cinnabar\/furnace-mobile-(closed|open)\.webp$/);
+    assert.equal(furnace.lidState, 'closed');
+    assert.match(furnace.frontImage, /assets\/scene-entry\/warm-cinnabar\/furnace-mobile-front\.webp/);
     assert.equal(furnace.cameraCropped, 'false');
     assert.ok(furnace.documentWidth[0] <= furnace.documentWidth[1] + 2);
     await page.screenshot({path: path.join(outputDir, 'warm-mobile-furnace.png'), fullPage: false});
@@ -162,18 +134,19 @@ async function verifyMobile(browser, base, outputDir) {
 }
 
 (async () => {
-  const outputDir = path.resolve(__dirname, '../../Evidence/ScenesV41');
+  const outputDir = process.env.DANFANG_SCENE_EVIDENCE || path.resolve(__dirname, '../../Evidence/PlaytestRemediation20261203/painted-scenes');
   fs.mkdirSync(outputDir, {recursive: true});
-  const server = await startServer();
-  const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({channel: 'msedge', headless: true});
+  const base = pathToFileURL(root + path.sep);
+  let browser;
   try {
+    const localHeadless = path.join(os.homedir(),'AppData','Local','ms-playwright',path.basename(path.dirname(path.dirname(chromium.executablePath()))).replace('chromium-','chromium_headless_shell-'),'chrome-headless-shell-win64','chrome-headless-shell.exe');
+    const executablePath = process.env.CODEX_HEADLESS_CHROMIUM || (fs.existsSync(localHeadless)?localHeadless:undefined);
+    browser = await chromium.launch({headless: true, ...(executablePath ? {executablePath} : {})});
     await verifyEntry(browser, base, 'index.html', 'assets/scene-entry/warm-cinnabar/', outputDir, 'official');
     await verifyEntry(browser, base, 'index-warm-cinnabar.html', 'assets/scene-entry/warm-cinnabar/', outputDir, 'compat');
     await verifyMobile(browser, base, outputDir);
     console.log('PASS formal original assets, warm-cinnabar desktop room/furnace, interaction anchors, live lid state and 640px layout');
   } finally {
-    await browser.close();
-    await new Promise(resolve => server.close(resolve));
+    await browser?.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

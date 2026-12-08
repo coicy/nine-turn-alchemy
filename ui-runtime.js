@@ -112,6 +112,11 @@
     if(motion){ctx.translate(x+size/2,y+size/2+motion.lift*size);ctx.scale(motion.sx,motion.sy);ctx.translate(-x-size/2,-y-size/2);}
     const performanceActive=(!d.craftKind||window.AlchemyWarmGrowth)&&window.AlchemyRefinePerformance?.drawPill(ctx,rendered.canvas,x,y,size);
     if(!performanceActive)ctx.drawImage(rendered.canvas,x,y,size,size);
+    if(!d.craftKind&&d.turn>=9){
+      const ringCount=d.turn>=100?3:d.turn>=60?2:d.turn>=30?2:1;
+      ctx.save();ctx.translate(x,y);ctx.scale(size/SIZE,size/SIZE);ctx.globalAlpha=matchMedia('(prefers-reduced-motion: reduce)').matches ? .34 : .48;ctx.lineWidth=2.4;ctx.strokeStyle=d.turn>=100?'#c99c59':d.turn>=60?'#61715a':'#9a4936';
+      for(let ring=0;ring<ringCount;ring++){ctx.beginPath();const radius=104+ring*8;for(let i=0;i<=32;i++){const angle=i/32*Math.PI*2,warp=Math.sin(angle*3+ring)*2.2;const px=128+Math.cos(angle)*(radius+warp),py=128+Math.sin(angle)*(radius+warp)*.72;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();}ctx.restore();
+    }
     const elapsed=feedback&&performance.now()-feedback.start;
     const animating=!!(feedback&&feedback.key===d.key&&elapsed<650&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!window.AlchemyGameFeel?.reduced);
     if(animating&&!performanceActive){
@@ -154,7 +159,7 @@
   if (!quote.ok) return '';
   const progress = '交丹后 ' + Math.round(quote.after) + ' / ' + quote.target;
   if (!quote.complete) return progress + ' · 还需 ' + Math.ceil(quote.target - quote.after) + ' 药力';
-  return progress + ' · 可交齐 · 到账 ' + quote.reward + ' 铜钱';
+  return progress + ' · 可交齐 · 到账 ' + quote.reward + ' 文';
  }
  function restore(key,fallback){const el=key&&document.querySelector(key);(el?.isConnected&&!el.inert&&el.getClientRects().length?el:fallback)?.focus?.({preventScroll:true});}
  function art(p){const a=window.AlchemyPillArt,d=a.describe(p),state={...(p.craftKind?{craftKind:p.craftKind}:{}),appearance:d.appearance,nature:d.nature,turn:d.turn,quality:d.quality};return '<span class="ux-pill-art" data-pill-art-state="'+esc(JSON.stringify(state))+'" data-pill-art-key="'+esc(d.key)+'"><img src="'+a.image(state)+'" alt=""></span>';}

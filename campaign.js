@@ -14,18 +14,18 @@
  if(!Number.isInteger(day)||day<1||day>DAYS)throw new Error('Invalid day');
  const step=Math.floor((day-1)/5)*24;
  const pool=[
-  {client:'采药散修',name:'行路备丹',target:84},
+  {client:'走山药客',name:'行路备丹',target:84},
   {client:'坊市行商',name:'补充行囊',target:120},
-  {client:'远行修士',name:'出行代炼',target:180},
-  {client:'守夜修士',name:'夜巡备用',target:108},
+  {client:'远行游方客',name:'出行代炼',target:180},
+  {client:'巡防更夫',name:'夜巡备用',target:108},
   {client:'山间药农',name:'入山备药',target:96},
   {client:'渡口船客',name:'渡江行囊',target:114},
-  {client:'游学弟子',name:'游历备丹',target:156},
+  {client:'游学书生',name:'游历备丹',target:156},
   {client:'驿路信使',name:'赶路急需',target:132},
-  {client:'闭关散修',name:'静修储备',target:168},
-  {client:'探洞修士',name:'秘境备丹',target:144}
+  {client:'避静居士',name:'冬月静养',target:168},
+  {client:'采矿石工',name:'下井备丹',target:144}
  ];
- const natures={'行路备丹':'neutral','补充行囊':'neutral','出行代炼':'warm','夜巡备用':'warm','入山备药':'neutral','渡江行囊':'cool','游历备丹':'neutral','赶路急需':'warm','静修储备':'cool','秘境备丹':'cool'};
+ const natures={'行路备丹':'neutral','补充行囊':'neutral','出行代炼':'warm','夜巡备用':'warm','入山备药':'neutral','渡江行囊':'cool','游历备丹':'neutral','赶路急需':'warm','冬月静养':'cool','下井备丹':'cool','静修储备':'cool','秘境备丹':'cool'};
  for(const o of pool)o.nature=natures[o.name];
  const count=customerCount(reputation,random);
  for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[i],pool[j]];}
@@ -71,7 +71,7 @@
   }else if(o.specialNoteId&&catalog?.randomNotes){
    const rNote=catalog.randomNotes.find(n=>n.id===o.specialNoteId);
    if(rNote&&o.status==='completed'&&!c.specialChronicle.some(x=>x.noteId===rNote.id)){
-    c.specialChronicle.push({day:c.day,noteId:rNote.id,name:rNote.author,role:'坊间来笺',title:rNote.title,stage:1,status:'completed',text:rNote.completed});
+    c.specialChronicle.push({day:c.day,noteId:rNote.id,name:rNote.author,role:'坊间来笺',title:rNote.title,stage:1,status:'completed',text:rNote.journalDone||rNote.completed});
    }
   }
  }

@@ -4,6 +4,9 @@
   // ForgeTax reference: grade = turn - 1; after grade 30 retain terminal risk.
   const BREAK_CURVE=[0,.018,.059,.129,.248,.297,.347,.383,.418,.443,.467,.491,.505,.519,.532,.545,.558,.576,.594,.612,.63,.639,.648,.657,.666,.675,.684,.693,.702,.711,.72];
   const RITUAL_CHARGE_TARGET = 9, RITUAL_SAFE_STEPS = 5, GREAT_VALUE_MULT = 1.11;
+  const CHAIN_TRIGGER = '双仪环 · 当次多升 1 转';
+  const STILL_INCENSE_TRIGGER = '定息香 · 下次炸炉率 -28%';
+  const STILL_INCENSE_DAMP = .72;
   function qualityAtTurn(turn){return turn>=60?4:turn>=30?3:turn>=15?2:turn>=5?1:0;}
   const QUALITY_NAMES = ["凡品", "良品", "上品", "极品", "绝品"];
   let ORDER_TARGET = 300;
@@ -41,23 +44,44 @@
     return null;
   }
   function refinementProbabilities(){
-    const w=window.AlchemyEconomy?.outcomeWeights(campaign?.economy?.equipped)||{big:2,success:12,hold:5,damage:2},total=w.big+w.success+w.hold+w.damage,p=state.riskResult.explode,safeRefines=state.pill.ritualSafe||0,safeRun=safeRefines>0;
+    const w=window.AlchemyEconomy?.outcomeWeights(campaign?.economy?.equipped)||{big:2,success:12,hold:5,damage:2},total=w.big+w.success+w.hold+w.damage,p=state.riskResult.explode,safeRefines=state.pill.ritualPrimed ? RITUAL_SAFE_STEPS : state.pill.ritualSafe||0,safeRun=safeRefines>0;
     const rulerShift=safeRun?0:(Number(state.riskResult.rulerShift)||0);
     const rawOutcomes={big:(1-p)*w.big/total,success:(1-p)*w.success/total,hold:(1-p)*w.hold/total,damage:(1-p)*w.damage/total,explode:p};
     const outcomes=safeRun?{big:w.big/total,success:w.success/total,hold:w.hold/total,damage:w.damage/total,explode:0}:{...rawOutcomes};
-    const protection=explosionProtection();
-    if(!safeRun&&protection){outcomes[protection.outcome]+=p;outcomes.explode=0;}
+    const protection=safeRun?null:explosionProtection();
+    if(protection){outcomes[protection.outcome]+=p;outcomes.explode=0;}
     return {outcomes,rawOutcomes,protection,baseExplosion:p,rulerShift,safeRun,safeRefines,available:state.started&&!state.pillEnded&&!state.roundEnded&&state.pill.turn<100};
   }
   function protectedOutcomeLabel(protection){return protection?.outcome==='damage'?'受损':'维持';}
   function riskDescription(probabilities){
     if(!probabilities.available)return '本炉已结束';
-    if(probabilities.safeRun)return `符火护炉，自动连炼剩余 ${probabilities.safeRefines} 次，期间不会炸炉`;
+    if(state.pill.ritualPrimed)return '下次点火开启五步护炉，本次炸炉率 0.0%。';
+    if(probabilities.safeRun)return `符火护炉，${state.pill.ritualManual?'手动冲刺':'自动连炼'}剩余 ${probabilities.safeRefines} 次，期间不会炸炉`;
     if(probabilities.protection)return `${probabilities.protection.name}：抽中炸炉时转为${protectedOutcomeLabel(probabilities.protection)}`;
     return '无护炉效果，抽中炉险将炸炉';
   }
   function turnBonus(){return state.pill.toolTurnBonus || 0;}
   function triggerLog(message,tone='good'){state.pill.triggers ||= [];state.pill.triggers.push(message);addLog(message,tone);}
+  const TOOL_TRIGGER_LABELS = [
+    ['镇炉印','seal','挡炸转损','guard'],['返生鼎符','phoenix','挡炸保底','guard'],['定息香','still_incense','下步 -28%','good'],
+    ['逆命灯','reverse_lamp','余火 +','good'],['灰烬匣','ash_box','留火 +','good'],['双仪环','chain','连段 +1转','good'],
+    ['淬火盏','repair','受损 -15%','guard'],['逆火符','reverse_fire','下次 +1转','good'],['护胆匣','guard_casket','护丹不退','guard'],
+    ['裂炉锥','fissure_cone','裂炉 +5%','risk'],['归险尺','risk_ruler','转险','risk'],['稳元符','steady_talisman','归元保底','guard'],
+    ['裂纹钵','crack_bowl','余火 +6','good'],['伤痕尺','scar_ruler','余火 +','good'],['纳息珠','breath_pearl','纳息 +','good'],
+    ['回纹托','pattern_tray','下炉免炸','guard']
+  ];
+  function readToolTriggers(messages=[]) {
+    const result=[];
+    for(const message of messages){
+      const match=TOOL_TRIGGER_LABELS.find(([name])=>message.includes(name));
+      if(!match)continue;
+      const [name,toolId,label,tone]=match;
+      const amount=message.match(/[+＋](\d+)/)?.[1];
+      const shortLabel=amount&&label.endsWith('+')?label+amount:label;
+      if(!result.some(item=>item.toolId===toolId&&item.shortLabel===shortLabel))result.push({toolId,shortLabel,tone});
+    }
+    return result;
+  }
   const TURN_NAMES = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 
   const dom = {
@@ -109,7 +133,26 @@
       day: campaign?.day || 1, orderId: state.orderId || null };
   }
 
-  function randomRisk(turn=state?.pill?.turn||1) {const base=BREAK_CURVE[Math.max(0,Math.min(30,Math.floor(turn)-1))];const pill=state?.pill,E=window.AlchemyEconomy;let risk=base*(E?.toolRisk(campaign?.economy?.equipped,pill)||1);if(pill?.riskDampNext){risk*=pill.riskDampNext;pill.riskDampNext=0;}const raw=Math.max(0,Math.min(.95,risk));const rulerShift=E?.riskRulerShift?.(campaign?.economy?.equipped,pill,raw)||0;return {explode:Math.max(0,raw-rulerShift),rawExplode:raw,rulerShift};}
+  function randomRisk(turn=state?.pill?.turn||1) {
+    const base = BREAK_CURVE[Math.max(0,Math.min(30,Math.floor(turn)-1))];
+    const pill = state?.pill, E = window.AlchemyEconomy, equipped = campaign?.economy?.equipped;
+    const damp = hasTool('still_incense') ? pill?.riskDampNext || 1 : 1;
+    const raw = Math.max(0,Math.min(.95,base*(E?.toolRisk(equipped,pill)||1)*damp));
+    const rulerShift = E?.riskRulerShift?.(equipped,pill,raw)||0;
+    return {explode:Math.max(0,raw-rulerShift),rawExplode:raw,rulerShift};
+  }
+
+  function restoreLegacyToolEffects(pill) {
+    const triggers = Array.isArray(pill.triggers) ? pill.triggers : [];
+    // Older saves kept the last trigger but cleared the pending multiplier when calculating the odds.
+    if (pill.riskDampNext === 0 && triggers.includes(STILL_INCENSE_TRIGGER)) {
+      pill.riskDampNext = STILL_INCENSE_DAMP;
+    }
+    // A real chain reward is spent in the same action. A pending reward with this trigger came from a hold.
+    if (pill.toolTurnBonus > 0 && triggers.includes(CHAIN_TRIGGER)) {
+      pill.toolTurnBonus = 0;
+    }
+  }
 
   function getRitualCharge() {
     const raw = campaign?.economy ? campaign.economy.ritualCharge : state?.ritualCharge;
@@ -125,7 +168,7 @@
   function freshPill() {
     const e=campaign?.economy,carry=e?.ashPool||0,buffer=e?.nextRiskBuffer?1:0;
     if(e){e.ashPool=0;e.nextRiskBuffer=0;}
-    return { turn: 1, quality: 0, value: 24, bestTurn: 1, yuanHigh: 24, yuanPool: carry, yuanBonus: 0, yuanNode: 0, ritualSafe: buffer, ritualTotal: 0, ritualActive: false, ritualStep: 0, toolUsed:false, damageSoftened:false, refineCount:0, safeStreak:0, riskPeak:0, fissureTriggers:0, guardCasketUsed:false, yuanFloorUsed:false, riskRulerConverted:0, riskRulerBonus:0 };
+    return { turn: 1, quality: 0, value: 24, bestTurn: 1, yuanHigh: 24, yuanPool: carry, yuanBonus: 0, yuanNode: 0, ritualSafe: buffer, ritualTotal: 0, ritualActive: false, ritualPrimed: false, ritualManual: false, ritualStep: 0, toolUsed:false, damageSoftened:false, refineCount:0, safeStreak:0, riskPeak:0, fissureTriggers:0, guardCasketUsed:false, yuanFloorUsed:false, riskRulerConverted:0, riskRulerBonus:0 };
   }
 
   function createState() {
@@ -197,8 +240,10 @@
     dom.completedText.textContent = `${state.completedPills} 颗`;
     dom.trialHint.textContent = state.roundEnded
       ? (campaign ? (activeOrder ? "本单已结清；可接下一单或回柜台收工。" : "本炉已结束，丹药已留在丹匣中。") : state.delivered >= ORDER_TARGET ? "订单完成！点击重新开始再挑战。" : "原料已用尽，订单未完成。点击重新开始再挑战。")
-      : state.pillEnded ? (activeOrder ? "取一包本单药材，投入炉口开炉。" : "取一份储备药材，投入炉口开炉。") : state.pill.turn >= 100 ? "百转已成，收丹入匣即可锁定价值。" : state.pill.ritualSafe > 0
-        ? `符火护炉，自动连炼剩余 ${state.pill.ritualSafe} 次，期间不会炸炉。`
+      : state.pillEnded ? (activeOrder ? "取一包本单药材，投入炉口开炉。" : "取一份储备药材，投入炉口开炉。") : state.pill.turn >= 100 ? "百转已成，收丹入匣即可锁定价值。" : state.pill.ritualPrimed
+        ? "敕火符已蓄满，点火门即燃。"
+        : state.pill.ritualSafe > 0
+        ? (state.pill.ritualManual ? `符火真燃，手动冲刺剩余 ${state.pill.ritualSafe} 步。` : `符火护炉，自动连炼剩余 ${state.pill.ritualSafe} 次，期间不会炸炉。`)
         : `动作前炉险 ${percentage(refinementProbabilities().baseExplosion)}，可继续炼化或收丹入匣。`;
     dom.pillName.textContent = state.pill.craftKind?window.AlchemyCrafts.name(state.pill):`${({warm:'温性',cool:'寒性',neutral:'平性'}[state.pill.nature || activeOrder?.nature || 'neutral'])}灵丹`;
     dom.turnValue.textContent = (TURN_NAMES[state.pill.turn] || String(state.pill.turn));
@@ -209,7 +254,7 @@
     dom.pillVisual.dataset.quality = String(state.pill.quality);
     dom.pillStage.dataset.state = state.pillEnded ? state.pillEndReason : state.pill.turn >= 100 ? "complete" : "active";
     dom.pillAura.style.transform = `scale(${1 + state.pill.quality * 0.06 + state.pill.turn * 0.02})`;
-    dom.riskBadge.textContent = state.pillEnded ? (state.pillEndReason === "explode" ? "丹散炉息" : "已收丹") : state.pill.ritualSafe > 0 ? "自动催炼" : `${(TURN_NAMES[state.pill.turn] || String(state.pill.turn))}转`;
+    dom.riskBadge.textContent = state.pillEnded ? (state.pillEndReason === "explode" ? "丹散炉息" : "已收丹") : state.pill.ritualPrimed ? "符火待发" : state.pill.ritualSafe > 0 ? (state.pill.ritualManual ? "符火冲刺" : "自动催炼") : `${(TURN_NAMES[state.pill.turn] || String(state.pill.turn))}转`;
     dom.riskBadge.className = "risk-badge";
     dom.riskDescription.textContent = state.pillEnded ? "本炉已结束" : state.pill.turn >= 100 ? "百转已成，可收丹入匣" : riskDescription(refinementProbabilities());
     const triggerStatus=document.getElementById('toolTriggerStatus');
@@ -224,7 +269,7 @@
     dom.restartButton.disabled = state.busy;
     dom.actionHint.textContent = state.pillEnded
       ? (state.roundEnded ? "本局结束，点击“重新开始”再试一次。" : "本炉已结束，点击“再开一炉”。")
-      : state.pill.turn >= 100 ? "百转成丹，点击“收丹入匣”。" : state.pill.ritualSafe > 0 ? `符火护炉，自动连炼剩余 ${state.pill.ritualSafe} 次，完成后可收丹。` : "炉险随转数上升；收丹入匣可锁定当前价值。";
+      : state.pill.turn >= 100 ? "百转成丹，点击“收丹入匣”。" : state.pill.ritualPrimed ? "敕火符已蓄满，点火门即燃。" : state.pill.ritualSafe > 0 ? (state.pill.ritualManual ? `符火真燃，手动冲刺剩余 ${state.pill.ritualSafe} 步。` : `符火护炉，自动连炼剩余 ${state.pill.ritualSafe} 次，完成后可收丹。`) : "炉险随转数上升；收丹入匣可锁定当前价值。";
     if (state.pillEndReason === "waiting") {
       dom.pillName.textContent = "空炉待药";
       dom.pillValue.textContent = "—";
@@ -251,7 +296,7 @@
     dom.logList.innerHTML=groups.length?groups.map(({entry,messages})=>'<div class="log-entry"><small>'+(entry.day===undefined?'旧炉讯 · 炉次未记录':`第${entry.day}天 · ${entry.source==='commission'?'委托':'炼丹'} · ${entry.attempt?'第'+entry.attempt+'炉':'备料'}`)+'</small>'+messages.map(e=>'<p class="'+e.tone+'">'+e.message+'</p>').join('')+'</div>').join(''):'<p>暂无本次炉讯</p>';
   }
 
-  function setFeedback(message, tone = "", event = "start", value = null, autoStep = 0, autoTotal = 0) {
+  function setFeedback(message, tone = "", event = "start", value = null, autoStep = 0, autoTotal = 0, extra = null) {
     const titles = { resume:"回炉续炼", "ritual-complete": "敕火符已成", start: "炉火初起", big: "大成功", success: "炼化成功", hold: "火候维持", damage: "丹体受损", explode: "丹散炉息", complete: "百转成丹", collect: "收丹入匣", win: "委托已成", loss: "本局结束" };
     dom.eventTitle.textContent = (state.pill.craftKind?{damage:"造物受损",explode:"炸炉",complete:"百转造物",collect:"收取入匣"}[event]:null)||titles[event]||"炉火流转";
     dom.valueChange.textContent = typeof value === "number" ? (value === 0 ? "价值持平" : `${value > 0 ? "+" : "−"}${formatNumber(Math.abs(value))}`) : value || "";
@@ -261,7 +306,7 @@
     dom.eventBanner.classList.add("flash");
     dom.pillStage.dataset.tone = tone;
     dom.pillStage.dataset.outcome = event;
-    const detail={event,message,value,autoStep,autoTotal,turn:state.pill.turn,quality:state.pill.quality,pillId:state.pill.id||null};
+    const detail={event,message,value,autoStep,autoTotal,turn:state.pill.turn,quality:state.pill.quality,pillId:state.pill.id||null,...(extra||{})};
     if (typeof CustomEvent !== 'undefined') window.dispatchEvent?.(new CustomEvent('alchemy:feedback', {detail}));
     dom.pillStage.classList.remove("is-feedback");
     void dom.pillStage.offsetWidth;
@@ -323,16 +368,25 @@
   }
 
 
+  function earnsRitualCharge(explosion, safeRun, protection) {
+    return !safeRun && explosion > 0 && !protection;
+  }
   function resolveRefine() {
     state.pill.triggers=[];
     state.pill.refineSerial=(state.pill.refineSerial||0)+1;
     state.pill.refineCount=(state.pill.refineCount||0)+1;
     const before = playtestSnapshot();
+    const yuanPoolBefore=Math.round(state.pill.yuanPool||0), yuanBonusBefore=Math.round(state.pill.yuanBonus||0);
+    const beforeGross=Math.round(window.AlchemyEconomy?.grossValue?.(state.pill) ?? ((state.pill.value||0)+(state.pill.yuanBonus||0)));
+    const yuanNodes=[];
     const profile = state.riskResult;
+    state.pill.riskDampNext = 0;
     state.pill.riskPeak=Math.max(state.pill.riskPeak||0,profile.explode||0);
     const safeRun = state.pill.ritualSafe > 0;
-    if (!safeRun) setRitualCharge(getRitualCharge() + 1);
-    const isRitualAuto = safeRun && (state.pill.ritualTotal || 0) > 0;
+    const protection=explosionProtection();
+    if (earnsRitualCharge(profile.explode, safeRun, protection)) setRitualCharge(getRitualCharge() + 1);
+    const isRitualManual = safeRun && !!state.pill.ritualManual;
+    const isRitualAuto = safeRun && !isRitualManual && (state.pill.ritualTotal || 0) > 0;
     const autoStep = isRitualAuto ? Math.max(1, (state.pill.ritualTotal + 1) - state.pill.ritualSafe) : 0;
     const autoTotal = isRitualAuto ? state.pill.ritualTotal : 0;
     const explode = safeRun ? false : Math.random() < profile.explode;
@@ -341,7 +395,6 @@
     const w=window.AlchemyEconomy?.outcomeWeights(tool)||{big:2,success:12,hold:5,damage:2};const total=w.big+w.success+w.hold+w.damage;
     let outcome=explode?'explode':roll<w.big/total?'big':roll<(w.big+w.success)/total?'success':roll<(w.big+w.success+w.hold)/total?'hold':'damage';
     if (safeRun) state.pill.ritualSafe--;
-    const protection=explosionProtection();
     const protectedByTool=explode&&!!protection;
     if (protectedByTool) window.AlchemyGameFeel?.emit('protection', {source:protection.source, outcome:protection.outcome, tier:'large'});
     if(explode&&protection){
@@ -350,7 +403,7 @@
       if(protection.source==='phoenix'){ensurePricing();useTool('phoenix');state.pill.valueFactor=(state.pill.valueFactor??1)*.6;state.pill.baseValue*=.6;repricePill();triggerLog('返生鼎符 · 挡下炸炉转为维持 · 药力 ×0.6','good');}
     }
     if(['big','success','hold'].includes(outcome))state.pill.safeStreak=(state.pill.safeStreak||0)+1;else state.pill.safeStreak=0;
-    if(outcome==='hold'&&hasTool('still_incense')){state.pill.riskDampNext=.72;triggerLog('定息香 · 下次炸炉率 -28%','good');}
+    if(outcome==='hold'&&hasTool('still_incense')){state.pill.riskDampNext=STILL_INCENSE_DAMP;triggerLog(STILL_INCENSE_TRIGGER,'good');}
     if(hasTool('reverse_lamp')&&(protectedByTool||outcome==='damage')){const lampGain=Math.round(before.value*(profile.explode||0)*.35);state.pill.yuanPool=(state.pill.yuanPool||0)+lampGain;triggerLog('逆命灯 · 余火 +'+lampGain,'good');}
     if(outcome==='explode'&&hasTool('ash_box')){
       ensurePricing();
@@ -358,7 +411,17 @@
       campaign.economy.ashPool=(campaign.economy.ashPool||0)+ashGain;
       triggerLog('灰烬匣 · 下炉余火 +'+ashGain,'good');
     }
-    if(hasTool('chain')){state.pill.successChain=['big','success'].includes(outcome)?(state.pill.successChain||0)+1:((hasTool('broken_link')&&outcome==='hold')?(state.pill.successChain||0):0);if(state.pill.successChain>0&&state.pill.successChain%2===0){state.pill.toolTurnBonus=(state.pill.toolTurnBonus||0)+1;triggerLog('双仪环 · 当次多升 1 转','good');}}
+    if (hasTool('chain')) {
+      if (outcome === 'success' || outcome === 'big') {
+        state.pill.successChain = (state.pill.successChain || 0) + 1;
+        if (state.pill.successChain % 2 === 0) {
+          state.pill.toolTurnBonus = (state.pill.toolTurnBonus || 0) + 1;
+          triggerLog(CHAIN_TRIGGER,'good');
+        }
+      } else if (outcome !== 'hold' || !hasTool('broken_link')) {
+        state.pill.successChain = 0;
+      }
+    }
     // Real damage marks the pill regardless of equipment; scar-school tools and client preferences read this record.
     if(outcome==='damage'&&!protectedByTool){
       state.pill.scars=Math.min(4,(state.pill.scars||0)+1);
@@ -465,13 +528,15 @@
         }
         if(hasTool('steady_talisman')&&!state.pill.yuanFloorUsed&&state.pill.yuanBonus<12){state.pill.yuanBonus=12;state.pill.yuanFloorUsed=true;addLog('<strong>稳元符</strong> · 九转归元保底 +12 药力','good');}
         state.pill.yuanNode = (state.pill.yuanNode ?? 0) + 1;
+        yuanNodes.push({node:state.pill.yuanNode,payout:Math.round(state.pill.yuanBonus-yuanBonusBefore),mult:rulerBonus>0?1+rulerBonus:1});
         addLog(`<strong>${state.pill.yuanNode * 9}转归元</strong>：归元药力累计 +${formatNumber(state.pill.yuanBonus)}，收丹后计入售价。`, 'good');
         window.AlchemyGameFeel?.emit('yuan', {node:state.pill.yuanNode, value:state.pill.yuanBonus, tier:'large'});
       }
     }
     if (safeRun) {
       if (state.pill.turn >= 100) state.pill.ritualSafe = 0;
-      state.busy = state.pill.ritualSafe > 0;
+      state.busy = isRitualManual ? false : state.pill.ritualSafe > 0;
+      if (isRitualManual && state.pill.ritualSafe <= 0) state.pill.ritualManual = false;
     }
     updateRecord();
     telemetry?.record("refine_result", playtestSnapshot(), { before, outcome, autoStep });
@@ -481,27 +546,39 @@
     const visualOutcome = state.pill.turn >= 100 && !state.pillEnded ? "complete" : outcome;
     if (autoStep) window.AlchemyGameFeel?.emit('auto', {step:autoStep, outcome:visualOutcome, remaining:state.pill.ritualSafe, tier:'medium'});
     window.AlchemyGameFeel?.emit('refine', {outcome:visualOutcome, tier:visualOutcome==='explode'||visualOutcome==='complete'?'large':'medium'});
-    setFeedback(feedback, feedbackTone, visualOutcome, outcome === "explode" ? -before.value : state.pill.value - before.value, autoStep, autoTotal);
+    const afterGross=Math.round(window.AlchemyEconomy?.grossValue?.(state.pill) ?? ((state.pill.value||0)+(state.pill.yuanBonus||0)));
+    const outcomeValue=outcome === "explode" ? -before.value : state.pill.value - before.value;
+    const visualDetail={outcome,visualOutcome,autoStep,autoTotal,manualRitual:isRitualManual,turn:state.pill.turn,beforeTurn:before.turn,quality:state.pill.quality,beforeGross,afterGross,deltaGross:afterGross-beforeGross,baseExplosion:profile.explode,protectedByTool,protectionSource:protection?.source||null,protectionOutcome:protection?.outcome||null,yuanTriggered:yuanNodes.length>0,yuanNodes,yuanPoolBefore,yuanPoolAfter:Math.round(state.pill.yuanPool||0),yuanBonusAfter:Math.round(state.pill.yuanBonus||0),valueFactor:state.pill.valueFactor??1,riskRulerBonus:Number(state.pill.riskRulerBonus)||0,safeStreak:state.pill.safeStreak||0,successChain:state.pill.successChain||0,scars:state.pill.scars||0,crossedGoal:!!(activeCommission()&&before.delivered+afterGross>=ORDER_TARGET&&before.delivered+beforeGross<ORDER_TARGET),toolTriggers:readToolTriggers(state.pill.triggers)};
+    if(typeof CustomEvent!=='undefined')window.dispatchEvent?.(new CustomEvent('alchemy:refine-result',{detail:visualDetail}));
+    setFeedback(feedback, feedbackTone, visualOutcome, outcomeValue, autoStep, autoTotal, visualDetail);
     render();
-    if(typeof CustomEvent!=='undefined')window.dispatchEvent?.(new CustomEvent('alchemy:refine-result',{detail:{outcome,autoStep,autoTotal}}));
     if (safeRun) {
-      if (state.busy) scheduleRitualRefine();
+      if (state.busy && !isRitualManual) scheduleRitualRefine();
       else document.querySelector('.furnace-fire')?.focus?.({preventScroll:true});
     }
   }
 
   function refine() {
     if(window.AlchemyDialogue?.blocking)return false;
-    if (!state.started || state.busy || state.pillEnded || state.roundEnded || state.pill.turn >= 100 || state.pill.ritualActive) return;
+    if (!state.started || state.busy || state.pillEnded || state.roundEnded || state.pill.turn >= 100 || (state.pill.ritualActive && !state.pill.ritualPrimed)) return;
+    const manualRitual=!!state.pill.ritualPrimed;
+    if(manualRitual)activateRitualRush();
     telemetry?.record("refine_choice", playtestSnapshot(), { decisionMs: Date.now() - decisionSince });
+    if(document.body.classList?.contains('canvas-room')){
+      resolveRefine();
+      return true;
+    }
     state.busy = true;
     dom.pillVisual.classList.add("resolving");
     render();
+    const risk=Number(state.riskResult?.explode)||0;
+    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList?.contains('reduced-feedback');
+    const settleDelay=reduced?170:risk<.15?280:risk<.25?390:500;
     window.setTimeout(() => {
       dom.pillVisual.classList.remove("resolving");
       state.busy = false;
       resolveRefine();
-    }, typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : document.body.classList?.contains("canvas-room") ? 100 : 280);
+    }, settleDelay);
   }
 
   function activeCommission(){return campaign?.orders.find(o=>o.id===campaign.activeId&&o.status==='active')||null;}
@@ -543,10 +620,10 @@
       clean(entry.pillSnapshot);
       if(entry.tier==='fusion')entry.tierName='旧寄售约定';
     }
-    if(refund){e.coins+=refund;e.spent=Math.max(0,e.spent-refund);e.refunded=(e.refunded||0)+refund;window.AlchemyEconomy.recordCash(campaign,'旧法器及药包退款',e.coins-refund,164);addLog('旧法器及药包退回 '+refund+' 铜钱。','good');}
+    if(refund){e.coins+=refund;e.spent=Math.max(0,e.spent-refund);e.refunded=(e.refunded||0)+refund;window.AlchemyEconomy.recordCash(campaign,'旧法器及药包退款',e.coins-refund,164);addLog('旧法器及药包退回 '+refund+' 文。','good');}
     e.rulesRevision=164;
   }
-  function migrateLoop(){const E=window.AlchemyEconomy,e=E.ensure(campaign),o=campaignRules.active(campaign);if(!state.pillEnded)lockPillIdentity();if(e.loopVersion!==143){const pendingSpirit=!state.pillEnded&&state.pill.tier===2&&(!state.pill.spiritUsed);const units=(Number.isInteger(e.stock[2])?e.stock[2]:0)+(pendingSpirit?1:0),refund=units*14;if(refund){e.coins+=refund;e.spent=Math.max(0,e.spent-refund);e.refunded=(e.refunded||0)+refund;E.recordCash(campaign,'药包调价补差',e.coins-refund,143);e.last='灵性药包调价补差 '+refund+' 铜钱';addLog('<strong>药包调价补差</strong>：'+units+'包灵性药包，退回 '+refund+' 铜钱。','good');}e.loopVersion=143;}
+  function migrateLoop(){const E=window.AlchemyEconomy,e=E.ensure(campaign),o=campaignRules.active(campaign);if(!state.pillEnded)lockPillIdentity();if(e.loopVersion!==143){const pendingSpirit=!state.pillEnded&&state.pill.tier===2&&(!state.pill.spiritUsed);const units=(Number.isInteger(e.stock[2])?e.stock[2]:0)+(pendingSpirit?1:0),refund=units*14;if(refund){e.coins+=refund;e.spent=Math.max(0,e.spent-refund);e.refunded=(e.refunded||0)+refund;E.recordCash(campaign,'药包调价补差',e.coins-refund,143);e.last='灵性药包调价补差 '+refund+' 文';addLog('<strong>药包调价补差</strong>：'+units+'包灵性药包，退回 '+refund+' 文。','good');}e.loopVersion=143;}
     retireLegacyEffects(e);
     window.AlchemyLease?.ensure(campaign);
     if(o&&o.status==='active'){state.roundEnded=false;o.submitted ||= state.collected.map(p=>({...p}));}
@@ -579,7 +656,7 @@
     addLog('<strong>交丹</strong>：'+quote.potency+' 药力，累计 '+quote.after+' / '+order.target+'。','good');
     setFeedback(quote.complete?'委托已成，工钱已结。':economy.last,'good',quote.complete?'win':'submit');
     render();
-    window.dispatchEvent(new CustomEvent('alchemy:inventory-action',{detail:{kind:'submit',id,complete:quote.complete}}));
+    window.dispatchEvent(new CustomEvent('alchemy:inventory-action',{detail:{kind:'submit',id,complete:quote.complete,value:quote.potency,reward:quote.reward||0}}));
     window.AlchemyGameFeel?.emit(quote.complete?'win':'submit',{kind:'submit',id,complete:quote.complete,tier:quote.complete?'large':'medium'});
     return true;
   }
@@ -607,7 +684,9 @@
   function startGame(event) {
     if (state && state.busy) return;
     if (saved && event?.currentTarget === dom.startButton) {
-      campaign = saved.campaign; campaignRules?.ensure(campaign); campaignRules?.failIfExhausted(campaign); state = saved.state; state.busy = false; window.AlchemyEconomy?.settleConsignments?.(campaign); if(state.pill.toolUsed&&!state.pill.toolUses){state.pill.toolUses={};for(const id of window.AlchemyEconomy?.equippedIds(campaign.economy?.equipped)||[])if(['seal','phoenix'].includes(id))state.pill.toolUses[id]=1;}state.riskResult=randomRisk(state.pill.turn);
+      campaign = saved.campaign; campaignRules?.ensure(campaign); campaignRules?.failIfExhausted(campaign); state = saved.state; state.busy = false; window.AlchemyEconomy?.settleConsignments?.(campaign); if(state.pill.toolUsed&&!state.pill.toolUses){state.pill.toolUses={};for(const id of window.AlchemyEconomy?.equippedIds(campaign.economy?.equipped)||[])if(['seal','phoenix'].includes(id))state.pill.toolUses[id]=1;}
+      restoreLegacyToolEffects(state.pill);
+      state.riskResult = randomRisk(state.pill.turn);
       if (state.pillEnded || state.roundEnded || state.pill.turn >= 100) {
         state.pill.ritualActive = false;
         state.pill.ritualSafe = 0;
@@ -621,7 +700,7 @@
       setFeedback(resumedOldFurnace ? "旧炉药力已保留。可立即收丹，继续炼化按当前炉险结算。" : "已回到上次停炉的位置。", "good");
       window.dispatchEvent?.(new Event("alchemy:order")); render();
       if (state.pill.ritualActive) beginRitual(true);
-      else if (state.pill.ritualSafe > 0 && (state.pill.ritualTotal || 0) > 0 && !state.pillEnded && !state.roundEnded && state.pill.turn < 100) {
+      else if (!state.pill.ritualManual && state.pill.ritualSafe > 0 && (state.pill.ritualTotal || 0) > 0 && !state.pillEnded && !state.roundEnded && state.pill.turn < 100) {
         startRitualRefines();
       } else if (ritualDue()) beginRitual();
       return;
@@ -635,10 +714,16 @@
     state.pillEndReason = "waiting";
     if (campaignRules) {
       campaign = campaignRules.create();
-      campaignRules.accept(campaign, campaign.orders[0].id);
-      state.orderId = campaign.activeId;
-      ORDER_TARGET = campaignRules.active(campaign).target;
-      MAX_PILLS = campaignRules.active(campaign).materials;
+      if (window.AlchemyOpening) {
+        ORDER_TARGET = 0;
+        MAX_PILLS = 1;
+        state.roundEnded = true;
+      } else {
+        campaignRules.accept(campaign, campaign.orders[0].id);
+        state.orderId = campaign.activeId;
+        ORDER_TARGET = campaignRules.active(campaign).target;
+        MAX_PILLS = campaignRules.active(campaign).materials;
+      }
     }
     if(campaign){migrateLoop();migrateLegacyState();}
     decisionSince = Date.now();
@@ -648,11 +733,12 @@
       if (!dom.introModal.classList.contains("hidden")) toggle.checked = intro.checked;
       telemetry.setEnabled(toggle.checked);
     }
-    telemetry?.begin(playtestSnapshot());
-    addLog("委托已接下，三包客料已领至药匣。", "good");
+    if (!state.roundEnded) telemetry?.begin(playtestSnapshot());
+    const pendingOrder = campaign && !campaign.activeId;
+    if (!pendingOrder) addLog("委托已接下，三包客料已领至药匣。", "good");
     document.body.dataset.screen = "playing";
     dom.introModal.classList.add("hidden");
-    setFeedback("委托药材已备齐，等待投药。", "good", "start");
+    setFeedback(pendingOrder ? "先去柜台查看来客手书。" : "委托药材已备齐，等待投药。", "good", "start");
     render();
     document.getElementById("herbObject")?.focus?.({ preventScroll: true });
     window.scrollTo?.(0, 0);
@@ -668,12 +754,16 @@
   function scheduleRitualRefine() {
     const pill = state.pill;
     window.setTimeout(() => {
-      if (state.pill === pill && state.busy && pill.ritualSafe > 0) resolveRefine();
+      if (state.pill === pill && state.busy && !pill.ritualManual && pill.ritualSafe > 0) resolveRefine();
     }, 850);
   }
   function startRitualRefines() {
     mountRitual();
     window.AlchemyRitualBrush.seal(state.pill);
+    setRitualCharge(0);
+    state.pill.ritualPrimed = false;
+    state.pill.ritualManual = false;
+    state.pill.ritualActive = false;
     dom.ritualPanel.classList.add('hidden');
     state.busy = true;
     setFeedback(`符火护炉，自动连炼剩余 ${state.pill.ritualSafe} 次，期间不会炸炉。`, 'good', 'ritual-complete');
@@ -689,6 +779,19 @@
     const pill = state.pill;
     mountRitual();
     window.AlchemyGameFeel?.emit('ritual', {resume, tier:'large'});
+    const legacyRitual = resume && !!pill.ritualInk && !pill.ritualPrimed;
+    if (!legacyRitual) {
+      pill.ritualActive = false;
+      pill.ritualPrimed = true;
+      pill.ritualManual = false;
+      pill.ritualSafe = 0;
+      pill.ritualTotal = RITUAL_SAFE_STEPS;
+      dom.ritualPanel.classList.add('hidden');
+      setFeedback('敕火符已蓄满 · 点火门即燃，五步符火冲刺。', 'good', 'ritual-start');
+      render();
+      document.querySelector('.furnace-fire')?.focus?.({preventScroll:true});
+      return;
+    }
     if (!window.AlchemyRitualBrush?.begin) {
       // Logic-only harnesses do not mount the brush UI; keep the simulation testable.
       pill.ritualActive = false;
@@ -714,19 +817,36 @@
     });
     render();
   }
+
+  function activateRitualRush() {
+    const pill = state.pill;
+    if (!pill?.ritualPrimed) return false;
+    pill.ritualPrimed = false;
+    pill.ritualActive = false;
+    pill.ritualManual = true;
+    delete pill.ritualInk;
+    pill.ritualSafe = RITUAL_SAFE_STEPS;
+    pill.ritualTotal = RITUAL_SAFE_STEPS;
+    setRitualCharge(0);
+    window.AlchemyGameFeel?.emit('ritual-complete', {manual:true, tier:'large'});
+    setFeedback('符火真燃 · 五步冲刺已开启。', 'good', 'ritual-complete', null, 0, RITUAL_SAFE_STEPS, {manualRitual:true});
+    return true;
+  }
   dom.refineButton.addEventListener("click", refine);
   function collectPill() {
     if(window.AlchemyDialogue?.blocking)return false;
-    if(!state.started||state.busy||state.pillEnded||state.pill.ritualActive)return false;
+    if(!state.started||state.busy||state.pillEnded||(state.pill.ritualActive&&!state.pill.ritualPrimed))return false;
     ensurePricing();
-    if(!state.pill.craftKind&&hasTool('breath_pearl')&&(state.pill.yuanPool||0)>0){const converted=Math.min(18,Math.max(1,Math.round(state.pill.yuanPool*.2)));state.pill.baseValue+=converted;state.pill.yuanPool=0;repricePill();triggerLog('纳息珠 · 余火转药力 +'+converted,'good');}
+    if(state.pill.ritualPrimed){state.pill.ritualActive=false;state.pill.ritualPrimed=false;state.pill.ritualManual=false;state.pill.ritualSafe=0;}
+    const collectTriggers=[];
+    if(!state.pill.craftKind&&hasTool('breath_pearl')&&(state.pill.yuanPool||0)>0){const converted=Math.min(18,Math.max(1,Math.round(state.pill.yuanPool*.2)));state.pill.baseValue+=converted;state.pill.yuanPool=0;repricePill();triggerLog('纳息珠 · 余火转药力 +'+converted,'good');collectTriggers.push({toolId:'breath_pearl',shortLabel:'纳息 +'+converted,tone:'good'});}
     lockPillIdentity();const before=playtestSnapshot(),o=campaignRules.active(campaign);
     if(!window.AlchemyEconomy.storePill(campaign,state.pill,o)){setFeedback('丹匣记录异常，炉内丹药已保留。','bad');render();return false;}
-    if(!state.pill.craftKind&&hasTool('pattern_tray')&&(state.pill.scars||0)>0&&!state.pill.patternTrayUsed){state.pill.patternTrayUsed=true;campaign.economy.nextRiskBuffer=1;triggerLog('回纹托 · 下炉首炼免炸炉','good');}
+    if(!state.pill.craftKind&&hasTool('pattern_tray')&&(state.pill.scars||0)>0&&!state.pill.patternTrayUsed){state.pill.patternTrayUsed=true;campaign.economy.nextRiskBuffer=1;triggerLog('回纹托 · 下炉首炼免炸炉','good');collectTriggers.push({toolId:'pattern_tray',shortLabel:'下炉免炸',tone:'guard'});}
     const stored=campaign.economy.pills.find(p=>p.id===state.pill.id);
     if(stored)stored.refinement={version:1,pill:JSON.parse(JSON.stringify(state.pill)),nextRisk:state.riskResult.explode,nextRulerShift:Number.isFinite(state.riskResult.rulerShift)?state.riskResult.rulerShift:0,equipped:window.AlchemyEconomy.equippedIds(campaign.economy.equipped)};
     const id=state.pill.id;state.pillEnded=true;state.pillEndReason='collect';state.roundEnded=o? !activeCommission() : true;
-    telemetry?.record('collect',playtestSnapshot(),{before,decisionMs:Date.now()-decisionSince});addLog('<strong>收丹入匣</strong>：药力 '+formatNumber(state.pill.value+(state.pill.yuanBonus||0))+'，可在丹匣选丹交付、出售或寄售。','good');setFeedback(state.pill.craftKind?'造物已收纳，可保留或出售。':o?'丹药已收入丹匣。交丹后才计入委托。':'丹药已收入丹匣，可出售或寄售。','good','collect');render();window.AlchemyGameFeel?.emit('collect',{id,tier:'medium'});if(typeof CustomEvent!=='undefined'){window.dispatchEvent(new CustomEvent('alchemy:pill-stored',{detail:{stored:true,id}}));window.dispatchEvent(new CustomEvent('alchemy:world-collect',{detail:{stored:true,id}}));}return true;
+    telemetry?.record('collect',playtestSnapshot(),{before,decisionMs:Date.now()-decisionSince});addLog('<strong>收丹入匣</strong>：药力 '+formatNumber(state.pill.value+(state.pill.yuanBonus||0))+'，可在丹匣选丹交付、出售或寄售。','good');const collectDetail={toolTriggers:collectTriggers,yuanPoolAfter:Math.round(state.pill.yuanPool||0),yuanBonusAfter:Math.round(state.pill.yuanBonus||0),afterGross:Math.round((state.pill.value||0)+(state.pill.yuanBonus||0))};setFeedback(state.pill.craftKind?'造物已收纳，可保留或出售。':o?'丹药已收入丹匣。交丹后才计入委托。':'丹药已收入丹匣，可出售或寄售。','good','collect',null,0,0,collectDetail);render();window.AlchemyGameFeel?.emit('collect',{id,tier:'medium'});if(typeof CustomEvent!=='undefined'){window.dispatchEvent(new CustomEvent('alchemy:pill-stored',{detail:{stored:true,id,...collectDetail}}));window.dispatchEvent(new CustomEvent('alchemy:world-collect',{detail:{stored:true,id}}));}return true;
   }
   dom.collectButton.addEventListener("click", collectPill);
   function canReturnPill(id) {
@@ -752,8 +872,10 @@
     if(!history&&state.pill.id===id&&state.pillEndReason==='collect')history={version:1,pill:state.pill,nextRisk:state.riskResult.explode,nextRulerShift:Number.isFinite(state.riskResult.rulerShift)?state.riskResult.rulerShift:0,equipped:window.AlchemyEconomy.equippedIds(e.equipped)};
     const exact=history?.version===1&&history.pill?.id===id&&history.pill.turn===stored.turn;
     let pill;
-    if(exact)pill=clone(history.pill);
-    else {
+    if (exact) {
+      pill = clone(history.pill);
+      restoreLegacyToolEffects(pill);
+    } else {
       // Legacy inventory has no complete trigger history. Do not grant old one-shot benefits again.
       pill={turn:stored.turn,quality:stored.quality,value:stored.value,baseValue:Number.isFinite(stored.baseValue)?stored.baseValue:stored.value,valueFactor:Math.max(.001,Math.min(1,(Number.isFinite(stored.baseValue)&&stored.baseValue>0?stored.baseValue:stored.value)/alchemyBaseValue(stored.turn,stored.quality||0))),bestTurn:stored.turn,
         yuanHigh:Number.isFinite(stored.baseValue)?stored.baseValue:stored.value,yuanPool:0,yuanNode:Math.floor(stored.turn/9),yuanBonus:stored.yuanBonus||0,
@@ -771,7 +893,8 @@
     state.materialNature=pill.nature||'neutral';state.materialTier=pill.tier||0;
     if(!order){ORDER_TARGET=0;MAX_PILLS=1;state.orderId=null;state.attempt=1;state.delivered=0;state.collected=[];}
     const equipped=window.AlchemyEconomy.equippedIds(e.equipped);
-    state.riskResult=exact&&Number.isFinite(history.nextRisk)&&history.nextRisk>=0&&history.nextRisk<=.95&&JSON.stringify(equipped)===JSON.stringify(history.equipped)
+    const restoredDamp = exact && pill.riskDampNext !== history.pill.riskDampNext;
+    state.riskResult=exact&&!restoredDamp&&Number.isFinite(history.nextRisk)&&history.nextRisk>=0&&history.nextRisk<=.95&&JSON.stringify(equipped)===JSON.stringify(history.equipped)
       ?{explode:history.nextRisk,rulerShift:Number.isFinite(history.nextRulerShift)?history.nextRulerShift:0}:randomRisk();
     decisionSince=Date.now();updateRecord();
     addLog('<strong>回炉续炼</strong>：'+pill.turn+'转丹药回到炉中，药力 '+formatNumber(pill.value+(pill.yuanBonus||0))+'，未消耗新药材。','good');
@@ -803,8 +926,8 @@
     if(refund>0)window.AlchemyEconomy.credit(campaign,refund,'败炉契返还',o.id);
     campaign.economy.failedContractRelief=(campaign.economy.failedContractRelief||0)+1;
     campaign.economy.nextOrderTargetPenalty=Math.min(.25,(campaign.economy.nextOrderTargetPenalty||0)+.1);
-    campaign.economy.last='败炉契：'+(refund>0?'返还 '+refund+' 铜钱，':'')+'次日委托目标降10%（累计降'+Math.round(campaign.economy.nextOrderTargetPenalty*100)+'%）。';
-    addLog('<strong>败炉契</strong> · '+(refund>0?'未用客料返 '+refund+' 铜钱，':'')+'次日委托目标降10%（上限25%）。','good');
+    campaign.economy.last='败炉契：'+(refund>0?'返还 '+refund+' 文，':'')+'次日委托目标降10%（累计降'+Math.round(campaign.economy.nextOrderTargetPenalty*100)+'%）。';
+    addLog('<strong>败炉契</strong> · '+(refund>0?'未用客料返 '+refund+' 文，':'')+'次日委托目标降10%（上限25%）。','good');
   }
 
   function settleOrder() {
@@ -864,8 +987,8 @@
     if(kind==='craftSale'||kind==='craftDismiss'){if(window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held||campaign.activeId||!state.pillEnded)return false;ok=kind==='craftSale'?window.AlchemyEconomy.craftSale(campaign,id):window.AlchemyEconomy.dismissCraftOffer(campaign);if(ok){render();window.dispatchEvent(new CustomEvent('alchemy:inventory-action',{detail:{kind,id}}));}return ok;}
     if(kind==='useCraft'){const d=window.AlchemyCrafts?.get(id),e=campaign.economy;if(!d||campaign.phase!=='open'||campaign.activeId||!state.pillEnded||window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held||!e.craftStock[id])return false;e.craftStock[id]--;ORDER_TARGET=0;MAX_PILLS=1;state=createState();state.started=true;state.roundEnded=false;state.pillEnded=true;state.pillEndReason='waiting';state.orderId=null;state.craftKind=id;window.dispatchEvent(new Event('alchemy:order'));render();return true;}
 
-    if(kind==='sell'){if(window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held)return false;ok=window.AlchemyEconomy.sale(campaign,id)!==false;if(ok)window.dispatchEvent(new CustomEvent('alchemy:inventory-action',{detail:{kind:'sell',id}}));}
-    else if(kind==='consign'){if(window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held)return false;ok=!!window.AlchemyEconomy.consign(campaign,id);if(ok)window.dispatchEvent(new CustomEvent('alchemy:inventory-action',{detail:{kind:'consign',id}}));}
+    if(kind==='sell'){if(window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held)return false;const pill=campaign.economy.pills.find(p=>p.id===id),value=pill?window.AlchemyEconomy.saleValue(campaign,pill):0;ok=window.AlchemyEconomy.sale(campaign,id)!==false;if(ok)window.dispatchEvent(new CustomEvent('alchemy:inventory-action',{detail:{kind:'sell',id,value}}));}
+    else if(kind==='consign'){if(window.AlchemyScene2D?.busy||window.AlchemyScene2D?.held)return false;const pill=campaign.economy.pills.find(p=>p.id===id),quote=pill?window.AlchemyEconomy.consignmentQuote(campaign,pill):null;ok=!!window.AlchemyEconomy.consign(campaign,id);if(ok)window.dispatchEvent(new CustomEvent('alchemy:inventory-action',{detail:{kind:'consign',id,value:quote?.guaranteedPayout||0}}));}
     else if (kind === 'leasePurchase') {
       if (window.AlchemyScene2D?.busy || window.AlchemyScene2D?.held ||
           !window.AlchemyLease?.buyPill(campaign, id)) return false;
@@ -896,7 +1019,7 @@
     const next=[...ids],index=oldId===null?next.length:next.indexOf(oldId);
     if(newId!==null&&next.includes(newId))return fail('这件法器已在案上。');
     if(newId===null){if(oldId===null)return fail('请选择要撤下的法器。');next.splice(index,1);}else next[index]=newId;
-    if(next.length>E.EQUIP_SLOTS)return fail('三个位置已满，请先点选要更换的法器。');
+    if(next.length>E.EQUIP_SLOTS)return fail('六个位置已满，请先点选要更换的法器。');
     return {ok:true,reason:'',next};
   }
   function replaceEquipment(oldId,newId){
@@ -931,7 +1054,7 @@
       return false;
     }
   }
-  window.AlchemyGame = { merchantAction, canReturnPill, returnPill, successValuePreview, submit:submitPill,previewSubmission,previewConsignment,canReplaceEquipment, replaceEquipment, canLeave:canLeaveMainMenu, saveNow, refinementProbabilities, valueForBase, load: startNewPill, refine, collect: collectPill, riskAtTurn:t=>randomRisk(t).explode, economyAction, chooseOrder, endDay, nextDay, abandonOrder,
+  window.AlchemyGame = { merchantAction, canReturnPill, returnPill, successValuePreview, submit:submitPill,previewSubmission,previewConsignment,canReplaceEquipment, replaceEquipment, canLeave:canLeaveMainMenu, saveNow, refinementProbabilities, valueForBase, load: startNewPill, refine, collect: collectPill, activateRitualRush, riskAtTurn:t=>randomRisk(t).explode, economyAction, chooseOrder, endDay, nextDay, abandonOrder,
     campaign: () => campaign ? JSON.parse(JSON.stringify(campaign)) : null,
     snapshot: () => {
       const E=window.AlchemyEconomy,rulerCfg=E?.RISK_RULER||{cap:.3};
@@ -939,7 +1062,7 @@
       const yuanBonus=Number.isFinite(state.pill.yuanBonus)?state.pill.yuanBonus:0;
       const grossValue=E?.grossValue?E.grossValue(state.pill):Math.round(state.pill.value+yuanBonus);
       return { ...playtestSnapshot(), yuanBonus, yuanPool:Math.round(state.pill.yuanPool||0), grossValue, scars:state.pill.scars||0, ...(state.pill.craftKind?{craftKind:state.pill.craftKind,craftCost:state.pill.craftCost}:{}), materialAdvance:state.pill.materialAdvance||0, nature:state.pill.nature||(campaign?campaignRules.active(campaign)?.nature:null)||'neutral',tier:state.pill.tier||0,pillId:state.pill.id||null,commission:activeCommission(), ...(state.pill.appearance?{appearance:state.pill.appearance}:{}), started: state.started,
-      busy: state.busy, ritualActive: !!state.pill.ritualActive, ritualRemaining: state.pill.ritualSafe || 0, ritualTotal: state.pill.ritualTotal || 0, ritualCharge: getRitualCharge(), ritualChargeTarget: RITUAL_CHARGE_TARGET, pillEnded: state.pillEnded, roundEnded: state.roundEnded,
+      busy: state.busy, ritualActive: !!state.pill.ritualActive, ritualPrimed: !!state.pill.ritualPrimed, ritualManual: !!state.pill.ritualManual, ritualRemaining: state.pill.ritualSafe || 0, ritualTotal: state.pill.ritualTotal || 0, ritualCharge: getRitualCharge(), ritualChargeTarget: RITUAL_CHARGE_TARGET, pillEnded: state.pillEnded, roundEnded: state.roundEnded,
       endReason: state.pillEndReason, remaining: campaign&&campaignRules.active(campaign)?.status==='active' ? Math.max(0,MAX_PILLS-state.attempt) : 0, target: ORDER_TARGET,
       toolProgress:{uses:{...state.pill.toolUses},scars:state.pill.scars||0,chain:state.pill.successChain||0,valueFactor:state.pill.valueFactor??1,triggers:[...(state.pill.triggers||[])],guardCasketUsed:!!state.pill.guardCasketUsed,yuanFloorUsed:!!state.pill.yuanFloorUsed,fissureTriggers:state.pill.fissureTriggers||0,refineCount:state.pill.refineCount||0,riskRulerConverted:rulerConverted,riskRulerBonus:Number(state.pill.riskRulerBonus)||0,riskRulerCap:rulerCfg.cap,riskRulerExpired:rulerConverted>=rulerCfg.cap-1e-6},toolUsed:!!state.pill.toolUsed,campaignEnabled: !!campaign, collected: state.collected,
       order: campaign ? campaignRules.active(campaign) : null };

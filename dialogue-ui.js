@@ -60,8 +60,8 @@
     clearTimers();setView('conversation');token=p.token;chars=0;$('dialogueStatus').textContent=runtime.error;
     $('dialogueSpeaker').textContent=p.speaker.name;$('dialogueRole').textContent=p.speaker.role||'';$('dialogueTitle').textContent=p.title;updatePortrait(p);facts(p);
     $('dialogueAccessible').textContent=p.speaker.name+'：'+p.text;$('dialogueText').textContent='';
-    $('dialogueLeave').textContent=p.kind==='opening'?'跳过开场':p.kind==='commission'?'离开':p.kind==='buyer'?'暂不出售':p.kind==='merchant'?(p.graph==='merchant'?'改日再说':'回丹房布置'):'暂别';$('dialogueLeave').title=p.kind==='opening'?'确认后跳过开场':p.kind==='commission'?'回到柜台':p.kind==='merchant'?'结束本次交谈':'保留当前句，稍后继续';$('dialogueNext').textContent=p.kind==='opening'?(node.next==='end'?'开始经营':'继续'):p.nextText;
-    $('dialogueSkip').disabled=!p.wasSeen;$('dialogueSkip').hidden=p.kind==='opening'&&!p.wasSeen;paintChoices();$('dialogueNext').disabled=true;
+    $('dialogueLeave').textContent=p.kind==='opening'?'跳过开场':p.kind==='commission'?'离开':p.kind==='buyer'?'暂不出售':p.kind==='merchant'?(p.graph==='merchant'?'改日再说':'结束交谈'):'暂别';$('dialogueLeave').title=p.kind==='opening'?'确认后跳过开场':p.kind==='commission'?'回到柜台':p.kind==='merchant'?'结束本次交谈':'保留当前句，稍后继续';$('dialogueNext').textContent=p.nextText;
+    $('dialogueSkip').disabled=!p.wasSeen;$('dialogueSkip').hidden=p.kind==='opening'&&!p.wasSeen;paintChoices();$('dialogueNext').disabled=!!current.choices.length;
     $('dialogueAdvance').setAttribute('aria-label','显示完整对白');$('dialogueProgress').textContent='';
     modes();if(skipping&&!p.wasSeen){skipping=false;modes();$('dialogueStatus').textContent='来到未读对白，快进已停止。';}
     if(p.read||media.matches||runtime.settings.speed===0||skipping)reveal();else type();
@@ -79,8 +79,8 @@
     else if(automatic)autoTimer=setTimeout(()=>runtime.advance(current.token),runtime.settings.autoDelay+Array.from(current.text).length*22);
   }
   function readyInput(){const now=performance.now();if(now-lastInput<120)return false;lastInput=now;return true;}
-  function advance(){if(!readyInput()||!current||view!=='conversation')return;if(!runtime.present().read)reveal();else runtime.advance(current.token);}
-  $('dialogueAdvance').onclick=advance;$('dialogueNext').onclick=()=>{if(!runtime.present()?.read)reveal();else advance();};
+  function advance(){if(!current||view!=='conversation')return;if(!runtime.present().read)reveal();else if(readyInput())runtime.advance(current.token);}
+  $('dialogueAdvance').onclick=advance;$('dialogueNext').onclick=advance;
   $('dialogueAuto').onclick=()=>{automatic=!automatic;skipping=false;modes();if(runtime.present()?.read)scheduleAuto();};
   $('dialogueSkip').onclick=()=>{if(!current?.wasSeen)return;skipping=!skipping;automatic=false;modes();if(skipping)reveal();else clearTimeout(autoTimer);};
   function leave(){if(current?.kind==='opening')setView('confirm');else if(['commission','merchant','buyer'].includes(current?.kind)){if(!runtime.end(false))runtime.suspend();}else runtime.suspend();}
@@ -118,7 +118,7 @@
   const entry=document.createElement('button');entry.type='button';entry.id='counterConversation';entry.className='counter-conversation';document.querySelector('.counter-board').append(entry);
   function selectedOrder(){const id=document.querySelector('#counterVisitor .visitor-portrait')?.dataset.visitId;return window.AlchemyGame.campaign()?.orders.find(o=>o.id===id);}
   entry.onclick=()=>{const order=selectedOrder();if(order)runtime.openVisitor(order);};
-  function updateEntry(){const order=selectedOrder(),p=order&&window.AlchemyCustomers.profile(order);entry.hidden=!order||!['pending','active'].includes(order.status)||window.AlchemyViewState.snapshot().current!=='orders'||window.AlchemyOpening?.active;entry.textContent=p?p.name+' · 委托来意':'委托来意';}
+  function updateEntry(){const order=selectedOrder(),p=order&&window.AlchemyCustomers.profile(order),label=p?p.name+' · 委托来意':'委托来意';entry.hidden=!order?.arcId||!['pending','active'].includes(order.status)||window.AlchemyViewState.snapshot().current!=='orders'||window.AlchemyOpening?.active;entry.textContent=label;entry.title='点击与'+(p?p.name:'来客')+'交谈';entry.setAttribute('aria-label',label);}
   new MutationObserver(updateEntry).observe($('counterVisitor'),{childList:true});window.addEventListener('alchemy:render',updateEntry);window.addEventListener('alchemy:view-ready',updateEntry);window.addEventListener('alchemy:opening-finished',updateEntry);
   const menus=[document.getElementById('worldBooksMenu'),document.querySelector('#mainMenuSettingsPanel .main-menu__settings-actions')].filter(Boolean);
   for(const host of menus){const b=document.createElement('button');b.type='button';b.textContent='交谈回看';b.onclick=()=>{if(document.getElementById('mainMenu').hidden)runtime.showHistory();else history();};host.append(b);}
@@ -178,9 +178,12 @@
     if (!c||!api.snapshot().started||!menu.hidden) return;
     document.body.dataset.merchantVisit=a?.phase||'';
     const canRequest=c.phase==='open'&&!a&&!window.AlchemyCraftBuyer?.atCounter;
-    callButton.hidden=!canRequest||c.economy.stock[0]>1;recallButton.hidden=!canRequest||!s?.held;
+    const stocked=c.economy.stock[0]>1;
+    callButton.hidden=!canRequest;recallButton.hidden=!canRequest||!s?.held;
     services.hidden=callButton.hidden&&recallButton.hidden;
-    callButton.disabled=recallButton.disabled=!free()||!!D.pending;
+    recallButton.disabled=!free()||!!D.pending;
+    callButton.disabled=stocked||recallButton.disabled;
+    callButton.textContent=stocked?'药包充足 · 库存 ≤1 时可补货':'请何采药送药';
     if(s?.held)recallButton.textContent='取'+window.AlchemyEconomy.TOOL_DEFS.find(t=>t.id===s.held.id).name;
     if (!restored) {
       restored=true;
@@ -190,7 +193,10 @@
     if (!free()) return;
     if (a.phase==='equip') {
       if (!equipShown) {equipShown=true;route.navigate('work',{internal:true,workMode:'room'});window.AlchemyEquipmentView.inspect(null);}
-      else if (view.current!=='equipment'||c.economy.equipped.length) finish();
+      else if (view.current!=='equipment') {
+        window.dispatchEvent(new Event('alchemy:merchant-return-work'));
+        finish();
+      }
       return;
     }
     if (view.current!=='orders') return;
@@ -237,10 +243,10 @@
  }
  function interceptReception(){const o=offer();if(!o||o.status!=='waiting')return false;if(['counter','trade'].includes(o.phase))return true;if(!safe()||document.querySelector('dialog[open]'))return false;return api.economyAction('craftVisit');}
  function renderTrade(){const c=api.campaign(),o=offer();if(!c||!o)return;const def=C.get(o.kind),ctx=context(),matching=c.economy.pills.filter(p=>C.quote(c,p.id).ok);
-  UX.html(panel,'<header class="pill-bag-heading"><div><h2>'+UX.esc(ctx.visitor)+' · 求购'+def.name+'</h2><p>至少 '+o.minTurn+' 转 · 市价加25% · 不提供材料</p></div><button data-craft-buyer-close>暂不出售</button></header><p>已炼成的物件才可成交，不接代炼，不收订金。</p><div class="craft-buyer-goods">'+(matching.length?matching.map(p=>{const q=C.quote(c,p.id);return '<article class="craft-offer-card">'+UX.art(p)+'<h3>'+C.name(p)+' · '+p.turn+'转</h3><p>普通出售 '+window.AlchemyEconomy.saleValue(c,p)+' 文 · 来客报价 '+q.payout+' 文</p><button data-craft-buyer-sell="'+UX.esc(p.id)+'">卖给'+UX.esc(ctx.visitor)+' · '+q.payout+' 铜钱</button></article>';}).join(''):'<p class="craft-buyer-empty">匣里暂无符合要求的成品。可暂不成交，继续接待炼丹客人。</p>')+'</div>');
+  UX.html(panel,'<header class="pill-bag-heading"><div><h2>'+UX.esc(ctx.visitor)+' · 求购'+def.name+'</h2><p>至少 '+o.minTurn+' 转 · 市价加25% · 不提供材料</p></div><button data-craft-buyer-close>暂不出售</button></header><p>已炼成的物件才可成交，不接代炼，不收订金。</p><div class="craft-buyer-goods">'+(matching.length?matching.map(p=>{const q=C.quote(c,p.id);return '<article class="craft-offer-card">'+UX.art(p)+'<h3>'+C.name(p)+' · '+p.turn+'转</h3><p>普通出售 '+window.AlchemyEconomy.saleValue(c,p)+' 文 · 来客报价 '+q.payout+' 文</p><button data-craft-buyer-sell="'+UX.esc(p.id)+'">卖给'+UX.esc(ctx.visitor)+' · '+q.payout+' 文</button></article>';}).join(''):'<p class="craft-buyer-empty">匣里暂无符合要求的成品。可暂不成交，继续接待炼丹客人。</p>')+'</div>');
  }
  function dismiss(){if(api.economyAction('craftDismiss')){window.AlchemyViewState.navigate('orders');window.dispatchEvent(new Event('alchemy:interaction'));}}
- panel.addEventListener('click',e=>{if(e.target.closest('[data-craft-buyer-close]'))dismiss();const b=e.target.closest('[data-craft-buyer-sell]');if(!b)return;const id=b.dataset.craftBuyerSell,q=C.quote(api.campaign(),id);if(!q.ok)return;UX.confirm({title:'出售造物',message:C.name(q.pill)+'将交给来客，收到 '+q.payout+' 铜钱；不发材料，不计炼丹委托。',confirmLabel:'确认出售',onConfirm:()=>{if(api.economyAction('craftSale',id)){window.AlchemyViewState.navigate('orders');window.dispatchEvent(new Event('alchemy:interaction'));}}});});
+ panel.addEventListener('click',e=>{if(e.target.closest('[data-craft-buyer-close]'))dismiss();const b=e.target.closest('[data-craft-buyer-sell]');if(!b)return;const id=b.dataset.craftBuyerSell,q=C.quote(api.campaign(),id);if(!q.ok)return;UX.confirm({title:'出售造物',message:C.name(q.pill)+'将交给来客，收到 '+q.payout+' 文；不发材料，不计炼丹委托。',confirmLabel:'确认出售',onConfirm:()=>{if(api.economyAction('craftSale',id)){window.AlchemyViewState.navigate('orders');window.dispatchEvent(new Event('alchemy:interaction'));}}});});
  function sync(){queued=false;const o=offer(),menu=document.getElementById('mainMenu');document.body.dataset.craftBuyer=atCounter()?'counter':'';entry.hidden=!atCounter();if(!api.snapshot().started||!menu?.hidden)return;
   if(!restored){restored=true;if(o?.status==='waiting'&&o.phase==='trade'){window.AlchemyViewState.navigate('orders',{internal:true});renderTrade();window.AlchemyViewState.navigate('craftTrade',{internal:true});return;}}
   if(!safe()||D.blocking||document.querySelector('dialog[open]'))return;

@@ -183,27 +183,29 @@ cp.execFileSync(process.execPath,[__dirname+'/build-bundle.cjs','--check'],{stdi
   bt.getState().riskResult.explode=0;brushEnv.env.context.Math.random=()=>0.01;bt.resolveRefine();
   assert.equal(bt.getState().pill.turn,3);
   assert.ok(Math.abs((bt.getState().pill.valueFactor||1)-1.11)<1e-9,'great success stacks 1.11 multiplier');
-  assert.equal(bApi().snapshot().ritualCharge,1,'first manual refine adds 1 ritual charge');
+  assert.equal(bApi().snapshot().ritualCharge,0,'a zero-explosion refine leaves ritual charge unchanged');
   // Equip pattern_tray and collect scarred pill -> next furnace gets 1 buffer step that does NOT add ritualCharge.
   bt.getCampaign().economy.tools=['pattern_tray'];bt.getCampaign().economy.equipped=['pattern_tray'];
-  brushEnv.env.context.Math.random=()=>0.99;bt.resolveRefine(); // charge=2, scars=1
-  assert.equal(bApi().snapshot().ritualCharge,2);
+  brushEnv.env.context.Math.random=()=>0.99;bt.resolveRefine(); // charge=1, scars=1
+  assert.equal(bApi().snapshot().ritualCharge,1);
   bClick('pillVisual');bClick('trayObject');brushEnv.env.flush(320);
   assert.equal(bt.getCampaign().economy.nextRiskBuffer,1);
   bClick('herbObject');bClick('fireObject');brushEnv.env.flush(720);
   assert.equal(bt.getState().pill.ritualSafe,1);
-  assert.equal(bApi().snapshot().ritualCharge,2,'new pill preserves cross-pill ritualCharge=2');
+  assert.equal(bApi().snapshot().ritualCharge,1,'new pill preserves cross-pill ritualCharge');
   brushEnv.env.context.Math.random=()=>0.5;bt.resolveRefine(); // buffer safe step: should NOT increment charge!
-  assert.equal(bApi().snapshot().ritualCharge,2,'pattern_tray safe buffer step does not charge ritual');
-  // 7 more manual refines reach 9/9 -> ritualActive, complete ritual -> charge=0, ritualSafe=5, 5 safe runs leave charge at 0.
-  for(let i=0;i<7;i++){bt.getState().riskResult.explode=0;brushEnv.env.context.Math.random=()=>0.5;bt.resolveRefine();}
+  assert.equal(bApi().snapshot().ritualCharge,1,'pattern_tray safe buffer step does not charge ritual');
+  // Risk-bearing manual refines reach 9/9. The primed preview describes the next action.
+  for(let i=0;i<8;i++){bt.getState().riskResult.explode=.1;brushEnv.env.context.Math.random=()=>0.5;bt.resolveRefine();}
+  assert.equal(bApi().refinementProbabilities().outcomes.explode,0,'primed fire is already protected in the preview');
   assert.equal(bApi().snapshot().ritualCharge,9);
-  assert.equal(bApi().snapshot().ritualActive,true);
-  brushEnv.__fireRitual();
+  assert.equal(bApi().snapshot().ritualPrimed,true);
+  assert.equal(bApi().snapshot().ritualActive,false);
+  bApi().activateRitualRush();
   assert.equal(bApi().snapshot().ritualCharge,0,'completing ritual resets charge to 0');
   assert.equal(bt.getState().pill.ritualSafe,5,'ritual grants 5 safe steps');
   assert.equal(bt.getState().pill.ritualTotal,5);
-  for(let i=0;i<5;i++){brushEnv.env.context.Math.random=()=>0.5;brushEnv.env.flush(850);}
+  for(let i=0;i<5;i++){brushEnv.env.context.Math.random=()=>0.5;bt.resolveRefine();}
   assert.equal(bt.getState().pill.ritualSafe,0);
   assert.equal(bApi().snapshot().ritualCharge,0,'safe auto refines never recharge ritualCharge');
 }

@@ -36,7 +36,11 @@ body.warm-cinnabar-experiment .engine-nav>.world-location-toggle { order:1!impor
 body.warm-cinnabar-experiment .engine-nav>.world-catalog-toggle { order:2!important; }
 body.warm-cinnabar-experiment .engine-nav>.world-books-toggle { order:3!important; }
 body.warm-cinnabar-experiment .engine-nav>.scene-demand { order:4!important; flex:1; min-width:0; white-space:normal; }
-body.warm-cinnabar-experiment .engine-nav>#engineWallet { order:5!important; margin-left:auto; color:#6d563e; font-size:13px; white-space:nowrap; }
+body.warm-cinnabar-experiment.art-repair .engine-nav>#engineWallet {
+  display:block!important; order:5!important; flex:0 0 auto; margin-left:auto; color:#6d563e;
+  font-size:13px; white-space:nowrap;
+}
+body.warm-cinnabar-experiment .scene-stock .scene-balance { display:none; }
 body.warm-cinnabar-experiment .engine-nav>.world-settings-toggle { order:7!important; margin-left:0!important; }
 body.warm-cinnabar-experiment :is(#worldLocationMenu,#worldCatalogMenu,#worldBooksMenu,#worldSettings) {
   max-height:calc(100dvh - var(--warm-nav-bottom) - 12px)!important;
@@ -148,6 +152,11 @@ body.warm-cinnabar-experiment #gameDialogue :is(select,[data-dialogue-back],#dia
 body.warm-cinnabar-experiment #gameDialogue #dialogueConfirmSkip { color:#fff2d9; background:#a04d35; border-color:#783a29; }
 body.warm-cinnabar-experiment:has(#gameDialogue[open][data-view=conversation]) #counterServices { visibility:hidden!important; }
 body.warm-cinnabar-experiment .counter-board .counter-letter { background:#fbefd5!important; }
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-context { margin:0 0 12px; padding:8px 10px; background:#efe0c1; border-left:3px solid #8f5a3c; border-bottom:1px dashed #bfa27a; color:#5a4330; font-size:12.5px; line-height:1.55; }
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-context small { display:block; margin-bottom:3px; color:#7c4e35; font-weight:600; letter-spacing:.03em; }
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-context p { margin:0; white-space:pre-line; }
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-trait-hint { color:#85462f; font-size:13px; margin:6px 0 8px; padding-top:5px; border-top:1px dotted #ccb38d; }
+body.warm-cinnabar-experiment .chronicle-card.is-unmet { opacity:.86; border-style:dashed; background:#f5e8cc; }
 body.warm-cinnabar-experiment .craft-trade-panel.engine-panel:not([hidden]) { display:block; }
 body.warm-cinnabar-experiment .craft-buyer-goods { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
 body.warm-cinnabar-experiment .craft-offer-card { padding:16px; border:1px solid #b79970; background:#f9ecd2; border-radius:2px; }
@@ -172,7 +181,7 @@ body.warm-cinnabar-experiment #openingLoadBack { color:#493624; background:#f8eb
   body.warm-cinnabar-experiment .engine-nav>.world-settings-toggle { grid-column:4; grid-row:1; align-self:stretch; justify-self:stretch; }
   body.warm-cinnabar-experiment.art-repair .engine-nav>#engineWallet { display:block!important; grid-column:1/-1; grid-row:2; align-self:center; margin:0!important; font-size:12px; min-width:0; overflow-wrap:anywhere; white-space:normal; }
   body.warm-cinnabar-experiment .engine-nav>.scene-demand { grid-column:2; grid-row:1; max-width:none; text-align:center; }
-  body.warm-cinnabar-experiment :is(#worldLocationMenu,#worldCatalogMenu,#worldBooksMenu,#worldSettings) { left:8px!important; right:8px!important; width:auto!important; min-width:0!important; }
+  body.warm-cinnabar-experiment :is(#worldLocationMenu,#worldCatalogMenu,#worldSettings) { left:8px!important; right:8px!important; width:auto!important; min-width:0!important; }
   /* Put the furnace controls and the shared navigation in the same grid. */
   body.warm-cinnabar-experiment.art-repair[data-work-mode=furnace] .engine-nav { grid-template-columns:44px minmax(0,1fr) repeat(3,minmax(44px,auto)); }
   body.warm-cinnabar-experiment.art-repair[data-work-mode=furnace] .engine-nav .furnace-heading { display:contents!important; }
@@ -186,7 +195,6 @@ body.warm-cinnabar-experiment #openingLoadBack { color:#493624; background:#f8eb
   body.warm-cinnabar-experiment.art-repair .engine-nav .furnace-heading>.furnace-inspect { grid-area:1 / 3; }
   body.warm-cinnabar-experiment.art-repair .engine-nav .furnace-heading>.furnace-manual { grid-area:1 / 4; }
   body.warm-cinnabar-experiment[data-work-mode=furnace] .engine-nav>.world-settings-toggle { grid-area:1 / 5; }
-  body.warm-cinnabar-experiment[data-work-mode=furnace] .engine-nav>#engineWallet { display:none!important; }
   body.warm-cinnabar-experiment .journal-heading { padding:14px 88px 0 16px; }
   body.warm-cinnabar-experiment .journal-heading h2 { font-size:23px; }
   body.warm-cinnabar-experiment .journal-tabs { margin-right:-70px; }
@@ -199,8 +207,8 @@ body.warm-cinnabar-experiment #openingLoadBack { color:#493624; background:#f8eb
   body.warm-cinnabar-experiment.world-mobile.object-world.engine-shell .equipment-drawer.engine-panel:has(.equipment-library) { inset:calc(var(--warm-nav-bottom) + 12px) 12px 12px!important; height:auto!important; max-height:none!important; }
   body.warm-cinnabar-experiment :is(.save-picker,.ux-data-settings,.ux-title-rules,.ux-confirm) { padding:18px; }
   body.warm-cinnabar-experiment :is(select,input:not([type=checkbox])) { font-size:16px; }
-  body.warm-cinnabar-experiment #gameDialogue footer { gap:4px; padding:3px 8px; flex-wrap:wrap; }
-  body.warm-cinnabar-experiment #gameDialogue footer button { font-size:12px; padding:4px 6px; }
+  body.warm-cinnabar-experiment #gameDialogue footer { gap:8px; padding:4px 10px max(16px,env(safe-area-inset-bottom)); flex-wrap:wrap; }
+  body.warm-cinnabar-experiment #gameDialogue footer button { font-size:12px; min-width:44px; min-height:44px; padding:4px 10px; }
   body.warm-cinnabar-experiment .counter-board .counter-note { width:clamp(96px,calc(215 * var(--counter-scale,1px)),215px)!important; }
   body.warm-cinnabar-experiment.object-world .counter-board .daily-actions { bottom:12px; right:12px; left:80px; display:flex; justify-content:flex-end; gap:6px; margin:0; }
   body.warm-cinnabar-experiment.object-world .counter-board .daily-actions button { min-height:44px; max-width:50%; padding:6px 10px; font-size:12px; line-height:1.35; border-radius:2px; }
@@ -225,8 +233,11 @@ body.warm-cinnabar-experiment .main-menu__settings-card header { position:sticky
 
 /* === Merged from warm-cinnabar-motion.css (warm-cinnabar motion styles) === */
 /* Warm painted feedback: short material responses, no full-scene brightness flash. */
-body.warm-cinnabar-experiment #pillStage[data-feel-tier],
-body.warm-cinnabar-experiment #pillStage:is(.feel-loaded,.feel-protection,.feel-ritual,.feel-auto){animation:none}
+body.warm-cinnabar-experiment #pillStage:is(.feel-protection,.feel-ritual,.feel-auto) #furnaceLivingFire{animation:warm-stage-burst .32s ease-out}
+body.warm-cinnabar-experiment #pillStage[data-feel-tier=big] :is(#furnaceLivingFire,#refinePerformance,.furnace-cover){animation:feel-big-visual .12s ease-out}
+body.warm-cinnabar-experiment #pillStage[data-feel-tier=complete] :is(#furnaceLivingFire,#refinePerformance,.furnace-cover){animation:feel-complete-visual .16s ease-out}
+body.warm-cinnabar-experiment #pillStage[data-feel-tier=damage] :is(#furnaceLivingFire,#refinePerformance,.furnace-cover){animation:feel-damage-visual .38s ease-out}
+body.warm-cinnabar-experiment #pillStage[data-feel-tier=explode] :is(#furnaceLivingFire,#refinePerformance,.furnace-cover){animation:feel-explode-visual .64s ease-out}
 body.warm-cinnabar-experiment :is(.feel-refine,.feel-stroke){animation:warm-ink-settle .24s ease-out}
 body.warm-cinnabar-experiment :is(.feel-submit,.feel-purchase,.feel-equipment,.feel-win,.feel-settle,.feel-paid,.feel-campaign){animation:warm-paper-settle .3s ease-out}
 body.warm-cinnabar-experiment .refine-feedback:not([hidden]){animation:warm-paper-settle .18s ease-out;background:#f3e5c7;color:#382b20;border:1px solid #927049;box-shadow:0 3px 8px #3e271d30}
@@ -239,6 +250,11 @@ body.warm-cinnabar-experiment .engine-viewport[data-rite=sealed]::after{display:
 body.warm-cinnabar-experiment .rite-tip.is-ready circle:first-child{animation:warm-ink-settle 1.45s ease-in-out infinite alternate}
 @keyframes warm-ink-settle{from{opacity:.8}to{opacity:1}}
 @keyframes warm-paper-settle{from{transform:translateY(2px);opacity:.8}to{transform:translateY(0);opacity:1}}
+@keyframes warm-stage-burst{0%{transform:translateY(0)}35%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+@keyframes feel-big-visual{0%,55%{transform:translateY(0)}62%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+@keyframes feel-complete-visual{0%,55%{transform:translateY(0)}62%{transform:translateY(-3px)}100%{transform:translateY(0)}}
+@keyframes feel-damage-visual{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}55%{transform:translateX(3px)}75%{transform:translateX(-1px)}}
+@keyframes feel-explode-visual{0%{transform:translateY(0)}12%{transform:translateY(-3px)}24%{transform:translateY(0)}42%{transform:translateY(-6px)}100%{transform:translateY(0)}}
 body.warm-cinnabar-experiment.reduced-feedback :is(.feel-picked,.feel-dropped,.feel-loaded,.feel-refine,.feel-protection,.feel-ritual,.feel-stroke,.feel-auto,.feel-submit,.feel-purchase,.feel-equipment,.feel-win,.feel-settle,.feel-paid,.feel-campaign),
 body.warm-cinnabar-experiment.reduced-feedback .refine-feedback{animation:none!important}
 body.warm-cinnabar-experiment.reduced-feedback .rite-tip circle{animation:none!important}
@@ -246,6 +262,82 @@ body.warm-cinnabar-experiment.reduced-feedback #ritualGrid{animation:none!import
 @media(prefers-reduced-motion:reduce){
   body.warm-cinnabar-experiment :is(.feel-refine,.feel-stroke,.feel-submit,.feel-purchase,.feel-equipment,.feel-win,.feel-settle,.feel-paid,.feel-campaign,.refine-feedback){animation:none!important}
 }
+
+/* Phase 1–3 furnace readouts stay close to the decision surface. */
+.furnace-equipped-strip{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 6px;width:100%;min-width:0;max-width:100%;}
+.receipt-red-seal{display:inline-grid;place-items:center;width:34px;height:34px;margin-left:8px;border:2px solid #9a4936;color:#9a4936;font:700 22px/1 KaiTi,"Microsoft YaHei",serif;transform:rotate(-7deg) scale(1.35);animation:receipt-seal-stamp .18s ease-out forwards;vertical-align:middle;}
+.furnace-trade-receipt[data-counter-receipt] {
+ pointer-events:auto; white-space:normal; gap:12px; max-width:min(440px,calc(100% - 24px)); width:max-content;
+}
+.furnace-trade-receipt[data-counter-receipt] > span { display:grid; gap:2px; }
+.furnace-trade-receipt[data-counter-receipt] .receipt-red-seal { margin-left:0; flex:none; }
+.furnace-trade-receipt[data-counter-receipt] button { flex:none; min-height:44px; color:#493624; }
+.furnace-trade-receipt{position:fixed;z-index:80;top:calc(var(--warm-nav-bottom,54px) + 12px);left:50%;translate:-50%;display:flex;align-items:center;padding:5px 10px;color:#382b20;background:#f3e5c7;border:1px solid #927049;pointer-events:none;white-space:nowrap;}
+.coin-drop{animation:coin-drop .52s ease-out;}
+.counter-board #dailySummary.feel-settle{animation:day-summary-open .12s ease-out;}
+.furnace-equipped-tool{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;width:100%;min-width:0;min-height:44px;padding:3px 4px;background:#f5e8c9;border:1px solid #a47b4e;color:#382b20;border-radius:2px;text-align:left;font:12px/1.15 "Microsoft YaHei",sans-serif;}
+.furnace-equipped-tool [data-tool-art]{grid-row:1/3;width:17px;height:26px;background-size:contain;background-position:center;background-repeat:no-repeat;}
+.furnace-equipped-tool small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.furnace-equipped-tool em{font-style:normal;color:#61715a;font-size:11px;white-space:nowrap;}
+.furnace-equipped-tool em.trigger-state{padding:1px 2px;color:#382b20;background:#dce8d4;border:1px solid #61715a;border-radius:2px;white-space:normal;overflow-wrap:anywhere;}
+.furnace-equipped-tool.is-triggered{animation:furnace-tool-trigger .42s ease-out;border-color:#4b7359;box-shadow:0 0 0 2px #c99c5966;}
+.furnace-equipped-tool[data-active=true]{border-color:#9a4936;background:#f2d7a9;box-shadow:0 0 0 3px #c99c5966,0 3px 0 #9a4936;}
+.furnace-equipped-tool.protection-intercept{border-color:#4b7359;background:#dce8d4;box-shadow:0 0 0 3px #61715a99,0 0 14px #c99c5966;}
+.furnace-active-banner{display:inline-block;grid-column:1/-1;margin:0 0 5px;padding:3px 9px;border:1px solid #9a4936;background:#f4d5a4;color:#7d3828;font:700 12px/18px "Microsoft YaHei",sans-serif;letter-spacing:.04em;}
+.furnace-active-banner[hidden]{display:none;}
+.furnace-active-banner.tool-active-burst{animation:tool-active-burst .42s ease-out;}
+.hundred-turn-seal{display:inline-block;grid-column:1/-1;justify-self:start;margin:0 0 5px;padding:2px 8px;color:#fff1d4;background:#9a4936;border:1px solid #7d3828;font:700 12px/18px KaiTi,"Microsoft YaHei",serif;letter-spacing:.12em;transform:rotate(-3deg);box-shadow:1px 2px 0 #594a3d44;}
+.hundred-turn-seal[hidden]{display:none;}
+.furnace-yuan-strip{display:flex;grid-column:1/-1;align-items:center;gap:7px;flex-wrap:wrap;margin:3px 0 7px;padding:4px 6px;border-left:3px solid #c99c59;background:#f0dfb8;color:#594a3d;font-size:12px;line-height:18px;}
+.furnace-yuan-strip strong{color:#9a4936;white-space:nowrap;}
+.furnace-yuan-strip i{display:block;flex:1 1 64px;min-width:64px;height:5px;background:linear-gradient(90deg,#c99c59 var(--yuan-progress,0%),#d8c7a7 var(--yuan-progress,0%));border-radius:3px;}
+.furnace-yuan-strip em{font-style:normal;color:#4b7359;white-space:nowrap;}
+.furnace-yuan-strip.is-pulsing{animation:yuan-strip-pulse .42s ease-out;}
+.furnace-mult-badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;}
+.furnace-mult-badges:empty{display:none!important;}
+.furnace-mult-badges span{display:inline-block;padding:1px 5px;border:1px solid #b68b52;border-radius:10px;font:11px/16px "Microsoft YaHei",sans-serif;}
+.furnace-mult-badges .badge-factor{color:#7e5a23;background:#f4e0ad;}
+.furnace-mult-badges .badge-yuan{color:#3f684f;background:#dce8d4;border-color:#6f8e70;}
+@keyframes furnace-tool-trigger{0%{transform:translateY(0)}35%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+@keyframes tool-active-burst{0%{background:#f4d5a4}35%{background:#f9e1ad;box-shadow:inset 0 0 0 1px #9a4936}100%{background:#f4d5a4}}
+@keyframes receipt-seal-stamp{from{opacity:0;transform:rotate(-7deg) scale(1.35)}to{opacity:1;transform:rotate(-7deg) scale(1)}}
+@keyframes coin-drop{0%{transform:translateY(0);color:#6d563e}35%{transform:translateY(-3px);color:#9a4936}100%{transform:translateY(0);color:#6d563e}}
+@keyframes day-summary-open{from{opacity:.35;transform:translateX(-50%) translateY(4px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes yuan-strip-pulse{0%{background:#f0dfb8}45%{background:#ead09a;box-shadow:0 0 0 2px #c99c5966}100%{background:#f0dfb8;box-shadow:none}}
+@keyframes furnace-tag-fade{0%{opacity:0;transform:translateY(3px)}20%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3px)}}
+body.warm-cinnabar-experiment #refineOdds [data-outcome][data-hit=true]{animation:odds-hit .42s ease-out;box-shadow:inset 0 0 0 2px #c99c59;background:#f4dfb766;}
+body.warm-cinnabar-experiment #refineOdds [data-outcome=explode][data-hit=true]{box-shadow:inset 0 0 0 2px #9a4936;background:#edd0c566;}
+@keyframes odds-hit{0%{transform:scale(1)}35%{transform:scale(1.025)}100%{transform:scale(1)}}
+.anchor-floater{position:absolute;z-index:60;pointer-events:none;padding:2px 6px;color:#4b7359;font:700 16px/22px Georgia,"Microsoft YaHei",sans-serif;text-shadow:0 1px 0 #f3e5c7;background:#f3e5c7d9;border:1px solid #b59870;border-radius:2px;animation:anchor-float .52s ease-out forwards;white-space:nowrap;}
+.anchor-floater[data-magnitude=m]{font-size:18px;color:#4b7359;}
+.anchor-floater[data-magnitude=l]{font-size:21px;color:#7e5a23;border-color:#c99c59;}
+.anchor-floater[data-magnitude=xl]{font-size:24px;color:#9a4936;border-color:#9a4936;}
+.anchor-floater[data-tone=burst]{color:#9a4936;font-size:21px;}
+.anchor-floater[data-tone=bad]{color:#9a4936;}
+.anchor-floater.yuan{font-size:18px;color:#c99c59;}
+.anchor-floater{translate:-50% -100%;}
+.anchor-floater.yuan{color:#784521;}
+@keyframes anchor-float{0%{opacity:0;transform:translateY(5px) scale(.92)}18%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-22px) scale(1.04)}}
+.goal-crossed{animation:goal-crossed .42s ease-out;}
+.furnace-goal-strip.goal-crossed .furnace-goal-track{box-shadow:0 0 0 2px #61715a88;}
+@keyframes goal-crossed{0%{box-shadow:inset 0 0 0 0 transparent;background:#f0dfb8}45%{box-shadow:0 0 0 3px #4b735977;background:#dce8d4}100%{box-shadow:inset 0 0 0 0 transparent;background:#f0dfb8}}
+#furnaceLivingFire[data-risk-tier=warm]{filter:saturate(1.04);}
+#furnaceLivingFire[data-risk-tier=hot]{filter:saturate(1.12) brightness(1.04);}
+#furnaceLivingFire[data-risk-tier=critical]{filter:saturate(1.18) brightness(1.08);animation:risk-fire-pulse 1.1s ease-in-out infinite;}
+body.warm-cinnabar-experiment #pillStage:has(#furnaceLivingFire[data-risk-tier=critical]) .furnace-cover{animation:critical-lid-pulse 1.1s ease-in-out infinite;}
+@keyframes risk-fire-pulse{0%,100%{opacity:.92}50%{opacity:1}}
+@keyframes critical-lid-pulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px) rotate(.35deg)}}
+body.warm-cinnabar-experiment #refineOdds [data-outcome=explode]{position:relative;}
+body.warm-cinnabar-experiment #refineOdds[data-risk-tier=critical] [data-outcome=explode]{animation:risk-odds-pulse 1.1s ease-in-out infinite;}
+@keyframes risk-odds-pulse{0%,100%{box-shadow:inset 0 0 0 1px #9a493644}50%{box-shadow:inset 0 0 0 2px #9a4933aa}}
+body.reduced-feedback .furnace-equipped-tool.is-triggered,.reduced-feedback .furnace-equipped-tool.is-triggered{animation:none;box-shadow:inset 0 0 0 2px #4b7359;}
+body.reduced-feedback #pillStage[data-feel-tier] :is(#furnaceLivingFire,#refinePerformance,.furnace-cover){animation:none!important;}
+body.reduced-feedback #pillStage #furnaceLivingFire,body.reduced-feedback #refineOdds[data-risk-tier=critical] [data-outcome=explode],body.reduced-feedback .goal-crossed,body.reduced-feedback .anchor-floater{animation:none!important;}
+body.reduced-feedback #furnaceLivingFire[data-risk-tier=critical],.reduced-feedback #furnaceLivingFire[data-risk-tier=critical]{animation:none;}
+body.reduced-feedback #pillStage:has(#furnaceLivingFire[data-risk-tier=critical]) .furnace-cover,.reduced-feedback #pillStage:has(#furnaceLivingFire[data-risk-tier=critical]) .furnace-cover{animation:none;}
+body.reduced-feedback .furnace-active-banner.tool-active-burst,.reduced-feedback .furnace-active-banner.tool-active-burst{animation:none;}
+@media(prefers-reduced-motion:reduce){.anchor-floater{animation:none;opacity:1;transition:opacity .18s}.furnace-yuan-strip.is-pulsing{animation:none;box-shadow:0 0 0 2px #c99c5966}}
+@media(max-width:650px){.furnace-equipped-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.furnace-equipped-tool{font-size:11px}.furnace-yuan-strip{font-size:11px}}
 
 /* === Merged from warm-cinnabar-stock.css (warm-cinnabar stock styles) === */
 /* Desktop dock starts below the full-width navigation; only the world reserves its width. */
@@ -298,12 +390,24 @@ body.warm-cinnabar-experiment.scene-continuity .scene-stock .herb-slot::after { 
 body.warm-cinnabar-experiment.scene-continuity .scene-stock .herb-slot strong {
  top:auto; bottom:3px; right:4px; width:auto; height:auto; padding:0 3px; text-shadow:none;
 }
-.warm-task-material {
- position:absolute; top:4px; left:4px; z-index:1;
- background:#963e28; color:#fff3d8; border-radius:50%;
- width:17px; height:17px; display:grid; place-items:center; font:700 12px/1 sans-serif;
+body.warm-cinnabar-experiment .scene-stock .herb-slot .warm-material-kind {
+ position:absolute; display:block; z-index:1; inset:3px auto auto 3px;
+ min-width:0; padding:2px 3px; border:0; transform:none; box-shadow:none;
+ color:#493624; background:#f8ecd2; font:600 12px/1.25 sans-serif;
+ pointer-events:none;
 }
-.warm-stock-empty { margin:6px 0; font-size:13px; }
+body.warm-cinnabar-experiment .scene-stock .herb-slot .herb-slot-tip {
+ top:calc(100% + 4px); bottom:auto; left:0; z-index:4;
+}
+body.warm-cinnabar-experiment .scene-stock .herb-slot:is(:hover,:focus-within) { z-index:3; }
+body.warm-cinnabar-experiment .scene-stock .warm-stock-empty {
+ margin:6px 0; font-size:13px; color:#654d33;
+}
+body.warm-cinnabar-experiment .loop-consignment-note { color:#654d33; margin:6px 0 0; }
+body.warm-cinnabar-experiment.art-repair .scene-stock .loop-trades button.loop-action-consign:disabled,
+body.warm-cinnabar-experiment .pill-bag-panel button.pill-bag-action-consign:disabled {
+ background:#e2d4b7!important; border-style:dashed; color:#654d33!important;
+}
 .warm-stock-tools ul { margin:0; padding:0; list-style:none; }
 .warm-stock-tools .warm-tool-count { display:flex; justify-content:space-between; gap:8px; margin:0 0 4px; font-size:13px; color:#654d33; text-align:left; }
 .warm-stock-tools li { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; gap:4px; padding:4px 0; border-bottom:1px solid #b89a7066; }
@@ -429,7 +533,7 @@ body.warm-cinnabar-experiment.scene-continuity .scene-stock .herb-slot strong {
  body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=damage] { --chance-color:#b97336; }
  body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=hold] { --chance-color:#9e8b70; }
  body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=success] { --chance-color:#4d7258; }
- body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=big] { --chance-color:#bd882c; }
+ body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=big] { --chance-color:#bd882c; --chance-ink:#8c5d19; }
  body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=explode] :is(dt,dd) { color:#a83b28!important; }
  body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=damage] dd { color:#955019!important; }
  body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds [data-outcome=hold] :is(dt,dd) { color:#52402d!important; }
@@ -501,8 +605,9 @@ body.warm-cinnabar-experiment.scene-continuity .scene-stock .herb-slot strong {
   grid-column:1; grid-row:2;
   margin:0!important; padding:0!important; border:0!important;
   display:flex!important; align-items:baseline!important; gap:6px!important;
-  flex-wrap:nowrap!important; width:auto!important; min-width:0;
+  flex-wrap:wrap!important; width:auto!important; min-width:0;
  }
+ body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-facts > .furnace-mult-badges {flex:1 0 100%;min-width:0;display:flex;}
  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment .furnace-facts b {
   line-height:1!important; font-weight:800!important; color:#2f1f15!important; white-space:nowrap!important;
  }
@@ -563,7 +668,7 @@ body.warm-cinnabar-experiment.scene-continuity .scene-stock .herb-slot strong {
  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds [data-outcome="damage"] { --chance-color:#bd7130; }
  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds [data-outcome="hold"] { --chance-color:#9c896d; }
  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds [data-outcome="success"] { --chance-color:#497455; }
- body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds [data-outcome="big"] { --chance-color:#c58e28; }
+ body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds [data-outcome="big"] { --chance-color:#c58e28; --chance-ink:#8c5d19; }
  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds .chance-bar {
   order:1; display:flex!important; height:7px!important; margin:0!important;
   border-radius:2px!important; background:#dcc59b!important; border:1px solid #b59163; overflow:hidden;
@@ -611,6 +716,10 @@ body.warm-cinnabar-experiment.scene-continuity .scene-stock .herb-slot strong {
  }
  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment .odds-pip.is-on {
   background:#a84d33; border-color:#7c3420;
+ }
+ body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOddsRisk:not([hidden]) {
+  order:0; margin:0!important; font-size:11.5px!important; line-height:1.35!important; font-weight:700!important;
+  color:#6b3b24!important; background:#f8ebd2; border:1px solid #caa878; border-radius:2px; padding:3px 7px;
  }
  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOddsProtection:not([hidden]) {
   order:4; margin:0!important; font-size:11.5px!important; line-height:1.35!important; font-weight:700!important;
@@ -663,7 +772,7 @@ body.warm-cinnabar-experiment.scene-continuity .scene-stock .herb-slot strong {
 #gameDialogue #dialogueFacts{display:flex;flex-wrap:wrap;gap:9px 26px;margin:0;padding:8px 0 0;border-top:1px solid #c9b38d;background:transparent;font-size:13px}
 #gameDialogue #dialogueFacts div{display:flex;gap:8px;align-items:baseline}
 #gameDialogue dt{color:#856e51;font-size:12px}#gameDialogue dd{margin:0;font-weight:600}
-#gameDialogue footer{position:absolute;bottom:5px;right:var(--dialogue-gutter);left:var(--dialogue-gutter);display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0;background:transparent;border:0;min-height:44px}
+#gameDialogue footer{position:absolute;bottom:5px;right:var(--dialogue-gutter);left:var(--dialogue-gutter);display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0;background:#f3e5c7;border:0;min-height:44px}
 #gameDialogue footer button{padding:4px 2px;border:0;background:transparent!important;box-shadow:none;font-size:12px;color:#f4e7cb!important;min-width:0;text-shadow:0 1px 3px #28180f,0 0 4px #28180f}
 #gameDialogue footer button:hover,#gameDialogue footer button[aria-pressed=true]{color:#8c422d;text-decoration:underline}
 #gameDialogue footer button:disabled{opacity:.4!important;border-color:transparent!important}
@@ -747,3 +856,707 @@ body[data-craft-buyer=counter] .counter-sign{visibility:hidden}
 body:has(#gameDialogue[open]) #craftBuyerConversation{visibility:hidden!important}
 #gameDialogue[data-kind=buyer]:has(#dialogueChoices button) #dialogueLeave{display:none}
 @media(max-width:650px){.craft-picker>button{flex-basis:82px;min-height:115px}.craft-picker{gap:8px}.craft-buyer-goods{grid-template-columns:1fr}.craft-trade-panel{padding:14px!important}.craft-trade-panel .pill-bag-heading{align-items:flex-start;gap:10px}.craft-trade-panel h2{font-size:18px}.craft-trade-panel header>button{flex-shrink:0;min-height:44px}}
+
+/* === Visual Hierarchy Refinement 1: Counter Scene (前堂柜台层级收束与低频浮块收纳) === */
+/* §2.4 Emphasize by de-emphasizing WITHOUT murky grey-brown cast: keep center 100% clear, soften only sky glare & outer shelves. */
+body.warm-cinnabar-experiment.engine-shell .counter-board.engine-panel,
+body.warm-cinnabar-experiment .sale-stage {
+  isolation: isolate;
+}
+body.warm-cinnabar-experiment.engine-shell .counter-board.engine-panel::before,
+body.warm-cinnabar-experiment .sale-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 24% at 52% 18%, #f6e7cb66 0%, #f6e7cb1f 62%, transparent 100%),
+    radial-gradient(ellipse 52% 68% at 52% 48%, transparent 0 52%, #2c1a0e29 78%, #24140954 100%);
+}
+body.warm-cinnabar-experiment .counter-board .counter-waiting {
+  z-index: 1 !important;
+  opacity: 0.72;
+  filter: saturate(0.55) brightness(0.88) contrast(0.9);
+}
+body.warm-cinnabar-experiment .counter-board .counter-visitor,
+body.warm-cinnabar-experiment .sale-stage .sale-person {
+  z-index: 2 !important;
+  filter: drop-shadow(0 8px 20px #24130838);
+}
+body.warm-cinnabar-experiment.engine-shell .counter-board.engine-panel::after,
+body.warm-cinnabar-experiment.engine-shell .sale-stage::after {
+  filter: saturate(0.92);
+}
+body.warm-cinnabar-experiment .counter-board #counterParcelHint {
+  display: none !important;
+}
+body.warm-cinnabar-experiment .counter-board .counter-note img {
+  filter: brightness(1.06) contrast(1.04) drop-shadow(0 6px 15px #2614096b) !important;
+}
+body.warm-cinnabar-experiment.object-world .counter-board[data-counter-state="pending"] .counter-note::before {
+  content: "待阅";
+  position: absolute;
+  right: 9%;
+  top: 12%;
+  z-index: 1;
+  padding: 2px 7px;
+  color: #fff4dc;
+  background: var(--warm-cinnabar);
+  border: 1px solid #6e2d1e;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px #2b150b4d;
+  font: 700 12.5px/1.25 "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.06em;
+  transform: rotate(7deg);
+  pointer-events: none;
+}
+
+/* §3.6 & §2.8 Consolidate corner tags: turn #counterConversation into direct customer hotspot & letter action; hide disabled bell. */
+body.warm-cinnabar-experiment .counter-board .counter-lease-slip {
+  top: 14px !important;
+  left: 16px !important;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .counter-lease-slip[data-due="false"] button {
+  min-height: 44px;
+  padding: 5px 10px;
+  background: #2b1b1099 !important;
+  color: #efe0c5 !important;
+  border: 1px solid #9e7e5866 !important;
+  box-shadow: none !important;
+  font-size: 12px;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .counter-lease-slip[data-due="false"] .lease-seal {
+  color: #f9e6cc;
+  background: #6c3827;
+  border-color: #9e5d45;
+  font-size: 12px;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .browse-customers {
+  top: 14px !important;
+  right: 16px !important;
+  padding: 7px 13px;
+  font-size: 13px !important;
+  background: #f4e6c9e8 !important;
+  color: #4b3624 !important;
+  border: 1px solid #9d7b53 !important;
+  box-shadow: 0 2px 6px #2b1a0e26 !important;
+}
+body.warm-cinnabar-experiment .counter-board .counter-conversation:not(#counterConversation) {
+  top: 64px !important;
+  right: 16px !important;
+  padding: 7px 13px;
+  font-size: 13px;
+  background: #f4e6c9e8 !important;
+  color: #4b3624 !important;
+  border: 1px solid #9d7b53 !important;
+  box-shadow: 0 2px 6px #2b1a0e26 !important;
+}
+body.warm-cinnabar-experiment .counter-board #counterConversation {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: max(60px, calc(var(--warm-counter-edge) - 420 * var(--counter-scale, 1px))) !important;
+  width: clamp(136px, calc(250 * var(--counter-scale, 1px)), 250px) !important;
+  height: clamp(136px, calc(385 * var(--counter-scale, 1px)), 385px) !important;
+  max-width: none !important;
+  min-height: 44px !important;
+  transform: translateX(-50%) !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  z-index: 5 !important;
+  cursor: pointer;
+}
+body.warm-cinnabar-experiment .counter-board:is(.counter-letter-open, .counter-book-open) #counterConversation,
+body.warm-cinnabar-experiment .counter-board:has(#specialEventNotice:not([hidden])) #counterConversation {
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+body.warm-cinnabar-experiment .counter-board #counterConversation:is(:hover, :focus-visible)::after {
+  content: "交谈 · 询问来意";
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  color: #4b3624;
+  background: #fbf0d9f5;
+  border: 1px solid #9d7b53;
+  border-radius: 99px;
+  box-shadow: 0 3px 10px #2b1a0e36;
+  font: 600 12.5px/1.3 "Microsoft YaHei", sans-serif;
+  white-space: nowrap;
+}
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-aux-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbb189;
+}
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-aux-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: #533c29;
+  background: #f6e7c9;
+  border: 1px solid #b39166;
+  border-radius: 2px;
+  cursor: pointer;
+}
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-aux-btn:hover:not(:disabled) {
+  background: #fcf1db;
+  border-color: var(--warm-cinnabar);
+  color: var(--warm-cinnabar-dark);
+}
+body.warm-cinnabar-experiment .counter-board .counter-letter .letter-aux-danger {
+  color: #7a422e;
+  background: transparent;
+  border-color: #bc9a70;
+}
+body.warm-cinnabar-experiment #counterServices {
+  right: 18px !important;
+  bottom: 18px !important;
+  gap: 6px;
+}
+body.warm-cinnabar-experiment .counter-board:has(.daily-actions button:not([hidden])) #counterServices {
+  bottom: 68px !important;
+}
+body.warm-cinnabar-experiment #counterServices button {
+  font-size: 13px;
+  padding: 6px 12px;
+  background: #f3e5c9e0 !important;
+  color: #4e3826 !important;
+  border: 1px solid #a18058 !important;
+  border-radius: 2px;
+  box-shadow: 0 2px 5px #2b1a0e22;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .daily-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  right: 18px;
+  bottom: 18px;
+}
+body.warm-cinnabar-experiment .counter-board .daily-actions #abandonOrder {
+  color: #5f4531 !important;
+  background: #f3e5c9cc !important;
+  border: 1px solid #a5855ecc !important;
+  border-radius: 2px;
+  box-shadow: none !important;
+  padding: 7px 12px;
+  font-size: 12.5px;
+}
+body.warm-cinnabar-experiment .counter-board .daily-actions #abandonOrder:hover:not(:disabled) {
+  background: #f8ecd3 !important;
+  border-color: var(--warm-cinnabar) !important;
+  color: var(--warm-cinnabar-dark) !important;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .world-day-bell {
+  display: inline-flex !important;
+  align-items: center;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  height: 44px;
+  padding: 8px 14px 8px 34px !important;
+  color: #4b3624 !important;
+  background: #f3e5c9e0 !important;
+  border: 1px solid #a18058 !important;
+  border-radius: 2px;
+  box-shadow: 0 2px 5px #2b1a0e22 !important;
+  font-size: 13px !important;
+  white-space: nowrap;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .world-day-bell[hidden] {
+  display: none !important;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .world-day-bell::before {
+  left: 9px !important;
+  top: 50% !important;
+  width: 20px !important;
+  height: 20px !important;
+  transform: translateY(-50%);
+  background-size: 20px 20px !important;
+  background-position: center !important;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .daily-actions button:disabled {
+  opacity: 0.52 !important;
+  box-shadow: none !important;
+}
+body.warm-cinnabar-experiment.object-world .counter-board[data-day-ready="true"] .world-day-bell:not(:disabled),
+body.warm-cinnabar-experiment .counter-board .daily-actions #nextDay {
+  color: #fff4dc !important;
+  background: linear-gradient(180deg, #b3553b 0%, #923f2a 100%) !important;
+  border: 1px solid #6e2d1e !important;
+  box-shadow: 0 3px 10px #2b140b48, inset 0 1px 0 #f0b28c55 !important;
+  font-weight: 700;
+}
+body.warm-cinnabar-experiment.object-world .counter-board[data-day-ready="true"] .world-day-bell:not(:disabled)::before {
+  filter: brightness(0) invert(0.95) sepia(0.15) !important;
+}
+body.warm-cinnabar-experiment.object-world .counter-board .passage-forge {
+  color: #4b3624 !important;
+  background: #f3e5c9e0 !important;
+  border: 1px solid #a18058 !important;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px #2b1a0e26 !important;
+  padding: 9px 15px;
+  font-size: 13.5px;
+}
+body.warm-cinnabar-experiment.object-world .counter-board[data-counter-state="active"] .passage-forge {
+  color: #fff5df !important;
+  background: linear-gradient(180deg, #b55339 0%, #913d28 100%) !important;
+  border: 1px solid #6b2919 !important;
+  border-radius: 3px;
+  box-shadow: 0 4px 12px #2b140b52, inset 0 1px 0 #f0b28c66 !important;
+  padding: 10px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 650px) {
+  body.warm-cinnabar-experiment .counter-board .counter-lease-slip {
+    top: 10px !important;
+    left: 10px !important;
+    max-width: calc(100% - 104px) !important;
+  }
+  body.warm-cinnabar-experiment.object-world .counter-board .browse-customers {
+    top: 10px !important;
+    right: 10px !important;
+    padding: 6px 10px;
+    font-size: 12px !important;
+  }
+  body.warm-cinnabar-experiment .counter-board .counter-conversation:not(#counterConversation) {
+    top: 58px !important;
+    right: 10px !important;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  body.warm-cinnabar-experiment .counter-board #counterConversation {
+    top: max(56px, calc(var(--warm-counter-edge) - 390 * var(--counter-scale, 1px))) !important;
+    width: clamp(118px, calc(220 * var(--counter-scale, 1px)), 220px) !important;
+    height: clamp(120px, calc(355 * var(--counter-scale, 1px)), 355px) !important;
+  }
+  body.warm-cinnabar-experiment #counterServices {
+    left: 10px !important;
+    right: auto !important;
+    bottom: 64px !important;
+  }
+  body.warm-cinnabar-experiment.object-world .counter-board .daily-actions {
+    right: 10px;
+    bottom: 12px;
+    left: 108px;
+    gap: 6px;
+  }
+  body.warm-cinnabar-experiment.object-world .counter-board .daily-actions #abandonOrder {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  body.warm-cinnabar-experiment.object-world .counter-board .world-day-bell {
+    padding: 6px 10px 6px 30px !important;
+    font-size: 12px !important;
+  }
+  body.warm-cinnabar-experiment.object-world .counter-board .world-day-bell::before {
+    left: 7px !important;
+    width: 18px !important;
+    height: 18px !important;
+    background-size: 18px 18px !important;
+  }
+  body.warm-cinnabar-experiment.object-world .counter-board[data-counter-state="active"] .passage-forge {
+    bottom: 12px;
+    left: 10px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+  }
+}
+
+/* === Color pass: passive guardian tool, warm highlights, and cool shadow separation === */
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] #pillStage::before {
+  background:
+    radial-gradient(ellipse 22% 18% at 35% 62%, #ffe9ac2e 0%, transparent 74%),
+    radial-gradient(ellipse 32% 26% at 74% 82%, #3959651a 0%, transparent 78%),
+    linear-gradient(180deg, transparent 0 58%, #2a180d12 74%, #2f4b5524 100%),
+    linear-gradient(90deg, transparent 0 62%, #35515b18 100%),
+    radial-gradient(ellipse 46% 34% at 62% 20%, #331f114f 0%, #331f1122 56%, transparent 84%);
+}
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] #furnaceLivingFire {
+  filter: brightness(1.16) saturate(1.12);
+}
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] .pill-visual {
+  filter: brightness(1.1) saturate(1.04) drop-shadow(0 0 4px #f2d58b66);
+}
+body.warm-cinnabar-experiment .furnace-equipped-tool[data-furnace-tool="seal"] {
+  border-color: #4a6b72 !important;
+  background: #e6ecea !important;
+  box-shadow: 0 1px 3px #29434a24 !important;
+}
+body.warm-cinnabar-experiment .furnace-equipped-tool[data-furnace-tool="seal"] em {
+  color: #46636a !important;
+}
+body.warm-cinnabar-experiment .furnace-equipped-tool[data-furnace-tool="seal"].is-triggered,
+body.warm-cinnabar-experiment .furnace-equipped-tool[data-furnace-tool="seal"][data-active="true"] {
+  border-color: #4a6b72 !important;
+  background: #cfdfdf !important;
+  box-shadow: 0 0 0 2px #8daeb266, 0 2px 0 #4a6b72 !important;
+}
+body.warm-cinnabar-experiment .furnace-equipped-tool[data-furnace-tool="seal"].protection-intercept {
+  border-color: #4a6b72 !important;
+  background: #c5d9da !important;
+  box-shadow: 0 0 0 3px #8daeb299, 0 0 12px #8daeb266 !important;
+}
+body.warm-cinnabar-experiment #refineOdds [data-outcome="explode"][data-sealed="true"] {
+  color: #65757a !important;
+  --chance-ink: #65757a;
+  --chance-color: #8ea5a8;
+}
+body.warm-cinnabar-experiment .furnace-judgment #refineOdds [data-outcome="explode"][data-sealed="true"] :is(dt,dd) {
+  color: #65757a !important;
+  opacity: .84;
+}
+body.warm-cinnabar-experiment .furnace-judgment #refineOdds [data-outcome="explode"][data-sealed="true"]::after {
+  content: "护";
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 3px;
+  border: 1px solid #4a6b72;
+  border-radius: 50%;
+  color: #4a6b72;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* === Visual Hierarchy Refinement 2: Furnace Scene & Readout Card (炉前视觉重心与读数去框线) === */
+/* §2.4 Soften ONLY the high-saturation upper-back shelf while keeping furnace, pill, hearth & foreground crisp and bright. */
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] #pillStage::before {
+  content: "";
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 34% at 62% 20%, #331f1142 0%, #331f111c 56%, transparent 84%),
+    radial-gradient(ellipse 56% 68% at 32% 56%, transparent 0 56%, #26160b2e 100%);
+}
+@media (max-width: 650px) {
+  body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] #pillStage::before {
+    background:
+      radial-gradient(circle at 88% 14%, #2b1a0e45 0%, #2b1a0e1a 38%, transparent 64%);
+  }
+}
+
+/* §2.8 Invert primary/secondary button weights: Firebox stoking is primary; Collect is calm secondary until 100 turns / held. */
+body.warm-cinnabar-experiment[data-work-mode="furnace"] #pillStage[data-hundred-turn="true"] .furnace-fire::after {
+  display: none !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .furnace-fire::after {
+  color: #fff6e3 !important;
+  background: linear-gradient(180deg, #b8553a 0%, #923d27 100%) !important;
+  border: calc(1px / var(--scene-scale, 1)) solid #6b2818 !important;
+  border-radius: calc(3px / var(--scene-scale, 1)) !important;
+  padding: calc(6px / var(--scene-scale, 1)) calc(15px / var(--scene-scale, 1)) !important;
+  font: 700 calc(14px / var(--scene-scale, 1))/1.3 "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0.05em;
+  box-shadow: 0 calc(4px / var(--scene-scale, 1)) calc(12px / var(--scene-scale, 1)) #24100766, inset 0 calc(1px / var(--scene-scale, 1)) 0 #f2b79366 !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .furnace-fire:hover:not(:disabled)::after {
+  background: linear-gradient(180deg, #c45e42 0%, #9f442c 100%) !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .furnace-fire[data-ritual-primed=true]::after {
+  content:"点火门 · 燃符";
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray,
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray {
+  background: linear-gradient(180deg, #f6ead1 0%, #e7d2ab 100%) !important;
+  border: 1px solid #9c784e !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 1px 0 #fff9ec, 0 1px 3px #3a231424 !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray::after,
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray::after {
+  color: #4a3422 !important;
+  background: transparent !important;
+  border: 0 !important;
+  font: 700 14px/1 "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:hover:not(:disabled),
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fbf1dc 0%, #eedbb5 100%) !important;
+  border-color: var(--warm-cinnabar) !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:hover:not(:disabled)::after,
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:hover:not(:disabled)::after {
+  color: var(--warm-cinnabar-dark) !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:is([data-held="true"], [data-hundred-turn="true"]),
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:is([data-held="true"], [data-hundred-turn="true"]) {
+  background: linear-gradient(180deg, #b8553a 0%, #923d27 100%) !important;
+  border-color: #6b2818 !important;
+  box-shadow: 0 3px 10px #2b140b4d, inset 0 1px 0 #f2b79366 !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:is([data-held="true"], [data-hundred-turn="true"])::after,
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:is([data-held="true"], [data-hundred-turn="true"])::after {
+  color: #fff5df !important;
+}
+
+/* §8.5 Remove nested inner boxes inside .furnace-judgment; rely on spacing, alignment & 5-color strip. */
+@media (min-width: 651px) {
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment .furnace-facts span {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 0 0 2px !important;
+    font-size: 13px !important;
+    color: #6e5238 !important;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment .success-value-preview {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment .furnace-goal-strip:not([hidden]) {
+    background: transparent !important;
+    border: 0 !important;
+    border-top: 1px solid #c7ac8266 !important;
+    border-radius: 0 !important;
+    padding: 7px 0 2px !important;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds .chance-bar {
+    height: 6px !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: #dfd0b0 !important;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds dl {
+    gap: 3px 10px !important;
+    padding-top: 2px;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds dl > div {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    padding: 2px 3px !important;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOdds dl > div[data-top="true"] {
+    background: #3f6b4c14 !important;
+    box-shadow: none !important;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOddsRisk:not([hidden]) {
+    background: transparent !important;
+    border: 0 !important;
+    border-left: 2.5px solid #965938 !important;
+    border-radius: 0 !important;
+    padding: 1px 0 1px 7px !important;
+  }
+  body.warm-cinnabar-experiment[data-desktop-furnace-card="true"] .furnace-judgment #refineOddsProtection:not([hidden]) {
+    background: transparent !important;
+    border: 0 !important;
+    border-left: 2.5px solid #4d7758 !important;
+    border-radius: 0 !important;
+    padding: 1px 0 1px 7px !important;
+  }
+}
+@media (max-width: 650px) {
+  body.warm-cinnabar-experiment[data-mobile-furnace-dock="true"] .furnace-judgment #refineOdds dl > div {
+    background: transparent !important;
+    border: 0 !important;
+    border-top: 2px solid var(--chance-color, #a17b51) !important;
+    border-radius: 0 !important;
+    padding: 4px 1px 2px !important;
+  }
+}
+
+/* === Visual Hierarchy Refinement 3: Room Panorama & Stock Dock (丹房全景降干扰与真入口强化) === */
+/* §2.4 Soften non-interactive window glare & outer shelf corners without greying out the room. */
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="room"] #pillStage::before {
+  content: "";
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #f3e3c636 0%, transparent 28%),
+    radial-gradient(ellipse 58% 64% at 46% 54%, transparent 0 58%, #2b190d33 100%);
+}
+@media (max-width: 650px) {
+  body.warm-cinnabar-experiment.scene-spatial[data-work-mode="room"] #pillStage::before {
+    background: linear-gradient(180deg, #f3e3c62e 0%, transparent 34%);
+  }
+}
+
+/* §2.1 & §2.8 Make real navigation hotspots unmistakable: Furnace entry is primary, Front Hall doorway is secondary plaque. */
+body.warm-cinnabar-experiment.art-repair .furnace-resume::after {
+  padding: calc(6px / var(--scene-scale, 1)) calc(15px / var(--scene-scale, 1)) !important;
+  color: #fff6e3 !important;
+  background: linear-gradient(180deg, #b8553a 0%, #923d27 100%) !important;
+  border: calc(1px / var(--scene-scale, 1)) solid #6b2818 !important;
+  border-radius: calc(3px / var(--scene-scale, 1)) !important;
+  font: 700 calc(14px / var(--scene-scale, 1))/1.3 "Microsoft YaHei", sans-serif !important;
+  letter-spacing: 0.05em;
+  box-shadow: 0 calc(4px / var(--scene-scale, 1)) calc(12px / var(--scene-scale, 1)) #24100760, inset 0 calc(1px / var(--scene-scale, 1)) 0 #f2b79366 !important;
+}
+body.warm-cinnabar-experiment.art-repair .furnace-resume:hover::after,
+body.warm-cinnabar-experiment.art-repair .furnace-resume:focus-visible::after {
+  background: linear-gradient(180deg, #c45e42 0%, #9f442c 100%) !important;
+}
+body.warm-cinnabar-experiment.art-repair .passage-counter::after {
+  width: auto !important;
+  min-width: calc(74px / var(--scene-scale, 1));
+  padding: calc(5px / var(--scene-scale, 1)) calc(13px / var(--scene-scale, 1)) !important;
+  color: #3f2b1b !important;
+  background: linear-gradient(180deg, #fbf0d9 0%, #ead6b0 100%) !important;
+  border: calc(1px / var(--scene-scale, 1)) solid #8f6941 !important;
+  border-radius: calc(3px / var(--scene-scale, 1)) !important;
+  font: 700 calc(13.5px / var(--scene-scale, 1))/1.3 "Microsoft YaHei", sans-serif !important;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 calc(3px / var(--scene-scale, 1)) calc(10px / var(--scene-scale, 1)) #26150942, inset 0 calc(1px / var(--scene-scale, 1)) 0 #fffaf0 !important;
+}
+body.warm-cinnabar-experiment.art-repair .passage-counter:hover::after,
+body.warm-cinnabar-experiment.art-repair .passage-counter:focus-visible::after {
+  border-color: var(--warm-cinnabar) !important;
+  color: var(--warm-cinnabar-dark) !important;
+  background: #fdf4e1 !important;
+}
+body.warm-cinnabar-experiment:not([data-world-location="work"]) :is(.passage-counter, .furnace-resume) {
+  visibility: hidden !important;
+}
+@media (max-width: 650px) {
+  body.warm-cinnabar-experiment.art-repair .furnace-resume::after {
+    padding: 5px 12px !important;
+    font-size: 13px !important;
+  }
+  body.warm-cinnabar-experiment.art-repair .passage-counter::after {
+    min-width: 58px;
+    padding: 4px 9px !important;
+    font-size: 12.5px !important;
+  }
+}
+
+body.warm-cinnabar-experiment .refine-odds [data-outcome="big"] { --chance-color: #c58e28; --chance-ink: #8c5d19; }
+
+/* §2.4 Quiet down & structure the permanent right-hand stock dock on desktop so the 78% scene viewport stays primary. */
+@media (min-width: 651px) and (pointer: fine) {
+  body.warm-cinnabar-experiment {
+    --warm-stock-width: clamp(256px, 22vw, 312px);
+  }
+  body.warm-cinnabar-experiment:not(.entry-screen-open) .herb-tray.scene-stock[data-scene-visible="true"] {
+    height: auto !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    gap: 10px !important;
+    background: linear-gradient(180deg, #ede0c7 0%, #e2d3b7 100%) !important;
+    border-left: 1px solid #96734c !important;
+    box-shadow: -3px 0 10px #36221218 !important;
+  }
+  body.warm-cinnabar-experiment .scene-stock .warm-stock-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #4d3826;
+  }
+  body.warm-cinnabar-experiment .scene-stock :is(.herb-materials, .scene-pill-stock, .warm-stock-tools) {
+    background: #f8edd68c;
+    border: 1px solid #bda0745c;
+    border-radius: 3px;
+    padding: 10px;
+  }
+  body.warm-cinnabar-experiment .scene-stock .scene-pill-stock {
+    flex: 1 1 0;
+    min-height: 84px;
+  }
+  body.warm-cinnabar-experiment .scene-stock .loop-selection {
+    padding-top: 8px;
+    max-height: none;
+    overflow: visible;
+  }
+  body.warm-cinnabar-experiment .scene-stock .loop-trades {
+    grid-template-columns: minmax(92px, 0.78fr) minmax(0, 1.42fr);
+    gap: 6px;
+  }
+  body.warm-cinnabar-experiment .scene-stock .loop-trades button {
+    min-height: 44px;
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+    line-height: 1.3;
+    white-space: normal;
+  }
+}
+
+/* === Gray-value pass: furnace focus, quiet floor, and actionable collection === */
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] #pillStage::before {
+  background:
+    radial-gradient(ellipse 24% 22% at 33% 57%, transparent 0 46%, #fff2c61a 72%, transparent 100%),
+    radial-gradient(ellipse 20% 18% at 35% 63%, #fff0bd22 0%, transparent 76%),
+    linear-gradient(180deg, transparent 0 56%, #2a180d0b 72%, #24150d2a 100%),
+    linear-gradient(90deg, transparent 0 64%, #26160d17 100%),
+    radial-gradient(ellipse 46% 34% at 62% 20%, #331f114f 0%, #331f1122 56%, transparent 84%);
+}
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] #pillStage {
+  background-color: #b9a586;
+}
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] .furnace-pill {
+  filter: brightness(1.1) contrast(1.05) drop-shadow(0 0 5px #fff2c655);
+}
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] .furnace-judgment {
+  background-color: #e7d6b4;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:not(:disabled),
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:not(:disabled) {
+  color: #fff5df !important;
+  background: linear-gradient(180deg, #93644b 0%, #704534 100%) !important;
+  border-color: #593526 !important;
+  box-shadow: 0 2px 7px #2b140b42, inset 0 1px 0 #e9c49a55 !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:not(:disabled)::after,
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:not(:disabled)::after {
+  color: #fff5df !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:disabled,
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:disabled {
+  color: #6d573f !important;
+  background: linear-gradient(180deg, #efe2c5 0%, #dfcba7 100%) !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .engine-viewport > button.furnace-tray:disabled::after,
+body.warm-cinnabar-experiment[data-desktop-furnace-card="true"][data-work-mode="furnace"] .engine-viewport > button.furnace-tray:disabled::after {
+  color: #6d573f !important;
+}
+body.warm-cinnabar-experiment[data-work-mode="furnace"] .furnace-judgment #refineOdds dl > div[data-top="true"] {
+  background: #55745d1f !important;
+  outline: 2px solid #3f6b4c !important;
+  outline-offset: -2px;
+}
+@media (max-width: 650px) {
+  body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] .furnace-judgment:not([hidden]) {
+    min-height: 190px;
+  }
+}
+@media (max-width: 340px) {
+  body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] .furnace-judgment:not([hidden]) {
+    min-height: 180px;
+  }
+}
+@media (max-width: 650px) {
+  body.warm-cinnabar-experiment.scene-spatial[data-work-mode="furnace"] #refineFeedback.furnace-hint[data-guide-target="herbs"] {
+    top: auto !important;
+    right: auto !important;
+    left: 8px !important;
+    translate: none !important;
+    transform: none !important;
+    bottom: var(--herb-guide-bottom, 8px) !important;
+    width: max-content !important;
+    max-width: calc(100% - 16px) !important;
+    padding: 6px 10px !important;
+    font-size: 13px !important;
+  }
+}

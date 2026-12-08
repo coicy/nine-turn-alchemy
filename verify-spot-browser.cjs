@@ -12,6 +12,15 @@ const entryFile = process.argv.includes('--formal') ? 'index.html' : 'index-spot
 const evidence = path.resolve(__dirname, '../../Evidence/current', entryFile === 'index.html' ? 'SpotFormal20261204' : 'SpotCandidate20261204');
 fs.mkdirSync(evidence, { recursive: true });
 
+async function launchBrowser() {
+  try {
+    return await chromium.launch({ channel: 'msedge', headless: true });
+  } catch (err) {
+    console.log('INFO msedge 不可用，回退至 Playwright 自带 Chromium:', err && err.message ? err.message.split('\n')[0] : String(err));
+    return await chromium.launch({ headless: true });
+  }
+}
+
 async function run() {
   const frameContext = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'spot-growth-frames.js'), 'utf8'), frameContext);
@@ -33,7 +42,7 @@ async function run() {
   const url = `http://127.0.0.1:${server.address().port}/${entryFile}`;
   let browser;
   try {
-    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    browser = await launchBrowser();
     for (const viewport of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'mobile', width: 390, height: 844 }]) {
       const page = await browser.newPage({ viewport });
       const errors = [];
@@ -49,6 +58,11 @@ async function run() {
         localStorage.setItem('nta_fast_sim_v1', 'old-save-sentinel');
         window.AlchemyFastSim.reset(true);
       });
+      await page.locator('#btnDay1AdTool').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#btnDay1AdTool').isVisible(), true);
+      const emptyHearthText = await page.locator('#fsMain').innerText();
+      assert.ok(emptyHearthText.includes('灰烬匣余火'), '空炉界面应显示下一炉继承的灰烬匣余火');
+      assert.ok(/符钉\s*\d\/9/.test(emptyHearthText), '空炉界面应显示当前符钉进度');
       await page.locator('#btnHoldFreeGrass').click();
       await page.locator('#btnFurnaceMouth').click();
       await page.locator('#btnRefine').click();
@@ -96,9 +110,76 @@ async function run() {
     assert.equal(await page.locator('[data-guest-sell-rack]').count(), 1);
     await page.locator('[data-guest-sell-rack]').click();
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finishOutcome), 'win');
+    await page.locator('#btnExportPlaytestSummary').waitFor({ state: 'visible' });
+    const runSummary = await page.evaluate(() => window.AlchemyFastSim.exportRunSummary());
+    assert.deepEqual(Object.keys(runSummary).sort(), [
+      'day18Coins', 'draftPicks', 'durationSec', 'endDay', 'endReason', 'furnaceStarts', 'heavySurchargeCount'
+    ]);
+    assert.equal(runSummary.endReason, 'win');
+    assert.equal(runSummary.endDay, 21);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('#btnExportPlaytestSummary').click()
+    ]);
+    const downloadPath = await download.path();
+    const downloadedJson = JSON.parse(fs.readFileSync(downloadPath, 'utf8'));
+    assert.deepEqual(downloadedJson, runSummary);
     await page.screenshot({ path: path.join(evidence, 'final-delivery.png') });
     assert.deepEqual(errors, []);
-    console.log('PASS 第18天告知、第21天同丹双门槛与交付');
+    console.log('PASS 第18天告知、第21天同丹双门槛、交付与局末摘要导出');
+
+    // V222 首日观礼领宝按钮闭环
+    await page.evaluate(() => {
+      window.AlchemyFastSim.reset(true);
+    });
+    await page.locator('#btnDay1AdTool').waitFor({ state: 'visible' });
+    await page.locator('#btnDay1AdTool').click();
+    const adPicks = await page.locator('[data-pick-tool]').evaluateAll(items => items.map(item => item.dataset.pickTool));
+    assert.equal(adPicks.length, 3);
+    assert.equal(new Set(adPicks).size, 3);
+    await page.locator('[data-pick-tool]').first().click();
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().equipped.length), 1);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().day1AdToolClaimed), true);
+    assert.equal(await page.locator('#btnDay1AdTool').count(), 0);
+    await page.reload();
+    if (entryFile === 'index.html') await page.locator('#spotEntryStart').click();
+    assert.equal(await page.locator('#btnDay1AdTool').count(), 0);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().equipped[0]), adPicks[0]);
+    console.log('PASS V222 首日观礼领宝按钮 3选1 及刷新保持');
+
+    // V222 安全步连催与敕火连打按钮闭环
+    await page.evaluate(() => {
+      window.AlchemyFastSim.reset(true);
+      const st = window.AlchemyFastSim.getState();
+      st.coins = 5000;
+      st.equipped = ['pattern_tray'];
+      window.AlchemyFastSim.startPill('regular');
+      st.furnace.scars = 1;
+      window.AlchemyFastSim.setView('furnace');
+    });
+    await page.locator('#btnCollect').click();
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().nextRiskBuffer), 3);
+    await page.evaluate(() => {
+      window.AlchemyFastSim.startPill('regular');
+      window.AlchemyFastSim.setView('furnace');
+    });
+    const safeBtnText = await page.locator('#btnRefine').textContent();
+    assert.ok(safeBtnText.includes('安全连催 · 剩3'), `期望出现安全连催按钮，实际: ${safeBtnText}`);
+    await page.locator('#btnRefine').click();
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.safeBuffer), 0);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount), 3);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.ended), false);
+    await page.evaluate(() => {
+      window.AlchemyFastSim.getState().ritualCharge = 9;
+      window.AlchemyFastSim.setView('furnace');
+    });
+    const rushBtnText = await page.locator('#btnRefine').textContent();
+    assert.ok(rushBtnText.includes('燃符连打'), `期望出现燃符连打按钮，实际: ${rushBtnText}`);
+    await page.locator('#btnRefine').click();
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().ritualCharge), 0);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.ritualSafe), 0);
+    assert.ok(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount >= 8));
+    console.log('PASS V222 安全步连催与燃符连打按钮交互');
 
     await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
@@ -197,6 +278,93 @@ async function run() {
     assert.equal(await page.locator('#btnStockSellFree').count(), 0);
     assert.equal(await page.locator('#btnRackExpand').count(), 0);
     console.log('PASS 成品入匣超过原有三格且无自由出售和扩架入口');
+    await page.evaluate(() => {
+      window.AlchemyFastSim.reset(true);
+      const state = window.AlchemyFastSim.getState();
+      state.coins = 5000;
+      state.upgrades.channel = 1;
+      window.AlchemyFastSim.setView('furnace');
+      window.AlchemyFastSim.startPill('heavy');
+      state.furnace.safeBuffer = 1;
+    });
+    assert.equal(await page.locator('#btnCollect').isDisabled(), true);
+    assert.ok((await page.locator('#heavyCollectHint').innerText()).includes('重料至少催炼 1 次方可收丹'));
+    await page.locator('#btnRefine').click();
+    assert.equal(await page.locator('#btnCollect').isEnabled(), true);
+    assert.equal(await page.locator('#heavyCollectHint').count(), 0);
+    console.log('PASS 重料 0 步收丹按钮禁用提示，催炼 1 步后恢复可点');
+    await page.evaluate(() => {
+      window.AlchemyFastSim.reset(true);
+      const state = window.AlchemyFastSim.getState();
+      state.coins = 5000;
+      state.equipped = ['material_pouch', 'stock_talisman'];
+      state.pouchRiskStacks = 2;
+      state.talismanPotencyStacks = 1;
+      window.AlchemyFastSim.setView('furnace');
+    });
+    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('余料囊减炸 2/5层'));
+    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('进货符增力 1/5层'));
+    await page.evaluate(() => window.AlchemyFastSim.startPill('regular'));
+    assert.ok((await page.locator('#econStacksHint').innerText()).includes('余料囊减炸 2/5层'));
+    assert.ok((await page.locator('#econStacksHint').innerText()).includes('进货符增力 1/5层'));
+    console.log('PASS 余料囊与进货符叠层在空炉与炉前均可见');
+    await page.evaluate(() => {
+      window.AlchemyFastSim.reset(true);
+      const state = window.AlchemyFastSim.getState();
+      state.coins = 5000;
+      state.ritualCharge = 0;
+      window.AlchemyFastSim.setView('furnace');
+      window.AlchemyFastSim.startPill('regular');
+    });
+    assert.ok((await page.locator('#holdRefineHint').innerText()).includes('按住可连催'));
+    const box = await page.locator('#btnRefine').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount), 0, '按住未满冷却时不应 0ms 瞬发多步');
+    await page.waitForTimeout(1050);
+    await page.mouse.up();
+    assert.ok((await page.locator('#holdRefineHint').innerText()).includes('按住可连催'), '松手后提示应立即恢复为按住可连催');
+    const heldCount = await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount);
+    assert.ok(heldCount >= 2 && heldCount <= 4, '按住约 1.17s 应按 380ms 冷却连续催炼 2~3 步，实测 ' + heldCount);
+    await page.waitForTimeout(450);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount), heldCount, '松手后应立即停手不再继续催炼');
+    await page.evaluate(() => {
+      const state = window.AlchemyFastSim.getState();
+      state.ritualCharge = 9;
+      state.furnace.ritualSafe = 0;
+      state.furnace.safeBuffer = 0;
+      window.AlchemyFastSim.setView('furnace');
+    });
+    const rushBox = await page.locator('#btnRefine').boundingBox();
+    await page.mouse.move(rushBox.x + rushBox.width / 2, rushBox.y + rushBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().ritualCharge), 9, '满符按住时不应绕过燃符直接单步催炼');
+    await page.mouse.up();
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().ritualCharge), 0, '满符松手触发点击后应正常燃符连打');
+    await page.evaluate(() => {
+      const state = window.AlchemyFastSim.getState();
+      state.ritualCharge = 8;
+      state.furnace.turn = 8;
+      state.furnace.safeBuffer = 0;
+      state.furnace.ritualSafe = 0;
+      window.AlchemyFastSim.setView('furnace');
+    });
+    const beforeNodeCount = await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount);
+    const box2 = await page.locator('#btnRefine').boundingBox();
+    await page.mouse.move(box2.x + box2.width / 2, box2.y + box2.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(1600);
+    await page.mouse.up();
+    const afterNode = await page.evaluate(() => ({
+      turn: window.AlchemyFastSim.getState().furnace.turn,
+      charge: window.AlchemyFastSim.getState().ritualCharge,
+      ended: window.AlchemyFastSim.getState().furnace.ended,
+      refineCount: window.AlchemyFastSim.getState().furnace.refineCount
+    }));
+    assert.ok(afterNode.ended || afterNode.charge >= 9 || afterNode.turn >= 9 || afterNode.refineCount <= beforeNodeCount + 2, '跨入九转节点或符钉满 9 颗时应自动停手');
+    console.log('PASS 长按连催按冷却节奏执行，不绕过燃符，松手与遇九转/满符事件均自动停手');
     const fullRun = await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();

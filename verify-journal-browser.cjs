@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  const out=path.resolve(__dirname,'../../Evidence/JournalV43');fs.mkdirSync(out,{recursive:true});
  await p.locator('.scene-loadout').click();assert.equal(await p.locator('#equipmentDrawer').isVisible(),true);await p.locator('[data-close-equipment]').click();
  await p.locator('[data-view=record]').click();assert.equal(await p.locator('#trialTitle').isVisible(),true);assert.equal(await p.locator('.forge-panel').isVisible(),false);
- await p.getByRole('button',{name:'经营收支',exact:true}).click();assert.equal(await p.locator('#trialTitle').isVisible(),false);assert.match(await p.locator('.ledger-totals').textContent(),/80 铜钱/);await p.screenshot({path:path.join(out,'ledger.png')});
+ await p.getByRole('button',{name:'经营收支',exact:true}).click();assert.equal(await p.locator('#trialTitle').isVisible(),false);assert.match(await p.locator('.ledger-totals').textContent(),/80 文/);await p.screenshot({path:path.join(out,'ledger.png')});
  await p.locator('[data-view=manual]').click();assert.equal(await p.locator('.fusion-entry:visible').count(),6);assert.equal(await p.locator('#telemetryEnabled').isVisible(),false);await p.screenshot({path:path.join(out,'manual.png')});
  await p.getByRole('button',{name:'最近炉讯',exact:true}).click();assert.equal(await p.locator('#logList').isVisible(),true);assert.equal(await p.locator('.fusion-entry:visible').count(),0);
  await p.getByRole('button',{name:'试玩记录',exact:true}).click();assert.equal(await p.locator('#telemetryEnabled').isVisible(),true);assert.equal(await p.locator('#telemetryEnabled').isChecked(),false);

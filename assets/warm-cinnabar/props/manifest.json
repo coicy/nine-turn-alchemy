@@ -714,8 +714,8 @@
       "count": 59566,
       "edge": 0
     },
-    "余料囊": {
-      "src": "assets/warm-cinnabar/props/tool-surplus-pouch.webp",
+    "material_pouch": {
+      "src": "assets/warm-cinnabar/props/tool-material_pouch.webp",
       "bounds": {
         "l": 0.12698699421965315,
         "t": 0.0625,
@@ -735,8 +735,8 @@
       "count": 70915,
       "edge": 0
     },
-    "consign牌": {
-      "src": "assets/warm-cinnabar/props/tool-consignment-plaque.webp",
+    "consign_plate": {
+      "src": "assets/warm-cinnabar/props/tool-consign_plate.webp",
       "bounds": {
         "l": 0.20914127423822715,
         "t": 0.06250000000000006,

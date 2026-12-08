@@ -1,9 +1,9 @@
-# 目录索引：Prototypes\nine-turn-alchemy-github\assets\props
+# 目录索引：assets\props
 
 ## 本目录功能
 
-- 本文件记录本目录下直接子目录和文件的用途索引；具体规则以更深层目录的 `AGENTS.md` 为准。
-- 本目录内容属于九转丹坊项目，修改时保持路径、引用和交付边界稳定。
+- 早期道具原稿与展示页（`asset-preview.html`）专用目录。
+- **代际定位**：**闲置/预览专用（待 P3 裁决）**。正式运行时不直接读取此目录（运行时基路径在 `assets/runtime/`，warm 权威源在 `assets/warm-cinnabar/props/`）。详情见 `docs/资产代际与路由说明.md`。
 
 ## 子目录
 
@@ -11,8 +11,5 @@
 
 ## 文件索引
 
-- alchemy-fan-v1.png：视觉素材或审查截图。
-- delivery-tray-v1.png：视觉素材或审查截图。
-- herb-parcel-v1.png：视觉素材或审查截图。
-- SOURCE.md：说明、设计、规则或交付记录。
-- technical-checks.json：结构化配置、数据或验证结果。
+- `alchemy-fan-v1.webp` / `delivery-tray-v1.webp` / `herb-parcel-v1.webp`：早期道具图（与 `assets/runtime/` 同名异图，仅 `asset-preview.html` 引用）。
+- `SOURCE.md`、`technical-checks.json`：来源与技术检查记录。

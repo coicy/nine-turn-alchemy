@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eee2ca" />
+    <title>九转丹坊 · 快节奏丹坊经营</title>
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/room-desktop-closed.webp" media="(min-width: 651px)" />
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/room-desktop-open.webp" media="(min-width: 651px)" />
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-closed.webp" media="(min-width: 651px)" />
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-open.webp" media="(min-width: 651px)" />
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-front.webp" media="(min-width: 651px)" />
+    <link rel="stylesheet" href="fast-sim.css" />
+  </head>
+  <body class="warm-cinnabar-experiment">
+    <div id="fastSimApp" class="fs-shell">
+      <header class="fs-topbar" id="fsTopbar"></header>
+      <main class="fs-main" id="fsMain"></main>
+    </div>
+
+    <div class="fs-modal-backdrop" id="fsModalBackdrop" hidden>
+      <div class="fs-modal" id="fsModal" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <div class="fs-toast" id="fsToast" hidden role="status" aria-live="polite"></div>
+
+    <!-- 只读复用 V220 基础数据、法器、道具图谱与特殊来客目录，零改动正式包体 -->
+    <script>window.AlchemyEntryImages = window.AlchemyEntryImages || [];</script>
+    <script src="pill-palette.js"></script>
+    <script src="crafts.js"></script>
+    <script src="economy.js"></script>
+    <script src="customer-catalog.js"></script>
+    <script src="warm-cinnabar-props.js"></script>
+    <script src="fast-sim.js"></script>
+  </body>
+</html>

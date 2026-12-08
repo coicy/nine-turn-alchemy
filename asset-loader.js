@@ -48,8 +48,9 @@
     return layout.matches ? 'mobile' : 'desktop';
   }
 
-  function sceneDirectory(size) {
-    return document.body.classList.contains('warm-cinnabar-experiment') ? 'assets/scene-entry/warm-cinnabar/' : size === 'desktop' ? 'assets/scene-entry/' : 'assets/scene-illustrated/';
+  function sceneDirectory(sizeOrKey) {
+    const desktop = sizeOrKey === 'desktop' || String(sizeOrKey).endsWith('desktop');
+    return document.body.classList.contains('warm-cinnabar-experiment') ? 'assets/scene-entry/warm-cinnabar/' : desktop ? 'assets/scene-entry/' : 'assets/scene-illustrated/';
   }
 
   function roomImages(size) {
@@ -118,7 +119,7 @@
 
   layout.addEventListener('change', announceProgress);
   window.AlchemyAssets = {
-    load, prepare,
+    load, prepare, sceneDirectory,
     getImage: src => images.get(src),
     get loadedCount() { return images.size; },
     get entryProgress() {

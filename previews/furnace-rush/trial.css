@@ -1,0 +1,104 @@
+/* Furnace-trial additions to the existing V220 furnace and stock components. */
+body.furnace-trial .trial-stamp {
+  color: #f8e4c0;
+  background: #543523;
+  border: 1px solid #a3794b;
+  width: fit-content;
+  padding: 4px 9px;
+  margin: 0 0 8px;
+  border-radius: 4px;
+}
+body.furnace-trial :is(.furnace-back,.world-location-toggle,.world-catalog-toggle,.world-books-toggle,#engineWallet,[data-loop-inspect],.warm-tool-check) {
+  display: none !important;
+}
+body.furnace-trial .furnace-fire { touch-action: none; user-select: none; }
+body.furnace-trial .trial-ledger {
+  order: 6;
+  border-left: 1px solid #b79a75;
+  padding: 1px 10px;
+  width: min(330px, 100%);
+  margin-inline-start: auto;
+  color: #533623;
+  font: 12px/1.45 system-ui,sans-serif;
+  align-self: center;
+}
+body.furnace-trial .trial-ledger div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+body.furnace-trial .trial-ledger progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  margin: 3px 0;
+  color: #9c4c31;
+  background: #e1cba9;
+  border: 0;
+  border-radius: 6px;
+}
+body.furnace-trial .trial-ledger progress::-webkit-progress-bar { background: #e1cba9; border-radius: 6px; }
+body.furnace-trial .trial-ledger progress::-webkit-progress-value { background: #9c4c31; border-radius: 6px; }
+body.furnace-trial .trial-dock {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 4px;
+  padding: 5px 6px;
+}
+body.furnace-trial .trial-dock button,
+body.furnace-trial .trial-night button {
+  border: 1px solid #b48e64;
+  color: #623d29;
+  background: #f4e4c8;
+  border-radius: 4px;
+  font: 600 13px/1.25 system-ui,sans-serif;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+body.furnace-trial .trial-dock button { min-height: 36px; }
+body.furnace-trial :is(.trial-dock,.trial-night) button:disabled { opacity: .54; cursor: default; }
+body.furnace-trial .trial-dock small { grid-column: 1/-1; color: #664835; text-align: center; font-size: 11px; }
+.trial-empty-slot { display: block; min-height: 58px; border: 1px dashed #bda47d; border-radius: 3px; }
+body.furnace-trial .scene-stock .scene-pill-row { grid-template-columns: repeat(4,minmax(0,1fr)); }
+body.furnace-trial .warm-stock-title .scene-balance { display: none; }
+body.furnace-trial[data-trial-frenzy="on"] .furnace-fire { box-shadow: inset 0 0 38px 12px #ffb54eb5; }
+body.furnace-trial .trial-night {
+  position: fixed;
+  inset: 0;
+  background: #f3e3c6;
+  color: #3b261a;
+  border: 1px solid #a57c51;
+  border-radius: 8px;
+  padding: 16px;
+  max-width: min(560px,calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+body.furnace-trial .trial-night:not([open]) { display: none; }
+body.furnace-trial .trial-night::backdrop { background: #26170fb5; }
+body.furnace-trial .trial-night h2 { margin: 0; }
+body.furnace-trial .trial-night p { margin: 6px 0 10px; font-size: 14px; }
+body.furnace-trial .trial-night .trial-offers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+body.furnace-trial .trial-night .trial-offers button { display: grid; justify-items: center; align-content: start; gap: 4px; }
+body.furnace-trial .trial-night [data-tool-art] { display: block; width: 50px; height: 50px; }
+body.furnace-trial .trial-night small { font-weight: 400; font-size: 12px; }
+body.furnace-trial .trial-night footer { display: flex; justify-content: end; gap: 6px; margin-top: 12px; }
+body.furnace-trial .trial-night footer button { min-height: 44px; padding-inline: 10px; }
+body.furnace-trial .trial-night .primary-button { background: #8c4933; color: #fff2dc; }
+@media (max-width: 650px) {
+  body.furnace-trial .scene-stock .scene-pill-row { display: grid; gap: 5px; }
+  body.furnace-trial[data-trial-live="true"] .trial-dock { display: none; }
+  body.furnace-trial .trial-dock button { min-height: 44px; }
+  body.furnace-trial.art-repair[data-work-mode="furnace"] .engine-nav {
+    grid-template-columns: minmax(0,1fr) auto auto auto;
+  }
+  body.furnace-trial .engine-nav .trial-ledger {
+    border-left: 0;
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: auto;
+    margin: 0;
+    padding: 0 3px 3px;
+  }
+}

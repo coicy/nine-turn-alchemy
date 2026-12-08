@@ -542,9 +542,9 @@ body.warm-cinnabar-experiment .counter-board .counter-visitor {
 }
 
 body.warm-cinnabar-experiment .counter-board .counter-waiting {
-  top: calc(var(--warm-counter-edge) - 392 * var(--counter-scale, 1px)) !important;
-  height: calc(420 * var(--counter-scale, 1px)) !important;
-  left: max(12px, calc(var(--counter-origin-x, 0px) + 180 * var(--counter-scale, 1px)));
+  top: calc(var(--warm-counter-edge) - 275 * var(--counter-scale, 1px)) !important;
+  height: calc(235 * var(--counter-scale, 1px)) !important;
+  left: calc(var(--counter-origin-x, 0px) + 585 * var(--counter-scale, 1px));
   gap: calc(6 * var(--counter-scale, 1px));
 }
 body.warm-cinnabar-experiment .counter-board .waiting-person[data-art-layout="native-v61"] {
@@ -761,7 +761,7 @@ body.warm-cinnabar-experiment .world-placed-tool.tool-flat .tool-art {
 body.art-repair .engine-nav :is(.world-catalog-toggle,.world-books-toggle) { order:1; font-size:14px; white-space:nowrap; }
 .world-catalog-toggle .nav-compact { display:none; }
 :is(#worldCatalogMenu,#worldBooksMenu) { position:absolute; left:95px; top:100%; display:grid; gap:6px; max-height:70dvh; overflow:auto; min-width:165px; z-index:95; }
-#worldBooksMenu { left:240px; }
+#worldBooksMenu { left:var(--books-left,8px); right:auto; }
 :is(#worldCatalogMenu,#worldBooksMenu)[hidden] { display:none!important; }
 body.object-world :is(#worldCatalogMenu,#worldBooksMenu) small { margin:4px 0; font-size:12px; color:#715439; }
 body.object-world :is(#worldCatalogMenu,#worldBooksMenu) button { display:block!important; min-height:44px; text-align:left; }
@@ -808,5 +808,97 @@ body[data-work-mode=furnace] :is(.world-catalog-toggle,.world-books-toggle) { di
   .world-catalog-toggle .nav-wide { display:none; }
   .world-catalog-toggle .nav-compact { display:inline; }
   #worldCatalogMenu { left:52px; max-width:calc(100vw - 60px); }
-  #worldBooksMenu { left:min(170px,calc(100vw - 175px)); max-width:calc(100vw - 16px); }
+  #worldBooksMenu { max-width:calc(100vw - 16px); }
 }
+
+/* === Reference style system: paper-and-ink alchemy atelier ===
+   Primary surfaces: furnace and scene art. Secondary: parchment panels and controls.
+   One primary action uses cinnabar. Supporting actions use celadon and wood ink. */
+body.warm-cinnabar-experiment {
+  --ref-paper:#f3e5c9;
+  --ref-paper-light:#fbf1dc;
+  --ref-paper-deep:#dfc9a5;
+  --ref-ink:#493326;
+  --ref-ink-soft:#715744;
+  --ref-brown:#7b5438;
+  --ref-brown-dark:#4d3024;
+  --ref-celadon:#a9b9a5;
+  --ref-celadon-deep:#657d6e;
+  --ref-copper:#b87843;
+  --ref-cinnabar:#9b4a35;
+  --ref-gold:#d1a15a;
+  color:var(--ref-ink);
+  background:#d6c09e;
+  font-family:"STKaiti","KaiTi","Microsoft YaHei",serif;
+}
+body.warm-cinnabar-experiment :is(button,input,summary) { font-family:inherit; }
+body.warm-cinnabar-experiment :is(.engine-nav,.topbar,.scene-stock,.furnace-judgment,.engine-panel,.opening-letter,.opening-choice,.opening-help,.main-menu__card,.main-menu__settings-card,.counter-letter,.visitor-dialogue,.market-heading,.market-stalls>section,.journal-book,.pill-detail-panel,.equipment-drawer,.order-panel,.side-panel,#roomSettlement,#gameDialogue) {
+  background-color:var(--ref-paper)!important;
+  color:var(--ref-ink)!important;
+  border-color:#9f7b56!important;
+  box-shadow:0 4px 0 #5b3b2a22,0 10px 22px #4a2d1b22!important;
+}
+body.warm-cinnabar-experiment :is(.engine-nav,.topbar) {
+  background:linear-gradient(#f8ecd4,#e7d1ae)!important;
+  border-bottom:2px solid var(--ref-brown)!important;
+}
+body.warm-cinnabar-experiment :is(.engine-nav button,.topbar button,.main-menu__button,.scene-stock-nav button,.market-stalls button,.journal-tabs button,.equipment-drawer button,.pill-detail-panel button,.order-panel button,.side-panel button,.loop-trades button) {
+  color:var(--ref-ink)!important;
+  background:var(--ref-paper-light)!important;
+  border:1px solid #a8845d!important;
+  border-radius:3px!important;
+  box-shadow:0 2px 0 #6b452d33!important;
+}
+body.warm-cinnabar-experiment :is(.engine-nav button:hover,.engine-nav button:focus-visible,.topbar button:hover,.main-menu__button:hover,.scene-stock-nav button:hover,.market-stalls button:hover,.journal-tabs button:hover,.equipment-drawer button:hover,.pill-detail-panel button:hover,.order-panel button:hover,.side-panel button:hover,.loop-trades button:hover) {
+  background:#ead6b2!important;
+  border-color:var(--ref-cinnabar)!important;
+}
+body.warm-cinnabar-experiment :is(.engine-nav button[aria-pressed="true"],.journal-tabs button[aria-pressed="true"],.scene-stock-nav button[aria-pressed="true"],.main-menu__button.is-primary,#mainMenuPrimary,.accept-stamp) {
+  color:#fff3da!important;
+  background:var(--ref-cinnabar)!important;
+  border-color:#6e3328!important;
+  box-shadow:0 3px 0 #5c2d24!important;
+}
+body.warm-cinnabar-experiment :is(.furnace-fire,.furnace-tray,.world-passage,.furnace-resume) {
+  color:#fff3da!important;
+  background:var(--ref-celadon-deep)!important;
+  border-color:#465e50!important;
+  box-shadow:0 3px 0 #3f5147!important;
+}
+body.warm-cinnabar-experiment :is(.main-menu__card,.main-menu__settings-card,.opening-letter,.opening-choice,.opening-help,.engine-panel,.furnace-judgment,.counter-letter,.visitor-dialogue,.market-stalls>section,.journal-book,.pill-detail-panel,.equipment-drawer,.order-panel,.side-panel,#roomSettlement,#gameDialogue)::before {
+  border-color:#c8a878!important;
+}
+body.warm-cinnabar-experiment :is(.equipment-card,.equipment-slot,.bag-pill,.journal-entry,.target-card,.resource-card,.order-rule,.hint-box,.fusion-entry,.artifact-picker button) {
+  background:var(--ref-paper-light)!important;
+  color:var(--ref-ink)!important;
+  border-color:#b18d64!important;
+  border-radius:3px!important;
+}
+body.warm-cinnabar-experiment :is(.equipment-card.is-equipped,.equipment-slot.filled,.bag-pill.is-selected,.artifact-picker button[aria-pressed="true"]) {
+  background:#d9e0ce!important;
+  border-color:var(--ref-celadon-deep)!important;
+}
+body.warm-cinnabar-experiment :is(h1,h2,h3,h4,.main-menu__brand,.opening-brand,.stage-caption,.scene-inscription,.journal-heading h2,.market-heading h2) {
+  color:var(--ref-brown-dark)!important;
+  text-shadow:1px 1px 0 #f8ecd455;
+}
+body.warm-cinnabar-experiment :is(.scene-stock,.herb-tray) {
+  background:linear-gradient(135deg,#f6e9ce,#dfc7a0)!important;
+  border:2px solid var(--ref-brown)!important;
+}
+body.warm-cinnabar-experiment .herb-slot {
+  background-color:#d7c097!important;
+  border-color:#9a7049!important;
+}
+body.warm-cinnabar-experiment :is(.pill-visual,.pill-core,.stage-ring) {
+  border-color:var(--ref-gold)!important;
+}
+body.warm-cinnabar-experiment :is(.pill-core,.risk-badge) {
+  background:#dce6d8!important;
+  color:var(--ref-ink)!important;
+}
+body.warm-cinnabar-experiment :is(.scene-value-caption,.scene-stock-nav strong,.scene-stock-nav button,.furnace-facts span,.furnace-facts small,.engine-nav span,.topbar .eyebrow,.equipment-help,.equipment-empty,.market-heading p) { color:var(--ref-ink-soft)!important; }
+body.warm-cinnabar-experiment :is(.furnace-judgment,.scene-stock,.engine-panel,.main-menu__card,.opening-letter,.opening-choice,.opening-help) { background-image:repeating-linear-gradient(0deg,#8e633410 0 1px,transparent 1px 5px)!important; }
+body.warm-cinnabar-experiment :is(button,[role="button"],summary):focus-visible { outline:2px solid var(--ref-cinnabar)!important; outline-offset:3px; }
+@media (prefers-reduced-motion:reduce) { body.warm-cinnabar-experiment *,body.warm-cinnabar-experiment *::before,body.warm-cinnabar-experiment *::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+body.warm-cinnabar-experiment.scene-spatial[data-work-mode=furnace] .scene-front-mask { display:none!important; }

@@ -1,6 +1,5 @@
 /* === Consolidated source: workbench.css === */
 /* V92: one painted perspective, controls do not redraw the objects. */
-body.object-world #pillStage{background-image:url('assets/workbench/room-desktop.webp')}
 body.object-world #pillStage>.world-books:before,body.object-world #pillStage>.world-book-rest,body.object-world #pillStage>.world-casket>img,body.object-world .world-placed-tool:before,body.object-world .world-empty-rest{display:none!important}
 body.object-world #pillStage>.world-tool-row{justify-content:space-between;gap:0}
 body.object-world #pillStage>.world-tool-row .tool-art{translate:0 10px}
@@ -16,7 +15,6 @@ body.object-world #roomSettlement .receipt-details p{white-space:pre-line;font-s
 body.object-world :is(.equipment-drawer,.pill-detail-panel,.ux-confirm,#worldLocationMenu,#worldSettings){background:#f3e6ca url('assets/workbench/folio.webp') center/100% 100% no-repeat;border:0;padding:24px;box-shadow:0 5px 16px #38261944}
 @media(min-width:651px){body.object-world #roomSettlement .receipt-details p{font-size:calc(14px / var(--scene-scale,1))}.receipt-heading h2{font-size:calc(20px / var(--scene-scale,1))}}
 @media(max-width:650px){
- body.world-mobile.object-world #pillStage{background-image:url('assets/workbench/room-mobile.webp')}
  body.world-mobile.object-world #pillStage>.world-books{display:none!important}
  body.world-mobile.object-world #pillStage>.world-casket,body.world-mobile.object-world #pillStage[data-camera-cropped=true]>.world-casket{visibility:visible}
  body.world-mobile.object-world #pillStage>.world-casket>span{bottom:-10px;top:auto;font-size:12px}
@@ -352,6 +350,12 @@ body.scene-spatial .furnace-judgment #refineOddsProtection{font-size:12px;line-h
 body.scene-spatial .world-book-stack,body.scene-spatial .world-casket{background:none!important;border:0!important;box-shadow:none!important}
 body.scene-spatial .world-casket img,body.scene-spatial .world-casket span,body.scene-spatial .world-casket small{display:none!important}
 body.scene-spatial .world-books{display:none!important}
+body.scene-spatial #pillStage[data-room-shelf]>.world-book-stack{display:none!important}
+body.scene-spatial #pillStage[data-room-shelf]>.world-casket>span{display:block!important;left:50%;bottom:1px;padding:.12em .35em;background:#573d2c;color:#fff2dc;font-size:calc(12px / var(--scene-scale,1));border-radius:2px;pointer-events:none}
+body.scene-spatial #pillStage[data-room-shelf] :is(.world-casket,.world-placed-tool):focus-visible{outline:2px solid #1e524c;outline-offset:1px}
+body.scene-spatial #pillStage[data-room-shelf] .world-tool-row .tool-art{translate:none}
+body.scene-spatial #pillStage[data-room-shelf] .world-placed-tool[data-world-tool]::after{left:29%;right:29%;bottom:calc((100% - var(--tool-size)) / 2 - 3px);height:12%;opacity:.6}
+body.scene-spatial #pillStage[data-room-shelf]>.passage-counter{background:transparent!important}
 body.scene-spatial .world-book-stack:after{content:'书册';font-size:12px;color:#f4e6c8;background:#443225b0;position:absolute;left:0;right:0;bottom:0}
 body.scene-spatial .passage-counter{background:transparent!important;border:0!important;font-size:0!important;box-shadow:none!important}
 body.scene-spatial .passage-counter:after{content:'前堂 ›';position:absolute;left:0;right:0;bottom:0;font-size:14px;line-height:28px;color:#352619;background:#eedfc6cc}
@@ -372,7 +376,7 @@ body.scene-spatial[data-work-mode=furnace] #roomSettlement{max-width:320px;width
 @media(max-width:650px){
  body.scene-spatial .scene-stock{padding:5px 10px max(5px,env(safe-area-inset-bottom))!important}
  body.scene-spatial .scene-stock-nav{min-height:40px}
- body.scene-spatial .world-placed-tool{pointer-events:none!important}
+ body.scene-spatial #pillStage:not([data-room-shelf]) .world-placed-tool{pointer-events:none!important}
  body.scene-spatial .scene-demand{font-size:12px!important;line-height:16px!important;padding:3px 4px!important}
  body.scene-spatial .furnace-judgment #refineOdds dt,body.scene-spatial .furnace-judgment #refineOdds dd{font-size:14px;line-height:22px}
  body.scene-spatial .pill-detail-panel.engine-panel,body.scene-spatial .equipment-drawer.engine-panel{inset:auto 8px 8px!important;width:auto!important;max-height:36dvh!important;padding:12px!important}
@@ -729,7 +733,6 @@ body.entry-screen-open #introModal { visibility: hidden; pointer-events: none; }
 .main-menu__settings-card header button:focus-visible {
   background: #fff5e1;
   border-color: var(--menu-vermilion);
-  transform: translateX(5px);
   outline: 3px solid #d0a95799;
   outline-offset: 2px;
 }
