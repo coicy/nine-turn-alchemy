@@ -191,8 +191,12 @@
     return Math.max(0, TURN_THRESHOLDS.filter(min => (turn || 1) >= min).length - 1);
   }
 
-  function playTone(kind) {
+  function playTone(kind, extra) {
     if (state && state.soundEnabled === false) return;
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.playSfx === 'function') {
+      window.SpotJuice.playSfx(kind, extra);
+      return;
+    }
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -866,6 +870,8 @@
   let holdRefineActive = false;
   let holdRefineTimer = 0;
   let holdRefineDidAuto = false;
+  let isAnticipating = false;
+  let lastFreshPinIdx = -1;
 
   function stopHoldRefine() {
     holdRefineActive = false;
@@ -962,6 +968,15 @@
     if (repairActive) pill.repairSteps--;
     pill.riskPeak = Math.max(pill.riskPeak || 0, rawExplode);
     pill.refineCount++;
+    const preYuanNode = pill.yuanNode || 0;
+    const prePotency = pillPotency(pill);
+    const preCharge = state.ritualCharge || 0;
+    const preTriggersLen = (pill.triggers || []).length;
+    const preWasFinal = (pill.turn || 1) >= FINAL_TURN_REQ && prePotency >= FINAL_POTENCY_REQ;
+    const activeCustsBefore = state.customers.filter(c => !c.fulfilled && !c.breached);
+    const preHadMatched = activeCustsBefore.some(c => matchCustomerForPill(c, pill));
+    let stepTurnGain = 0;
+    let stepNodeGain = 0;
 
     const fired = [];
     if (hasTool('ward')) fired.push('ward');
@@ -1032,15 +1047,16 @@
         pill.triggers.push('逆火符 +2转');
       }
       pill.turn = Math.min(100, pill.turn + turnGain);
+      stepTurnGain = turnGain;
       pill.quality = qualityAtTurn(pill.turn);
       pill.safeStreak++;
       if (isBig) {
         pill.valueFactor *= 1.11;
         hitstop = 'is-hitstop-big';
-        playTone('big');
+        if (!opts.silentRender) playTone('big', { turn: pill.turn });
         triggerGuestBubble('big');
       } else {
-        playTone('step');
+        if (!opts.silentRender) playTone('step', { turn: pill.turn });
       }
       if (pill.proto === 'fierce') pill.valueFactor *= 1.03;
       if (hasTool('fissure_cone') && pill.riskPeak >= 0.3 && (pill.toolUses.fissure || 0) < 7) {
@@ -1073,7 +1089,7 @@
           pill.triggers.push('定息香下步 -50%险');
         }
       }
-      playTone('step');
+      if (!opts.silentRender) playTone('hold');
       setTransientFeedback(protectedBy ? '返生鼎符护丹 · 火候维持' : '火候维持', '');
     } else if (outcome === 'damage') {
       pill.safeStreak = 0;
@@ -1113,7 +1129,7 @@
         pill.yuanPool += Math.round(preStepValue * rawExplode * 0.85);
         fired.push('reverse_lamp');
       }
-      playTone('step');
+      if (!opts.silentRender) playTone('damage');
       triggerGuestBubble('damage');
       setTransientFeedback(
         crackNoDrop ? `冰裂添纹(${pill.scars}) · 售价 +12%` : `丹体受损 · ${pill.turn} 转`,
@@ -1132,7 +1148,7 @@
       }
       state.stats.explosions++;
       hitstop = 'is-hitstop-explode';
-      playTone('explode');
+      if (!opts.silentRender) playTone('explode');
       triggerGuestBubble('explode');
       let refundMsg = '';
       if (hasTool('failed_contract') && pill.costPaid > 0) {
@@ -1172,6 +1188,7 @@
           }
         }
         pill.yuanBonus += nodeGain;
+        stepNodeGain += nodeGain;
         pill.yuanPool = 0;
         pill.yuanNode++;
         if (ruler) {
@@ -1196,9 +1213,84 @@
     }
 
     if (!opts.silentRender) {
+      const nextPotency = pill.ended ? prePotency : pillPotency(pill);
+      const nowFinal = !pill.ended && (pill.turn || 1) >= FINAL_TURN_REQ && nextPotency >= FINAL_POTENCY_REQ;
+      const nowMatched = !pill.ended && activeCustsBefore.some(c => matchCustomerForPill(c, pill));
+      const reachedFinal = !preWasFinal && nowFinal;
+      const reachedCustomer = !preHadMatched && nowMatched;
+      lastFreshPinIdx = (!pill.ended && (state.ritualCharge || 0) > preCharge) ? (state.ritualCharge - 1) : -1;
+
       saveState();
       render(hitstop);
       if (pill.ended) checkRepToolMilestone();
+
+      if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRefine === 'function') {
+        if (typeof window.SpotJuice.setSoundEnabled === 'function') {
+          window.SpotJuice.setSoundEnabled(!(state && state.soundEnabled === false));
+        }
+        const stepTriggers = (pill.triggers || []).slice(preTriggersLen);
+        const toolEffectTag = (tid, defName) => {
+          const matchedLine = stepTriggers.find(line => defName && line.includes(defName));
+          if (matchedLine) {
+            const cleaned = matchedLine.replace(defName, '').trim();
+            if (cleaned) return cleaned;
+          }
+          if (protectedBy && protectedBy.source === tid) return '护丹';
+          if (tid === 'seal' || tid === 'phoenix' || tid === 'guard_casket') return '护丹';
+          if (tid === 'pressure_plate' || tid === 'red_nail' || tid === 'crack_bowl' || tid === 'scar_ruler' || tid === 'reverse_lamp') return '+蓄火';
+          if (tid === 'steady_talisman') return '保底归元';
+          if (tid === 'risk_ruler') return '+4转';
+          if (tid === 'lucky' || tid === 'stone') return '吉运';
+          if (tid === 'ward' || tid === 'repair') return '稳炉';
+          if (tid === 'broken_link') return '续连';
+          if (tid === 'ignite_pearl') return '+5转';
+          if (tid === 'ash_box') return '留余火';
+          if (tid === 'failed_contract') return '返本';
+          return '';
+        };
+        const juiceTools = (state.lastTriggeredTools || []).map(tid => {
+          const def = TOOL_DEFS.find(t => t.id === tid);
+          const name = def ? def.name : tid;
+          return { id: tid, name, icon: toolImagePath(tid), effect: toolEffectTag(tid, name) };
+        });
+        window.SpotJuice.onRefine({
+          outcome,
+          turn: pill.turn,
+          turnGain: stepTurnGain,
+          isBig: outcome === 'big',
+          riskExplode: rawExplode,
+          protectedBy,
+          crossedNode: !pill.ended && (pill.yuanNode || 0) > preYuanNode,
+          nodeGain: stepNodeGain,
+          ritualJustFilled,
+          prevPower: prePotency,
+          nextPower: nextPotency,
+          reachedMilestone: reachedFinal || reachedCustomer,
+          milestoneText: reachedFinal ? '长生仙丹已成！' : reachedCustomer ? '丹成可交客求！' : '',
+          triggeredTools: juiceTools
+        });
+      }
+
+      if (!pill.ended && typeof document !== 'undefined') {
+        const pillAnchor = document.getElementById('fsPillAnchor');
+        if (pillAnchor) {
+          const animCls = outcome === 'big'
+            ? 'is-anim-big'
+            : outcome === 'success'
+              ? 'is-anim-step'
+              : outcome === 'damage'
+                ? 'is-anim-damage'
+                : '';
+          if (animCls) pillAnchor.classList.add(animCls);
+          if (protectedBy) pillAnchor.classList.add('is-anim-protect');
+          if (animCls || protectedBy) {
+            setTimeout(() => {
+              if (animCls) pillAnchor.classList.remove(animCls);
+              if (protectedBy) pillAnchor.classList.remove('is-anim-protect');
+            }, 340);
+          }
+        }
+      }
 
       if (!pill.ended) {
         const btn = document.getElementById('btnRefine');
@@ -1219,6 +1311,7 @@
     const startTurn = pill.turn;
     let steps = 0;
     let bigCount = 0;
+    const batchToolIds = new Set();
     while (state.furnace && !state.furnace.ended && state.furnace.turn < 100 && !state.finished) {
       const activeCount = kind === 'buffer' ? state.furnace.safeBuffer : state.furnace.ritualSafe;
       if (!(activeCount > 0)) break;
@@ -1227,6 +1320,7 @@
       if (!out) break;
       steps++;
       if (out === 'big') bigCount++;
+      (state.lastTriggeredTools || []).forEach(tid => batchToolIds.add(tid));
       if (!wasFinal && state.furnace && !state.furnace.ended && state.furnace.turn >= FINAL_TURN_REQ && pillPotency(state.furnace) >= FINAL_POTENCY_REQ) break;
     }
     const endTurn = state.furnace ? state.furnace.turn : startTurn;
@@ -1236,9 +1330,27 @@
       `${label} ${steps} 步 · +${gained}转${bigCount ? `（大成×${bigCount}）` : ''} · 当前 ${endTurn} 转`,
       'good'
     );
-    playTone('big');
     saveState();
     render('is-hitstop-big');
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onBatchRefine === 'function') {
+      if (typeof window.SpotJuice.setSoundEnabled === 'function') {
+        window.SpotJuice.setSoundEnabled(!(state && state.soundEnabled === false));
+      }
+      const juiceTools = [...batchToolIds].map(tid => {
+        const def = TOOL_DEFS.find(t => t.id === tid);
+        return { id: tid, name: def ? def.name : tid, icon: toolImagePath(tid) };
+      });
+      window.SpotJuice.onBatchRefine({
+        label,
+        steps,
+        gained,
+        bigCount,
+        endTurn,
+        triggeredTools: juiceTools
+      });
+    } else {
+      playTone('big');
+    }
     if (state.furnace?.ended) checkRepToolMilestone();
     return steps;
   }
@@ -1285,6 +1397,8 @@
       render();
       return;
     }
+    const fromEl = typeof document !== 'undefined' ? document.getElementById('fsPillAnchor') : null;
+    const fromRect = fromEl && typeof fromEl.getBoundingClientRect === 'function' ? fromEl.getBoundingClientRect() : null;
     finalizePillForSale(pill);
     state.furnace = null;
     state.rack.push(pill);
@@ -1293,6 +1407,10 @@
     stockTab = 'products';
     saveState();
     render();
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onCollect === 'function') {
+      window.SpotJuice.onCollect({ fromRect });
+    }
+    playTone('collect');
     checkRepToolMilestone();
   }
 
@@ -1328,7 +1446,14 @@
     state.todaySummary.sold = (state.todaySummary.sold || 0) + 1;
     state.todaySummary.earned = (state.todaySummary.earned || 0) + earned;
     showToast(`${label} +${earned} 钱`);
-    playTone('sell');
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onSell === 'function') {
+      if (typeof window.SpotJuice.setSoundEnabled === 'function') {
+        window.SpotJuice.setSoundEnabled(!(state && state.soundEnabled === false));
+      }
+      window.SpotJuice.onSell({ earned, label });
+    } else {
+      playTone('sell');
+    }
   }
 
   function recordChronicle(title, text) {
@@ -1681,6 +1806,9 @@
       if (state.coins >= rent.amount) {
         state.coins -= rent.amount;
         rentNotice = `第 ${state.day} 天考核租钱已缴清（-${rent.amount} 钱）`;
+        if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRentPaid === 'function') {
+          window.SpotJuice.onRentPaid(rent.amount);
+        }
       } else {
         state.misses++;
         rentTone = 'bad';
@@ -2226,7 +2354,7 @@
         <div class="fs-top-stats">
           <span>第<strong>${state.day}</strong>天</span>
           <span class="fs-stat-sep">·</span>
-          <span><strong>${state.coins}</strong>钱${state.debtCoins ? `(欠${state.debtCoins})` : ''}</span>
+          <span><strong data-coin-value>${state.coins}</strong>钱${state.debtCoins ? `(欠${state.debtCoins})` : ''}</span>
           <span class="fs-stat-sep fs-hide-xs">·</span>
           <span class="fs-hide-xs">声望<strong>${state.rep}/10</strong></span>
           <span class="fs-stat-sep">·</span>
@@ -2284,6 +2412,9 @@
     });
     document.getElementById('btnToggleSound')?.addEventListener('click', () => {
       state.soundEnabled = !state.soundEnabled;
+      if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.setSoundEnabled === 'function') {
+        window.SpotJuice.setSoundEnabled(state.soundEnabled);
+      }
       saveState();
       renderTopbar();
     });
@@ -2324,7 +2455,8 @@
         <path class="fs-rite-line" d="${pathD}" />
         ${pts.map(p => {
           const lit = p.idx < charge;
-          const cls = `fs-rite-pin ${lit ? (isRush ? 'is-rush' : 'is-lit') : ''}`;
+          const fresh = lit && p.idx === lastFreshPinIdx;
+          const cls = `fs-rite-pin ${lit ? (isRush ? 'is-rush' : 'is-lit') : ''} ${fresh ? 'is-fresh' : ''}`;
           if (p.idx === 4) {
             return `<polygon class="${cls}" points="${p.x},${p.y - 5.2} ${p.x + 5.2},${p.y} ${p.x},${p.y + 5.2} ${p.x - 5.2},${p.y}" />`;
           }
@@ -2366,8 +2498,8 @@
           <div>
             <span class="fs-judge-caption">${pill.craftKind ? esc(pill.name) : '药力'}</span>
             <div class="fs-judge-power-row">
-              <strong class="fs-power-num fs-num">${potency}</strong>
-              <span class="fs-num">${pill.turn}转</span>
+              <strong class="fs-power-num fs-num" data-judge-power>${potency}</strong>
+              <span class="fs-num" data-judge-turn>${pill.turn}转</span>
               <span class="fs-proto-seal ${PROTOTYPES[pill.proto].cls}">${PROTOTYPES[pill.proto].label}</span>
               ${pill.scars ? `<span class="fs-proto-seal proto-fierce">裂${pill.scars}</span>` : ''}
             </div>
@@ -2842,6 +2974,9 @@
     const pill = state.furnace;
     const isBrewing = !!(pill && !pill.ended);
     const probs = isBrewing ? computeProbs(pill) : { available: false };
+    const riskExplode = isBrewing && probs.risk ? probs.risk.explode : 0;
+    const riskCls = riskExplode >= 0.45 ? 'is-risk-critical' : riskExplode >= 0.25 ? 'is-risk-high' : '';
+    const auraTier = isBrewing ? qualityAtTurn(pill.turn || 1) : 0;
     const activeCustomers = state.customers.filter(c => !c.fulfilled && !c.breached);
     const matchedCustomers = isBrewing ? activeCustomers.filter(c => matchCustomerForPill(c, pill)) : [];
     const bestCust = matchedCustomers.find(c => c.kind === 'treasure') || matchedCustomers.reduce((best, cur) => (!best || pillMarketQuote(pill, cur) > pillMarketQuote(pill, best) ? cur : best), null);
@@ -2851,70 +2986,123 @@
     const heldDef = heldPrimer ? getPrimerDef(heldPrimer.primerId) : null;
     const heldLabel = heldPrimer ? (heldPrimer.tier === 'free_grass' ? '免费粗草' : heldPrimer.useCredit ? `赊引·${heldDef.name.replace('主引', '')}` : heldDef.name.replace('主引', '')) : '';
 
-    main.innerHTML = `
-      <div class="fs-work-shell ${isBrewing ? 'is-mobile-brewing' : ''}">
-        <section class="fs-scene-stage is-furnace ${isBrewing && pill.ritualSafe > 0 ? 'is-rushing' : ''} ${hitstop || ''}" id="fsSceneStage">
-          <img class="fs-stage-bg is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
-          <img class="fs-stage-bg is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
-          ${isBrewing ? `
-            <img class="fs-stage-front is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-front.webp" alt="" draggable="false" />
-            <img class="fs-stage-front is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-front.webp" alt="" draggable="false" />
-          ` : ''}
-          <div class="fs-living-fire" id="fsLivingFire" aria-hidden="true"></div>
-          ${renderRiteArcSvg()}
-
-          ${!isBrewing ? `
-            <button type="button" class="fs-mouth-hotspot ${heldPrimer ? 'is-target-lit' : ''}" id="btnFurnaceMouth" aria-label="${heldPrimer ? `投入${heldLabel}` : '丹炉炉口'}">
-              ${heldPrimer ? `<span class="fs-mouth-tag">点击炉口 · 投入${esc(heldLabel)}</span>` : ''}
-            </button>
-            ${heldPrimer ? `<button type="button" class="fs-btn-sm fs-put-back-btn" id="btnCancelHold">放回</button>` : ''}
-          ` : `
-            <div class="fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''}" id="fsPillAnchor">
-              <div class="fs-pill-bed">
-                <canvas class="fs-pill-canvas" data-pill-canvas="furnace" width="160" height="160"></canvas>
-              </div>
-            </div>
-          `}
-
-          <div class="fs-fire-anchor" id="fsFireAnchor">
-            ${currentTutorialBadge('fire')}
-            ${isBrewing ? `
-              <button type="button" class="${(pill.safeBuffer > 0 || (state.ritualCharge >= 9 && pill.ritualSafe === 0)) && pill.turn < 100 ? 'fs-btn-gold' : 'fs-btn-primary'} fs-fire-btn" id="btnRefine" ${pill.turn >= 100 ? 'disabled' : ''}>
-                ${pill.turn >= 100 ? '百转已成' : pill.safeBuffer > 0 ? `安全连催 · 剩${pill.safeBuffer}` : pill.ritualSafe > 0 ? `真火连催 · 剩${pill.ritualSafe}` : state.ritualCharge >= 9 ? '点火门 · 燃符连打' : '点火门 · 催炼'}
-              </button>
-              <div class="fs-empty-hearth-note" id="holdRefineHint">${holdRefineActive ? '连催中 · 松手或遇变即停' : '按住可连催 · 遇变即停'}</div>
-              ${hasTool('ignite_pearl') && state.ritualCharge >= 9 && !pill.ritualSafe && (pill.toolUses.ignite || 0) < 2 && pill.turn >= 9 && computeProbs(pill).risk.explode >= 0.3 ? '<button type="button" class="fs-btn-sm" id="btnWagerRefine">引爆珠 · 留符催炼</button>' : ''}
-            ` : (() => {
-              const ls = state.lastStart;
-              const lsDef = ls && ls.tier !== 'free_grass' ? getPrimerDef(ls.primerId) : null;
-              const canRepeat = !heldPrimer && ls && lsDef && (!state.tutorial.active || state.tutorial.step >= 2) &&
-                (ls.tier !== 'heavy' || (!lsDef.isCraft && state.rep > 2));
-              const repeatCost = canRepeat ? effectivePrimerPrice(lsDef, ls.tier) : 0;
-              const repeatBtn = canRepeat && state.coins >= repeatCost
-                ? `<button type="button" class="fs-btn-sm fs-repeat-btn" id="btnRepeatLastPrimer">沿用上炉：${esc(lsDef.name.replace('主引', ''))}（${ls.tier === 'heavy' ? '重料' : '常规'} · ${repeatCost}钱）</button>`
-                : '';
-              return `${repeatBtn}<div class="fs-empty-hearth-note">${pill?.endReason === 'explode' ? '丹散炉息 · 从药匣再取药引 · ' : ''}灰烬匣余火 ${state.ashCarry || 0}${state.ashTurnCarry ? ` · 下炉继承${state.ashTurnCarry}转` : ''} · 符钉 ${state.ritualCharge}/9${hasTool('material_pouch') && state.pouchRiskStacks ? ` · 余料囊减炸 ${state.pouchRiskStacks}/5层` : ''}${hasTool('stock_talisman') && state.talismanPotencyStacks ? ` · 进货符增力 ${state.talismanPotencyStacks}/5层` : ''}${hasTool('client_contract') && state.clientContractStacks ? ` · 客契减炸 ${state.clientContractStacks}/4层` : ''}${hasTool('market_tag') && (state.marketTagSales || 0) >= 6 ? ' · 市价签+6成/大' : ''}</div>`;
-            })()}
-          </div>
-
-          ${bubbleValid ? `
-            <div class="fs-guest-bubble" role="status">
-              <img src="${esc(state.guestBubble.portrait)}" alt="" />
-              <div><strong>${esc(state.guestBubble.name)}</strong><span>${esc(state.guestBubble.text)}</span></div>
-            </div>
-          ` : ''}
-
-          ${feedbackValid ? `
-            <div class="fs-float-feedback ${state.lastFeedback.tone ? 'tone-' + state.lastFeedback.tone : ''}" id="fsFloatFeedback">
-              ${esc(state.lastFeedback.text)}
-            </div>
-          ` : ''}
-        </section>
-
-        ${isBrewing ? renderFurnaceJudgmentHtml(pill, probs, matchedCustomers, bestCust, bestQuote) : ''}
-        ${renderStockPanelHtml()}
-      </div>
+    const fireInnerHtml = `
+      ${currentTutorialBadge('fire')}
+      ${isBrewing ? `
+        <button type="button" class="${(pill.safeBuffer > 0 || (state.ritualCharge >= 9 && pill.ritualSafe === 0)) && pill.turn < 100 ? 'fs-btn-gold' : 'fs-btn-primary'} fs-fire-btn" id="btnRefine" ${pill.turn >= 100 ? 'disabled' : ''}>
+          ${pill.turn >= 100 ? '百转已成' : pill.safeBuffer > 0 ? `安全连催 · 剩${pill.safeBuffer}` : pill.ritualSafe > 0 ? `真火连催 · 剩${pill.ritualSafe}` : state.ritualCharge >= 9 ? '点火门 · 燃符连打' : '点火门 · 催炼'}
+        </button>
+        <div class="fs-empty-hearth-note" id="holdRefineHint">${holdRefineActive ? '连催中 · 松手或遇变即停' : '按住可连催 · 遇变即停'}</div>
+        ${hasTool('ignite_pearl') && state.ritualCharge >= 9 && !pill.ritualSafe && (pill.toolUses.ignite || 0) < 2 && pill.turn >= 9 && computeProbs(pill).risk.explode >= 0.3 ? '<button type="button" class="fs-btn-sm" id="btnWagerRefine">引爆珠 · 留符催炼</button>' : ''}
+      ` : (() => {
+        const ls = state.lastStart;
+        const lsDef = ls && ls.tier !== 'free_grass' ? getPrimerDef(ls.primerId) : null;
+        const canRepeat = !heldPrimer && ls && lsDef && (!state.tutorial.active || state.tutorial.step >= 2) &&
+          (ls.tier !== 'heavy' || (!lsDef.isCraft && state.rep > 2));
+        const repeatCost = canRepeat ? effectivePrimerPrice(lsDef, ls.tier) : 0;
+        const repeatBtn = canRepeat && state.coins >= repeatCost
+          ? `<button type="button" class="fs-btn-sm fs-repeat-btn" id="btnRepeatLastPrimer">沿用上炉：${esc(lsDef.name.replace('主引', ''))}（${ls.tier === 'heavy' ? '重料' : '常规'} · ${repeatCost}钱）</button>`
+          : '';
+        return `${repeatBtn}<div class="fs-empty-hearth-note">${pill?.endReason === 'explode' ? '丹散炉息 · 从药匣再取药引 · ' : ''}灰烬匣余火 ${state.ashCarry || 0}${state.ashTurnCarry ? ` · 下炉继承${state.ashTurnCarry}转` : ''} · 符钉 ${state.ritualCharge}/9${hasTool('material_pouch') && state.pouchRiskStacks ? ` · 余料囊减炸 ${state.pouchRiskStacks}/5层` : ''}${hasTool('stock_talisman') && state.talismanPotencyStacks ? ` · 进货符增力 ${state.talismanPotencyStacks}/5层` : ''}${hasTool('client_contract') && state.clientContractStacks ? ` · 客契减炸 ${state.clientContractStacks}/4层` : ''}${hasTool('market_tag') && (state.marketTagSales || 0) >= 6 ? ' · 市价签+6成/大' : ''}</div>`;
+      })()}
     `;
+
+    const existingStage = document.getElementById('fsSceneStage');
+    const canReuseBrewingStage = isBrewing &&
+      existingStage &&
+      existingStage.classList.contains('is-furnace') &&
+      existingStage.dataset.brewing === '1' &&
+      document.getElementById('fsPillAnchor') &&
+      document.getElementById('fsFireAnchor');
+
+    if (canReuseBrewingStage) {
+      existingStage.className = `fs-scene-stage is-furnace ${pill.ritualSafe > 0 ? 'is-rushing' : ''} ${riskCls} ${hitstop || ''}`.trim();
+      const oldArc = document.getElementById('fsRiteArc');
+      if (oldArc) oldArc.outerHTML = renderRiteArcSvg();
+      const pillAnchor = document.getElementById('fsPillAnchor');
+      if (pillAnchor) {
+        pillAnchor.className = `fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''} ${riskCls}`.trim();
+        pillAnchor.dataset.auraTier = String(auraTier);
+      }
+      const fireAnchor = document.getElementById('fsFireAnchor');
+      if (fireAnchor) fireAnchor.innerHTML = fireInnerHtml;
+
+      const oldBubble = existingStage.querySelector('.fs-guest-bubble');
+      if (oldBubble) oldBubble.remove();
+      if (bubbleValid) {
+        existingStage.insertAdjacentHTML('beforeend', `
+          <div class="fs-guest-bubble" role="status">
+            <img src="${esc(state.guestBubble.portrait)}" alt="" />
+            <div><strong>${esc(state.guestBubble.name)}</strong><span>${esc(state.guestBubble.text)}</span></div>
+          </div>
+        `);
+      }
+
+      const oldFb = document.getElementById('fsFloatFeedback');
+      if (oldFb) oldFb.remove();
+      if (feedbackValid) {
+        existingStage.insertAdjacentHTML('beforeend', `
+          <div class="fs-float-feedback ${state.lastFeedback.tone ? 'tone-' + state.lastFeedback.tone : ''}" id="fsFloatFeedback">
+            ${esc(state.lastFeedback.text)}
+          </div>
+        `);
+      }
+
+      const oldJudge = document.getElementById('fsFurnaceJudgment');
+      if (oldJudge) oldJudge.outerHTML = renderFurnaceJudgmentHtml(pill, probs, matchedCustomers, bestCust, bestQuote);
+      const oldStock = main.querySelector('.fs-stock-panel');
+      if (oldStock) oldStock.outerHTML = renderStockPanelHtml();
+    } else {
+      main.innerHTML = `
+        <div class="fs-work-shell ${isBrewing ? 'is-mobile-brewing' : ''}">
+          <section class="fs-scene-stage is-furnace ${isBrewing && pill.ritualSafe > 0 ? 'is-rushing' : ''} ${riskCls} ${hitstop || ''}" id="fsSceneStage" data-brewing="${isBrewing ? '1' : '0'}">
+            <img class="fs-stage-bg is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
+            <img class="fs-stage-bg is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
+            ${isBrewing ? `
+              <img class="fs-stage-front is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-front.webp" alt="" draggable="false" />
+              <img class="fs-stage-front is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-front.webp" alt="" draggable="false" />
+            ` : ''}
+            <div class="fs-living-fire" id="fsLivingFire" aria-hidden="true"></div>
+            ${renderRiteArcSvg()}
+
+            ${!isBrewing ? `
+              <button type="button" class="fs-mouth-hotspot ${heldPrimer ? 'is-target-lit' : ''}" id="btnFurnaceMouth" aria-label="${heldPrimer ? `投入${heldLabel}` : '丹炉炉口'}">
+                ${heldPrimer ? `<span class="fs-mouth-tag">点击炉口 · 投入${esc(heldLabel)}</span>` : ''}
+              </button>
+              ${heldPrimer ? `<button type="button" class="fs-btn-sm fs-put-back-btn" id="btnCancelHold">放回</button>` : ''}
+            ` : `
+              <div class="fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''} ${riskCls}" id="fsPillAnchor" data-aura-tier="${auraTier}">
+                <div class="fs-pill-bed">
+                  <div class="fs-pill-aura" aria-hidden="true"></div>
+                  <canvas class="fs-pill-canvas" data-pill-canvas="furnace" width="160" height="160"></canvas>
+                </div>
+              </div>
+            `}
+
+            <div class="fs-fire-anchor" id="fsFireAnchor">
+              ${fireInnerHtml}
+            </div>
+
+            ${bubbleValid ? `
+              <div class="fs-guest-bubble" role="status">
+                <img src="${esc(state.guestBubble.portrait)}" alt="" />
+                <div><strong>${esc(state.guestBubble.name)}</strong><span>${esc(state.guestBubble.text)}</span></div>
+              </div>
+            ` : ''}
+
+            ${feedbackValid ? `
+              <div class="fs-float-feedback ${state.lastFeedback.tone ? 'tone-' + state.lastFeedback.tone : ''}" id="fsFloatFeedback">
+                ${esc(state.lastFeedback.text)}
+              </div>
+            ` : ''}
+          </section>
+
+          ${isBrewing ? renderFurnaceJudgmentHtml(pill, probs, matchedCustomers, bestCust, bestQuote) : ''}
+          ${renderStockPanelHtml()}
+        </div>
+      `;
+    }
+    lastFreshPinIdx = -1;
 
     hydrateAllCanvases();
     positionSceneAnchors();
@@ -2946,13 +3134,24 @@
         holdRefineDidAuto = false;
         return;
       }
+      if (isAnticipating) return;
       if (!state.furnace || state.furnace.ended || state.furnace.turn >= 100) return;
       if (state.furnace.safeBuffer > 0) {
         activateSafeBuffer();
       } else if (state.ritualCharge >= 9 && state.furnace.ritualSafe === 0) {
         activateRush();
       } else {
-        refineStep();
+        const curProbs = computeProbs(state.furnace);
+        const highRisk = !curProbs.safeRun && curProbs.risk && curProbs.risk.explode >= 0.30;
+        if (highRisk && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.playAnticipation === 'function') {
+          isAnticipating = true;
+          window.SpotJuice.playAnticipation(140, () => {
+            isAnticipating = false;
+            refineStep();
+          });
+        } else {
+          refineStep();
+        }
       }
     });
     document.getElementById('btnWagerRefine')?.addEventListener('click', refineStep);
@@ -3449,6 +3648,13 @@
     else if (state.view === 'counter') renderCounterView();
     else if (state.view === 'furnace') renderFurnaceView(hitstop);
     else renderRoomView();
+
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.syncAmbience === 'function') {
+      const p = state.furnace;
+      const brewing = !state.finished && !!(p && !p.ended) && (state.view === 'furnace' || state.view === 'room');
+      const rExplode = brewing ? (computeProbs(p).risk?.explode || 0) : 0;
+      window.SpotJuice.syncAmbience({ active: brewing, riskExplode: rExplode });
+    }
   }
 
   window.addEventListener('resize', () => {

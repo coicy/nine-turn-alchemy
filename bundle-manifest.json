@@ -1,6 +1,7 @@
 {
   "styles": [
     "fast-sim.css",
+    "spot-juice.css",
     "spot-entry.css"
   ],
   "scripts": [
@@ -11,6 +12,7 @@
     "warm-cinnabar-props.js",
     "spot-tools.js",
     "spot-growth-frames.js",
+    "spot-juice.js",
     "spot-game.js"
   ]
 }

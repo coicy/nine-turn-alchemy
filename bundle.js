@@ -817,6 +817,1019 @@ window.AlchemySpotTools = [
 /* === spot-growth-frames.js === */
 window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,17,211,223],[785,38,223,179],[35,271,186,225],[272,302,225,164],[539,274,202,222],[784,276,224,216],[37,526,180,227],[288,527,192,226],[527,550,226,180]],"lion":[[34,17,187,222],[294,16,184,223],[529,20,222,218],[784,20,224,216],[27,273,204,223],[272,305,226,161],[553,273,175,222],[785,276,226,214],[17,537,224,207],[272,533,224,213],[535,529,211,224]],"home":[[50,63,173,143],[304,60,166,149],[564,52,166,164],[812,58,173,155],[48,298,173,161],[299,311,174,139],[557,322,176,123],[821,292,159,174],[50,552,172,143],[296,556,177,134],[553,550,172,147]],"beast":[[44,54,175,154],[294,55,178,153],[550,53,181,157],[801,59,180,146],[43,293,177,167],[295,305,175,149],[549,309,180,147],[802,306,185,150],[49,554,170,160],[295,565,177,147],[553,560,177,152]],"tower":[[40,20,180,226],[291,21,194,222],[568,17,164,228],[845,21,134,223],[15,284,223,206],[273,283,225,208],[531,315,233,153],[794,295,223,190],[17,541,226,215],[277,537,226,221],[537,538,224,218]],"spring":[[60,51,153,181],[296,73,180,143],[554,51,153,182],[788,75,177,137],[57,287,169,179],[294,324,184,111],[542,314,184,130],[797,286,169,183],[53,542,171,141],[296,515,173,183],[549,528,178,164]]};
 ;
+/* === spot-juice.js === */
+/* =========================================================
+   《九转丹坊》现货版独立表现层：常驻视听特效模块 (SpotJuice)
+   纯表现层解耦：不修改任何数值、概率、随机流或核心状态机。
+   ========================================================= */
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+
+  const PENTATONIC = [
+    523.25, 587.33, 659.25, 783.99, 880.0,
+    1046.5, 1174.66, 1318.51, 1567.98
+  ];
+
+  let audioCtx = null;
+  let noiseBuffer = null;
+  let soundEnabled = true;
+  let audioUnlocked = false;
+
+  let ambNode = null;
+  let ambActive = false;
+  let ambRisk = 0;
+  let crackleTimer = 0;
+  let visibilityBound = false;
+
+  let fxLayer = null;
+  let fxCanvas = null;
+  let fxDom = null;
+  let ctx = null;
+  let dpr = 1;
+  let viewW = 0;
+  let viewH = 0;
+
+  const particles = [];
+  const rings = [];
+  let rafId = 0;
+  let lastFrameAt = 0;
+  let resizeBound = false;
+  const activeTimers = new Set();
+
+  function isReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safeRect(el) {
+    if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+    const r = el.getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) return null;
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  }
+
+  function ensureLayer() {
+    if (fxLayer && fxCanvas && fxDom && document.body && document.body.contains(fxLayer)) {
+      return true;
+    }
+    if (!document.body) return false;
+
+    fxLayer = document.getElementById('fsFxLayer');
+    if (!fxLayer) {
+      fxLayer = document.createElement('div');
+      fxLayer.className = 'fs-fx-layer';
+      fxLayer.id = 'fsFxLayer';
+      fxLayer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(fxLayer);
+    }
+
+    fxCanvas = document.getElementById('fsFxCanvas');
+    if (!fxCanvas) {
+      fxCanvas = document.createElement('canvas');
+      fxCanvas.className = 'fs-fx-canvas';
+      fxCanvas.id = 'fsFxCanvas';
+      fxLayer.appendChild(fxCanvas);
+    }
+
+    fxDom = document.getElementById('fsFxDom');
+    if (!fxDom) {
+      fxDom = document.createElement('div');
+      fxDom.className = 'fs-fx-dom';
+      fxDom.id = 'fsFxDom';
+      fxLayer.appendChild(fxDom);
+    }
+
+    ctx = fxCanvas.getContext ? fxCanvas.getContext('2d') : null;
+    syncCanvasSize();
+
+    if (!resizeBound) {
+      resizeBound = true;
+      window.addEventListener('resize', syncCanvasSize, { passive: true });
+    }
+    return true;
+  }
+
+  function syncCanvasSize() {
+    if (!fxCanvas) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
+    viewH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 720);
+    fxCanvas.width = Math.round(viewW * dpr);
+    fxCanvas.height = Math.round(viewH * dpr);
+    fxCanvas.style.width = viewW + 'px';
+    fxCanvas.style.height = viewH + 'px';
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+
+  function getAudioCtx() {
+    if (!soundEnabled) return null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      audioUnlocked = true;
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getNoiseBuffer(ac) {
+    if (noiseBuffer && noiseBuffer.sampleRate === ac.sampleRate) return noiseBuffer;
+    const len = Math.floor(ac.sampleRate * 0.8);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    noiseBuffer = buf;
+    return buf;
+  }
+
+  function playToneNode(ac, opts) {
+    const now = opts.time != null ? opts.time : ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = opts.type || 'sine';
+    osc.frequency.setValueAtTime(opts.freq, now);
+    if (opts.freqEnd != null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.freqEnd), now + opts.dur);
+    }
+    const peak = opts.gain || 0.06;
+    const attack = opts.attack || 0.008;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(peak, now + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + opts.dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + opts.dur + 0.02);
+  }
+
+  function playNoiseNode(ac, opts) {
+    const now = opts.time != null ? opts.time : ac.currentTime;
+    const src = ac.createBufferSource();
+    src.buffer = getNoiseBuffer(ac);
+    const filter = ac.createBiquadFilter();
+    filter.type = opts.filterType || 'bandpass';
+    filter.frequency.setValueAtTime(opts.freq || 800, now);
+    if (opts.freqEnd != null) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(40, opts.freqEnd), now + opts.dur);
+    }
+    if (opts.q != null) filter.Q.setValueAtTime(opts.q, now);
+
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(opts.gain || 0.05, now + (opts.attack || 0.01));
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + opts.dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    src.start(now);
+    src.stop(now + opts.dur + 0.02);
+  }
+
+  function playSfx(kind, extra) {
+    if (extra && extra.soundEnabled === false) return;
+    const ac = getAudioCtx();
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      if (kind === 'start') {
+        playToneNode(ac, { type: 'triangle', freq: 132, freqEnd: 58, dur: 0.22, gain: 0.09, time: now });
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 520, freqEnd: 260, q: 1.4, dur: 0.16, gain: 0.038, time: now + 0.02 });
+      } else if (kind === 'fan' || kind === 'step') {
+        const idxSource = (extra && (extra.streak != null ? extra.streak : extra.turn)) || 0;
+        const idx = Math.max(0, Math.min(PENTATONIC.length - 1, Math.floor(idxSource) % PENTATONIC.length));
+        const baseFreq = PENTATONIC[idx];
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 720, freqEnd: 1180, q: 1.6, dur: 0.09, gain: 0.032, time: now });
+        playToneNode(ac, { type: 'sine', freq: baseFreq, dur: 0.14, gain: 0.048, time: now + 0.015 });
+        playToneNode(ac, { type: 'triangle', freq: baseFreq * 1.5, dur: 0.08, gain: 0.018, time: now + 0.02 });
+      } else if (kind === 'big') {
+        const base = PENTATONIC[3];
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 980, freqEnd: 1560, q: 1.3, dur: 0.11, gain: 0.035, time: now });
+        playToneNode(ac, { type: 'triangle', freq: base, dur: 0.28, gain: 0.068, time: now });
+        playToneNode(ac, { type: 'sine', freq: base * 1.25, dur: 0.3, gain: 0.052, time: now + 0.03 });
+        playToneNode(ac, { type: 'sine', freq: base * 2, dur: 0.22, gain: 0.026, time: now + 0.04 });
+      } else if (kind === 'hold') {
+        playToneNode(ac, { type: 'triangle', freq: 245, freqEnd: 210, dur: 0.11, gain: 0.04, time: now });
+      } else if (kind === 'damage') {
+        playToneNode(ac, { type: 'sawtooth', freq: 168, freqEnd: 74, dur: 0.16, gain: 0.058, time: now });
+        playNoiseNode(ac, { filterType: 'highpass', freq: 1650, q: 1.0, dur: 0.12, gain: 0.045, time: now + 0.01 });
+      } else if (kind === 'protect') {
+        playToneNode(ac, { type: 'sine', freq: 220, dur: 0.48, gain: 0.072, time: now });
+        playToneNode(ac, { type: 'triangle', freq: 330, dur: 0.42, gain: 0.038, time: now + 0.01 });
+        playToneNode(ac, { type: 'sine', freq: 440, dur: 0.34, gain: 0.025, time: now + 0.02 });
+      } else if (kind === 'explode') {
+        playToneNode(ac, { type: 'sawtooth', freq: 112, freqEnd: 32, dur: 0.45, gain: 0.11, time: now });
+        playNoiseNode(ac, { filterType: 'lowpass', freq: 950, freqEnd: 140, q: 0.8, dur: 0.56, gain: 0.09, time: now });
+      } else if (kind === 'node') {
+        const notes = [PENTATONIC[2], PENTATONIC[4], PENTATONIC[5]];
+        notes.forEach((f, i) => {
+          playToneNode(ac, { type: 'sine', freq: f, dur: 0.26, gain: 0.055, time: now + i * 0.075 });
+          playToneNode(ac, { type: 'triangle', freq: f * 2, dur: 0.16, gain: 0.018, time: now + i * 0.075 });
+        });
+      } else if (kind === 'collect') {
+        playToneNode(ac, { type: 'sine', freq: 987.77, dur: 0.16, gain: 0.055, time: now });
+        playToneNode(ac, { type: 'sine', freq: 1318.51, dur: 0.2, gain: 0.045, time: now + 0.06 });
+      } else if (kind === 'sell') {
+        const earned = (extra && Number(extra.earned)) || 0;
+        const count = earned >= 800 ? 4 : earned >= 200 ? 3 : 2;
+        const coinNotes = [1480, 1975.53, 2217.46, 2637.02];
+        for (let i = 0; i < count; i++) {
+          const t = now + i * 0.058;
+          playToneNode(ac, { type: 'sine', freq: coinNotes[i % coinNotes.length], dur: 0.16, gain: 0.042, time: t });
+          playToneNode(ac, { type: 'triangle', freq: coinNotes[i % coinNotes.length] * 1.5, dur: 0.09, gain: 0.015, time: t });
+        }
+      } else if (kind === 'relay') {
+        const idx = Math.max(0, Math.min(PENTATONIC.length - 1, ((extra && Number(extra.index)) || 0) + 2));
+        const f = PENTATONIC[idx];
+        playToneNode(ac, { type: 'sine', freq: f, dur: 0.15, gain: 0.046, time: now });
+        playToneNode(ac, { type: 'triangle', freq: f * 2, dur: 0.09, gain: 0.014, time: now });
+      } else if (kind === 'charge') {
+        const durSec = Math.max(0.08, Math.min(0.3, ((extra && Number(extra.durationMs)) || 140) / 1000));
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 340, freqEnd: 980, q: 1.4, dur: durSec, gain: 0.036, time: now });
+        playToneNode(ac, { type: 'triangle', freq: 145, freqEnd: 235, dur: durSec, gain: 0.034, time: now });
+      } else if (kind === 'milestone') {
+        const chord = [PENTATONIC[2], PENTATONIC[4], PENTATONIC[5], PENTATONIC[7]];
+        chord.forEach((f, i) => {
+          playToneNode(ac, { type: 'sine', freq: f, dur: 0.34, gain: 0.05, time: now + i * 0.055 });
+        });
+      } else if (kind === 'stamp') {
+        playToneNode(ac, { type: 'triangle', freq: 148, freqEnd: 62, dur: 0.14, gain: 0.085, time: now });
+        playNoiseNode(ac, { filterType: 'lowpass', freq: 620, freqEnd: 220, q: 0.9, dur: 0.09, gain: 0.038, time: now });
+      }
+    } catch (_) {}
+  }
+
+  function stopAmbience() {
+    if (crackleTimer) {
+      clearTimeout(crackleTimer);
+      crackleTimer = 0;
+    }
+    if (!ambNode) return;
+    const node = ambNode;
+    ambNode = null;
+    try {
+      const now = node.ac.currentTime;
+      node.master.gain.cancelScheduledValues(now);
+      node.master.gain.setValueAtTime(Math.max(0.0001, node.master.gain.value), now);
+      node.master.gain.linearRampToValueAtTime(0.0001, now + 0.28);
+      setTimeout(() => {
+        try { node.noiseSrc.stop(); } catch (_) {}
+        try { node.humOsc.stop(); } catch (_) {}
+      }, 320);
+    } catch (_) {}
+  }
+
+  function scheduleCrackle() {
+    if (crackleTimer) clearTimeout(crackleTimer);
+    if (!ambActive || !soundEnabled || !ambNode || document.hidden) return;
+    crackleTimer = setTimeout(() => {
+      crackleTimer = 0;
+      if (!ambActive || !soundEnabled || !ambNode || document.hidden) return;
+      try {
+        playNoiseNode(ambNode.ac, {
+          filterType: 'highpass',
+          freq: 2200 + Math.random() * 1400,
+          freqEnd: 900,
+          q: 1.2,
+          dur: 0.032,
+          gain: 0.014
+        });
+      } catch (_) {}
+      scheduleCrackle();
+    }, 900 + Math.random() * 1700);
+  }
+
+  function syncAmbience(opts) {
+    const o = opts || {};
+    ambActive = !!o.active;
+    ambRisk = Number(o.riskExplode || 0);
+    if (!visibilityBound && typeof document !== 'undefined') {
+      visibilityBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopAmbience();
+        else if (ambActive && soundEnabled && audioUnlocked) syncAmbience({ active: ambActive, riskExplode: ambRisk });
+      });
+    }
+    if (!ambActive || !soundEnabled || !audioUnlocked || document.hidden || isReducedMotion()) {
+      stopAmbience();
+      return;
+    }
+    const ac = getAudioCtx();
+    if (!ac) return;
+    if (!ambNode) {
+      try {
+        const now = ac.currentTime;
+        const master = ac.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.linearRampToValueAtTime(1, now + 0.35);
+        master.connect(ac.destination);
+
+        const noiseSrc = ac.createBufferSource();
+        noiseSrc.buffer = getNoiseBuffer(ac);
+        noiseSrc.loop = true;
+        const lp = ac.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(250, now);
+        const bedGain = ac.createGain();
+        bedGain.gain.setValueAtTime(0.024, now);
+        noiseSrc.connect(lp);
+        lp.connect(bedGain);
+        bedGain.connect(master);
+        noiseSrc.start(now);
+
+        const humOsc = ac.createOscillator();
+        humOsc.type = 'sine';
+        humOsc.frequency.setValueAtTime(92, now);
+        const humGain = ac.createGain();
+        humGain.gain.setValueAtTime(0.0001, now);
+        humOsc.connect(humGain);
+        humGain.connect(master);
+        humOsc.start(now);
+
+        ambNode = { ac, master, noiseSrc, humOsc, humGain, lp };
+        scheduleCrackle();
+      } catch (_) {
+        ambNode = null;
+        return;
+      }
+    }
+    if (ambNode) {
+      try {
+        const now = ambNode.ac.currentTime;
+        const highRisk = ambRisk >= 0.3;
+        const targetHum = highRisk ? Math.min(0.022, 0.009 + (ambRisk - 0.3) * 0.03) : 0.0001;
+        ambNode.humGain.gain.setTargetAtTime(targetHum, now, 0.18);
+        ambNode.lp.frequency.setTargetAtTime(highRisk ? 330 : 250, now, 0.18);
+      } catch (_) {}
+    }
+  }
+
+  function getFurnaceAnchor(anchorRect) {
+    if (anchorRect && typeof anchorRect.left === 'number') {
+      return {
+        x: anchorRect.left + anchorRect.width * 0.5,
+        y: anchorRect.top + anchorRect.height * 0.5,
+        rect: anchorRect
+      };
+    }
+    const pillEl = document.getElementById('fsPillAnchor');
+    const fireEl = document.getElementById('fsLivingFire');
+    const stageEl = document.getElementById('fsSceneStage');
+    const r = safeRect(pillEl) || safeRect(fireEl) || safeRect(stageEl);
+    if (r) {
+      return {
+        x: r.left + r.width * 0.5,
+        y: r.top + r.height * (pillEl ? 0.52 : 0.45),
+        rect: r
+      };
+    }
+    return { x: viewW * 0.5, y: viewH * 0.44, rect: null };
+  }
+
+  function startLoop() {
+    if (rafId || isReducedMotion()) return;
+    lastFrameAt = performance.now();
+    rafId = window.requestAnimationFrame(tickFrame);
+  }
+
+  function tickFrame(now) {
+    const dt = Math.min(0.05, Math.max(0.008, (now - lastFrameAt) / 1000));
+    lastFrameAt = now;
+    if (!ctx || !fxCanvas) {
+      rafId = 0;
+      return;
+    }
+
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const ring = rings[i];
+      ring.age += dt;
+      const p = ring.age / ring.life;
+      if (p >= 1) {
+        rings.splice(i, 1);
+        continue;
+      }
+      const ease = 1 - Math.pow(1 - p, 3);
+      const radius = ring.r0 + (ring.r1 - ring.r0) * ease;
+      const alpha = (1 - p) * ring.alpha;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = ring.color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = Math.max(1, ring.width * (1 - p * 0.65));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.age += dt;
+      if (pt.age >= pt.life) {
+        particles.splice(i, 1);
+        continue;
+      }
+      const p = pt.age / pt.life;
+      pt.vx *= Math.pow(pt.drag || 0.96, dt * 60);
+      pt.vy = pt.vy * Math.pow(pt.drag || 0.96, dt * 60) + (pt.gravity || 0) * dt;
+      pt.x += pt.vx * dt + Math.sin(pt.age * 9 + pt.seed) * (pt.wobble || 0) * dt;
+      pt.y += pt.vy * dt;
+
+      const alpha = (1 - p) * (pt.alpha != null ? pt.alpha : 0.95);
+      const size = pt.size * (pt.grow ? 1 + p * pt.grow : 1 - p * 0.35);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, Math.max(0.8, size), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (particles.length > 0 || rings.length > 0) {
+      rafId = window.requestAnimationFrame(tickFrame);
+    } else {
+      ctx.clearRect(0, 0, viewW, viewH);
+      rafId = 0;
+    }
+  }
+
+  function spawnEmbers(x, y, count, opts) {
+    if (isReducedMotion()) return;
+    if (!ensureLayer()) return;
+    const o = opts || {};
+    const palette = o.colors || ['#ffcf70', '#ff9642', '#ff6d2e', '#ffe9a6'];
+    for (let i = 0; i < count; i++) {
+      const angle = (o.baseAngle != null ? o.baseAngle : -Math.PI / 2) + (Math.random() - 0.5) * (o.spread != null ? o.spread : 1.35);
+      const speed = (o.minSpeed || 65) + Math.random() * ((o.maxSpeed || 175) - (o.minSpeed || 65));
+      particles.push({
+        x: x + (Math.random() - 0.5) * (o.jitterX || 26),
+        y: y + (Math.random() - 0.5) * (o.jitterY || 14),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        gravity: o.gravity != null ? o.gravity : -26,
+        drag: o.drag || 0.95,
+        wobble: o.wobble != null ? o.wobble : 18,
+        seed: Math.random() * 6.28,
+        size: (o.minSize || 2.1) + Math.random() * ((o.maxSize || 4.8) - (o.minSize || 2.1)),
+        grow: o.grow || 0,
+        life: (o.minLife || 0.38) + Math.random() * ((o.maxLife || 0.78) - (o.minLife || 0.38)),
+        age: 0,
+        alpha: o.alpha != null ? o.alpha : 0.95,
+        color: palette[i % palette.length]
+      });
+    }
+    startLoop();
+  }
+
+  function spawnRing(x, y, opts) {
+    if (isReducedMotion()) return;
+    if (!ensureLayer()) return;
+    const o = opts || {};
+    rings.push({
+      x,
+      y,
+      r0: o.r0 != null ? o.r0 : 14,
+      r1: o.r1 != null ? o.r1 : 96,
+      life: o.life != null ? o.life : 0.36,
+      age: 0,
+      alpha: o.alpha != null ? o.alpha : 0.85,
+      width: o.width != null ? o.width : 3,
+      color: o.color || '#f4c65c'
+    });
+    startLoop();
+  }
+
+  function scheduleCleanup(fn, ms) {
+    const id = setTimeout(() => {
+      activeTimers.delete(id);
+      fn();
+    }, ms);
+    activeTimers.add(id);
+    return id;
+  }
+
+  function spawnFloatText(x, y, text, variant, delayMs) {
+    if (!ensureLayer() || !fxDom) return;
+    const run = () => {
+      if (!fxDom) return;
+      const el = document.createElement('div');
+      el.className = 'fs-fx-float' + (variant ? ' is-' + variant : '');
+      el.textContent = text;
+      const clampedX = Math.max(72, Math.min(viewW - 72, x));
+      const clampedY = Math.max(64, Math.min(viewH - 80, y));
+      el.style.left = clampedX + 'px';
+      el.style.top = clampedY + 'px';
+      fxDom.appendChild(el);
+      scheduleCleanup(() => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, isReducedMotion() ? 900 : 1050);
+    };
+    if (delayMs > 0) scheduleCleanup(run, delayMs);
+    else run();
+  }
+
+  function spawnBannerText(text, variant) {
+    if (!ensureLayer() || !fxDom) return;
+    const anchor = getFurnaceAnchor();
+    const el = document.createElement('div');
+    el.className = 'fs-fx-banner' + (variant ? ' is-' + variant : '');
+    el.textContent = text;
+    el.style.left = Math.max(120, Math.min(viewW - 120, anchor.x)) + 'px';
+    el.style.top = Math.max(76, anchor.y - 76) + 'px';
+    fxDom.appendChild(el);
+    scheduleCleanup(() => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, isReducedMotion() ? 1300 : 1550);
+  }
+
+  function triggerHitFlash(variant) {
+    if (isReducedMotion() || !ensureLayer() || !fxDom) return;
+    const anchor = getFurnaceAnchor();
+    const el = document.createElement('div');
+    el.className = 'fs-fx-flash' + (variant ? ' is-' + variant : '');
+    el.style.left = anchor.x + 'px';
+    el.style.top = anchor.y + 'px';
+    fxDom.appendChild(el);
+    scheduleCleanup(() => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, variant === 'explode' ? 140 : 100);
+  }
+
+  function pulseFireSurge() {
+    if (isReducedMotion()) return;
+    const fireEl = document.getElementById('fsLivingFire');
+    if (!fireEl) return;
+    fireEl.classList.remove('is-surge');
+    void fireEl.offsetWidth;
+    fireEl.classList.add('is-surge');
+    scheduleCleanup(() => {
+      fireEl.classList.remove('is-surge');
+    }, 260);
+  }
+
+  function triggerStageMotion(cls, duration) {
+    if (isReducedMotion()) return;
+    const stage = document.getElementById('fsSceneStage');
+    if (!stage) return;
+    stage.classList.remove('is-fx-shake-light', 'is-fx-shake-damage', 'is-fx-shake-heavy');
+    void stage.offsetWidth;
+    stage.classList.add(cls);
+    scheduleCleanup(() => {
+      stage.classList.remove(cls);
+    }, duration || 280);
+  }
+
+  function popJudgeNumbers(opts) {
+    if (isReducedMotion()) return;
+    const o = opts || {};
+    const turnEl = document.querySelector('#fsFurnaceJudgment [data-judge-turn]');
+    const powerEl = document.querySelector('#fsFurnaceJudgment [data-judge-power]');
+    if (o.turnChanged && turnEl) {
+      turnEl.classList.remove('is-num-pop');
+      void turnEl.offsetWidth;
+      turnEl.classList.add('is-num-pop');
+      scheduleCleanup(() => turnEl.classList.remove('is-num-pop'), 300);
+    }
+    if (o.crossedNode && powerEl && o.nextPower > o.prevPower) {
+      const startVal = Number(o.prevPower || 0);
+      const endVal = Number(o.nextPower || 0);
+      const startAt = performance.now();
+      const dur = 260;
+      function step(now) {
+        if (!document.body.contains(powerEl)) return;
+        const t = Math.min(1, (now - startAt) / dur);
+        powerEl.textContent = String(Math.round(startVal + (endVal - startVal) * (1 - Math.pow(1 - t, 2))));
+        if (t < 1) window.requestAnimationFrame(step);
+        else {
+          powerEl.textContent = String(endVal);
+          powerEl.classList.remove('is-num-pop');
+          void powerEl.offsetWidth;
+          powerEl.classList.add('is-num-pop');
+        }
+      }
+      window.requestAnimationFrame(step);
+    } else if (o.powerChanged && powerEl) {
+      powerEl.classList.remove('is-num-pop');
+      void powerEl.offsetWidth;
+      powerEl.classList.add('is-num-pop');
+      scheduleCleanup(() => powerEl.classList.remove('is-num-pop'), 300);
+    }
+  }
+
+  function spawnToolRelay(tools, anchor) {
+    if (!Array.isArray(tools) || !tools.length || !ensureLayer() || !fxDom) return;
+    const unique = [];
+    const seen = new Set();
+    for (let i = 0; i < tools.length; i++) {
+      const t = tools[i];
+      if (!t || !t.id || seen.has(t.id)) continue;
+      seen.add(t.id);
+      unique.push(t);
+      if (unique.length >= 5) break;
+    }
+    if (!unique.length) return;
+
+    let tray = document.getElementById('fsFxToolTray');
+    if (!tray) {
+      tray = document.createElement('div');
+      tray.className = 'fs-fx-tool-tray';
+      tray.id = 'fsFxToolTray';
+      fxDom.appendChild(tray);
+    }
+
+    const stageRect = safeRect(document.getElementById('fsSceneStage'));
+    const judgeRect = safeRect(document.getElementById('fsFurnaceJudgment'));
+    const isMobile = viewW <= 650;
+    let baseLeft = 14;
+    let baseTop = 64;
+    if (isMobile) {
+      baseLeft = stageRect ? Math.max(10, stageRect.left + 12) : 12;
+      baseTop = stageRect ? Math.max(54, stageRect.top + 42) : 58;
+    } else if (anchor && judgeRect) {
+      baseLeft = Math.max(16, Math.min(judgeRect.left - 186, anchor.x + 56));
+      baseTop = Math.max(62, anchor.y - 84);
+    } else if (stageRect) {
+      baseLeft = Math.max(16, stageRect.left + 20);
+      baseTop = Math.max(60, stageRect.top + 56);
+    }
+
+    tray.style.left = baseLeft + 'px';
+    tray.style.top = baseTop + 'px';
+
+    while (tray.children.length >= 5) {
+      tray.removeChild(tray.firstChild);
+    }
+
+    unique.forEach((tool, idx) => {
+      scheduleCleanup(() => {
+        if (!tray || !document.body.contains(tray)) return;
+        while (tray.children.length >= 5) {
+          tray.removeChild(tray.firstChild);
+        }
+        const badge = document.createElement('div');
+        badge.className = 'fs-fx-tool-badge';
+        if (tool.icon) {
+          const img = document.createElement('img');
+          img.src = tool.icon;
+          img.alt = '';
+          badge.appendChild(img);
+        }
+        const span = document.createElement('span');
+        span.textContent = tool.name || tool.id;
+        badge.appendChild(span);
+        if (tool.effect) {
+          const em = document.createElement('em');
+          em.textContent = tool.effect;
+          badge.appendChild(em);
+        }
+        tray.appendChild(badge);
+        playSfx('relay', { index: idx });
+        popJudgeNumbers({ powerChanged: true });
+        scheduleCleanup(() => {
+          badge.classList.add('is-leaving');
+          scheduleCleanup(() => {
+            if (badge.parentNode) badge.parentNode.removeChild(badge);
+          }, 220);
+        }, 1250);
+      }, idx * 75);
+    });
+  }
+
+  function playAnticipation(durationMs, onDone) {
+    const ms = Number(durationMs || 140);
+    const automated = typeof navigator !== 'undefined' && !!navigator.webdriver;
+    if (isReducedMotion() || automated || ms <= 0) {
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    const fireEl = document.getElementById('fsLivingFire');
+    const pillEl = document.getElementById('fsPillAnchor');
+    if (fireEl) fireEl.classList.add('is-charge');
+    if (pillEl) pillEl.classList.add('is-charging');
+    playSfx('charge', { durationMs: ms });
+    scheduleCleanup(() => {
+      if (fireEl) fireEl.classList.remove('is-charge');
+      if (pillEl) pillEl.classList.remove('is-charging');
+      if (typeof onDone === 'function') onDone();
+    }, ms);
+  }
+
+  function onRefine(payload) {
+    if (!payload) return;
+    if (!ensureLayer()) return;
+    const anchor = getFurnaceAnchor(payload.anchorRect);
+    const outcome = payload.outcome || 'success';
+    const turnGain = Number(payload.turnGain || 0);
+    const turn = Number(payload.turn || 1);
+
+    pulseFireSurge();
+
+    if (payload.protectedBy) {
+      playSfx('protect');
+      spawnRing(anchor.x, anchor.y, { r0: 18, r1: 112, life: 0.44, width: 4, color: '#58b79a' });
+      spawnEmbers(anchor.x, anchor.y, 10, { colors: ['#9ee8cf', '#58b79a', '#e9fff7'], minSpeed: 40, maxSpeed: 120 });
+      spawnFloatText(anchor.x, anchor.y - 38, '护丹', 'protect', 0);
+    }
+
+    if (outcome === 'big' || payload.isBig) {
+      triggerHitFlash('big');
+      triggerStageMotion('is-fx-shake-light', 220);
+      spawnRing(anchor.x, anchor.y, { r0: 16, r1: 118, life: 0.38, width: 4, color: '#ffd977' });
+      spawnEmbers(anchor.x, anchor.y, 20, { colors: ['#fff3bd', '#ffd15c', '#ff9b3d', '#ff6f2c'], minSpeed: 80, maxSpeed: 210 });
+      spawnFloatText(anchor.x, anchor.y - 34, turnGain > 0 ? `大成 +${turnGain}转` : '大成', 'big', 0);
+    } else if (outcome === 'success') {
+      spawnRing(anchor.x, anchor.y, { r0: 12, r1: 72, life: 0.28, width: 2.5, color: '#f3b859' });
+      spawnEmbers(anchor.x, anchor.y, 9, { minSpeed: 55, maxSpeed: 145 });
+      spawnFloatText(anchor.x, anchor.y - 30, turnGain > 0 ? `+${turnGain}转` : '精进', 'success', 0);
+    } else if (outcome === 'hold') {
+      spawnEmbers(anchor.x, anchor.y, 6, { minSpeed: 30, maxSpeed: 85, alpha: 0.65 });
+      if (!payload.protectedBy) {
+        spawnFloatText(anchor.x, anchor.y - 26, '火候维持', 'hold', 0);
+      }
+    } else if (outcome === 'damage') {
+      triggerStageMotion('is-fx-shake-damage', 260);
+      spawnEmbers(anchor.x, anchor.y, 12, {
+        colors: ['#8d786a', '#63534a', '#a85a44', '#c58f74'],
+        spread: 2.6,
+        gravity: 160,
+        minSpeed: 50,
+        maxSpeed: 140,
+        minLife: 0.35,
+        maxLife: 0.65
+      });
+      spawnFloatText(anchor.x, anchor.y - 30, '受损', 'damage', 0);
+    } else if (outcome === 'explode') {
+      triggerHitFlash('explode');
+      triggerStageMotion('is-fx-shake-heavy', 360);
+      spawnRing(anchor.x, anchor.y, { r0: 20, r1: 150, life: 0.42, width: 5, color: '#e85f3a' });
+      spawnEmbers(anchor.x, anchor.y, 16, {
+        colors: ['#4b433f', '#665b55', '#342e2c'],
+        spread: Math.PI * 2,
+        gravity: -40,
+        minSpeed: 40,
+        maxSpeed: 130,
+        minSize: 8,
+        maxSize: 16,
+        grow: 0.9,
+        alpha: 0.55,
+        minLife: 0.55,
+        maxLife: 0.95
+      });
+      spawnEmbers(anchor.x, anchor.y, 26, {
+        colors: ['#ff8744', '#ffcf6e', '#d64527', '#9c301c'],
+        spread: Math.PI * 2,
+        gravity: 190,
+        minSpeed: 90,
+        maxSpeed: 260
+      });
+      spawnFloatText(anchor.x, anchor.y - 36, '炸炉', 'damage', 0);
+    }
+
+    if (payload.crossedNode) {
+      playSfx('node');
+      spawnRing(anchor.x, anchor.y, { r0: 20, r1: 148, life: 0.48, width: 4.5, color: '#ffe082' });
+      const nodeTxt = payload.nodeGain > 0 ? `九转成元 +${payload.nodeGain}` : '九转成元';
+      spawnBannerText(nodeTxt, 'gold');
+    }
+
+    if (payload.ritualJustFilled) {
+      playSfx('node');
+      spawnRing(anchor.x, anchor.y, { r0: 16, r1: 132, life: 0.45, width: 4, color: '#ffd066' });
+      spawnBannerText('九钉蓄满 · 可燃真火', 'gold');
+    }
+
+    if (payload.reachedMilestone) {
+      playSfx('milestone');
+      spawnRing(anchor.x, anchor.y, { r0: 22, r1: 160, life: 0.52, width: 4.5, color: '#ffe48f' });
+      spawnBannerText(payload.milestoneText || '丹成可售！', 'gold');
+      const demandBtn = document.getElementById('btnOpenDemands');
+      if (demandBtn) {
+        demandBtn.classList.remove('is-milestone-flash');
+        void demandBtn.offsetWidth;
+        demandBtn.classList.add('is-milestone-flash');
+        scheduleCleanup(() => demandBtn.classList.remove('is-milestone-flash'), 600);
+      }
+    }
+
+    popJudgeNumbers({
+      turnChanged: turnGain !== 0 || outcome === 'damage',
+      powerChanged: payload.nextPower !== payload.prevPower,
+      prevPower: payload.prevPower,
+      nextPower: payload.nextPower,
+      crossedNode: !!payload.crossedNode
+    });
+
+    if (Array.isArray(payload.triggeredTools) && payload.triggeredTools.length) {
+      spawnToolRelay(payload.triggeredTools, anchor);
+    }
+  }
+
+  function onBatchRefine(payload) {
+    if (!payload) return;
+    if (!ensureLayer()) return;
+    const anchor = getFurnaceAnchor();
+    const steps = Math.max(1, Number(payload.steps || 1));
+    const hits = Math.min(steps, 7);
+    const gained = Number(payload.gained || 0);
+    const label = payload.label || '连催';
+
+    if (isReducedMotion()) {
+      playSfx(payload.bigCount > 0 ? 'big' : 'fan', { streak: payload.endTurn || steps });
+      spawnFloatText(anchor.x, anchor.y - 36, `${label} +${gained}转`, 'big', 0);
+      if (Array.isArray(payload.triggeredTools) && payload.triggeredTools.length) {
+        spawnToolRelay(payload.triggeredTools, anchor);
+      }
+      return;
+    }
+
+    for (let i = 0; i < hits; i++) {
+      scheduleCleanup(() => {
+        playSfx('fan', { streak: i + 1 });
+        pulseFireSurge();
+        spawnEmbers(anchor.x, anchor.y, 7, { minSpeed: 65, maxSpeed: 160 });
+        if (i === hits - 1) {
+          if (payload.bigCount > 0) {
+            playSfx('big');
+            spawnRing(anchor.x, anchor.y, { r0: 16, r1: 120, life: 0.36, width: 4, color: '#ffd977' });
+            triggerStageMotion('is-fx-shake-light', 200);
+          }
+          spawnFloatText(anchor.x, anchor.y - 40, `${label} +${gained}转`, 'big', 0);
+        }
+      }, i * 65);
+    }
+
+    if (Array.isArray(payload.triggeredTools) && payload.triggeredTools.length) {
+      spawnToolRelay(payload.triggeredTools, anchor);
+    }
+  }
+
+  function flyParticleDom(fromRect, toRect, className, durationMs, arcHeight, onArrive) {
+    if (!ensureLayer() || !fxDom) return;
+    if (isReducedMotion()) {
+      if (typeof onArrive === 'function') onArrive();
+      return;
+    }
+    const sx = fromRect ? fromRect.left + fromRect.width * 0.5 : viewW * 0.5;
+    const sy = fromRect ? fromRect.top + fromRect.height * 0.5 : viewH * 0.45;
+    const ex = toRect ? toRect.left + toRect.width * 0.5 : viewW * 0.82;
+    const ey = toRect ? toRect.top + toRect.height * 0.5 : 44;
+
+    const el = document.createElement('div');
+    el.className = className;
+    el.style.left = sx + 'px';
+    el.style.top = sy + 'px';
+    fxDom.appendChild(el);
+
+    const startAt = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - startAt) / durationMs);
+      const ease = 1 - Math.pow(1 - t, 2);
+      const cx = sx + (ex - sx) * ease;
+      const cy = sy + (ey - sy) * ease - Math.sin(t * Math.PI) * arcHeight;
+      el.style.left = cx + 'px';
+      el.style.top = cy + 'px';
+      el.style.transform = `translate(-50%, -50%) scale(${1 - t * 0.25})`;
+      el.style.opacity = t > 0.85 ? String((1 - t) / 0.15) : '1';
+      if (t < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        if (el.parentNode) el.parentNode.removeChild(el);
+        if (typeof onArrive === 'function') onArrive();
+      }
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  function bounceTarget(el) {
+    if (!el || isReducedMotion()) return;
+    el.classList.remove('is-fx-target-pop');
+    void el.offsetWidth;
+    el.classList.add('is-fx-target-pop');
+    scheduleCleanup(() => {
+      el.classList.remove('is-fx-target-pop');
+    }, 320);
+  }
+
+  function onCollect(payload) {
+    if (!ensureLayer()) return;
+    const p = payload || {};
+    const fromRect = p.fromRect || safeRect(document.getElementById('fsPillAnchor'));
+    const targetEl = document.querySelector('[data-stock-tab="products"]') || document.querySelector('.fs-rack-panel') || document.getElementById('fsTopbar');
+    const toRect = p.toRect || safeRect(targetEl);
+    flyParticleDom(fromRect, toRect, 'fs-fx-fly-pill', 360, 54, () => {
+      bounceTarget(targetEl);
+    });
+  }
+
+  function animateCoinNumber(earned) {
+    if (isReducedMotion() || !(earned > 0)) return;
+    const coinEl = document.querySelector('#fsTopbar .fs-coin-pill strong, #fsTopbar [data-coin-value]');
+    if (!coinEl) return;
+    const rawText = (coinEl.textContent || '').replace(/[^\d-]/g, '');
+    const endVal = parseInt(rawText, 10);
+    if (!Number.isFinite(endVal)) return;
+    const startVal = Math.max(0, endVal - earned);
+    const startAt = performance.now();
+    const dur = 300;
+    function step(now) {
+      if (!document.body.contains(coinEl)) return;
+      const t = Math.min(1, (now - startAt) / dur);
+      const cur = Math.round(startVal + (endVal - startVal) * (1 - Math.pow(1 - t, 2)));
+      coinEl.textContent = String(cur);
+      if (t < 1) {
+        window.requestAnimationFrame(step);
+      } else {
+        coinEl.textContent = String(endVal);
+        bounceTarget(coinEl.parentElement || coinEl);
+      }
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  function onSell(payload) {
+    if (!ensureLayer()) return;
+    const p = payload || {};
+    const earned = Number(p.earned || 0);
+    playSfx('sell', { earned });
+
+    const fromEl = document.querySelector('.fs-cust-figure.is-selected') || document.getElementById('fsMain');
+    const fromRect = p.fromRect || safeRect(fromEl);
+    const coinValEl = document.querySelector('#fsTopbar [data-coin-value]');
+    const coinTarget = (coinValEl && coinValEl.parentElement) || document.querySelector('#fsTopbar .fs-coin-pill') || document.getElementById('fsTopbar');
+    const toRect = p.toRect || safeRect(coinTarget);
+
+    const sx = fromRect ? fromRect.left + fromRect.width * 0.5 : viewW * 0.5;
+    const sy = fromRect ? fromRect.top + fromRect.height * 0.45 : viewH * 0.5;
+    if (earned > 0) {
+      spawnFloatText(sx, sy - 20, `+${earned} 钱`, 'gold', 0);
+    }
+
+    const coinCount = earned >= 500 ? 6 : earned >= 150 ? 4 : 3;
+    for (let i = 0; i < coinCount; i++) {
+      scheduleCleanup(() => {
+        const jitterFrom = fromRect
+          ? { left: fromRect.left + (Math.random() - 0.5) * 32, top: fromRect.top + (Math.random() - 0.5) * 20, width: fromRect.width, height: fromRect.height }
+          : null;
+        const latestCoinEl = document.querySelector('#fsTopbar [data-coin-value]');
+        const latestTarget = (latestCoinEl && latestCoinEl.parentElement) || document.querySelector('#fsTopbar .fs-coin-pill') || document.getElementById('fsTopbar');
+        flyParticleDom(jitterFrom, toRect, 'fs-fx-fly-coin', 340, 42 + i * 8, i === coinCount - 1 ? () => bounceTarget(latestTarget) : null);
+      }, i * 48);
+    }
+    window.requestAnimationFrame(() => animateCoinNumber(earned));
+  }
+
+  function onRentPaid(amount) {
+    if (!ensureLayer() || !fxDom) return;
+    playSfx('stamp');
+    const el = document.createElement('div');
+    el.className = 'fs-fx-stamp';
+    el.textContent = '租讫';
+    fxDom.appendChild(el);
+    triggerStageMotion('is-fx-shake-light', 220);
+    scheduleCleanup(() => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, isReducedMotion() ? 950 : 1200);
+    if (amount > 0) {
+      spawnFloatText(viewW * 0.5, viewH * 0.54, `租钱已缴 -${amount}钱`, 'gold', 120);
+    }
+  }
+
+  function setSoundEnabled(val) {
+    soundEnabled = val !== false;
+    if (!soundEnabled) stopAmbience();
+    else if (ambActive && audioUnlocked) syncAmbience({ active: ambActive, riskExplode: ambRisk });
+  }
+
+  window.SpotJuice = {
+    init: ensureLayer,
+    setSoundEnabled,
+    syncAmbience,
+    playAnticipation,
+    playSfx,
+    onRefine,
+    onBatchRefine,
+    onCollect,
+    onSell,
+    onRentPaid
+  };
+})();
+;
 /* === spot-game.js === */
 (() => {
   'use strict';
@@ -1011,8 +2024,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return Math.max(0, TURN_THRESHOLDS.filter(min => (turn || 1) >= min).length - 1);
   }
 
-  function playTone(kind) {
+  function playTone(kind, extra) {
     if (state && state.soundEnabled === false) return;
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.playSfx === 'function') {
+      window.SpotJuice.playSfx(kind, extra);
+      return;
+    }
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -1686,6 +2703,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   let holdRefineActive = false;
   let holdRefineTimer = 0;
   let holdRefineDidAuto = false;
+  let isAnticipating = false;
+  let lastFreshPinIdx = -1;
 
   function stopHoldRefine() {
     holdRefineActive = false;
@@ -1782,6 +2801,15 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (repairActive) pill.repairSteps--;
     pill.riskPeak = Math.max(pill.riskPeak || 0, rawExplode);
     pill.refineCount++;
+    const preYuanNode = pill.yuanNode || 0;
+    const prePotency = pillPotency(pill);
+    const preCharge = state.ritualCharge || 0;
+    const preTriggersLen = (pill.triggers || []).length;
+    const preWasFinal = (pill.turn || 1) >= FINAL_TURN_REQ && prePotency >= FINAL_POTENCY_REQ;
+    const activeCustsBefore = state.customers.filter(c => !c.fulfilled && !c.breached);
+    const preHadMatched = activeCustsBefore.some(c => matchCustomerForPill(c, pill));
+    let stepTurnGain = 0;
+    let stepNodeGain = 0;
 
     const fired = [];
     if (hasTool('ward')) fired.push('ward');
@@ -1852,15 +2880,16 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         pill.triggers.push('逆火符 +2转');
       }
       pill.turn = Math.min(100, pill.turn + turnGain);
+      stepTurnGain = turnGain;
       pill.quality = qualityAtTurn(pill.turn);
       pill.safeStreak++;
       if (isBig) {
         pill.valueFactor *= 1.11;
         hitstop = 'is-hitstop-big';
-        playTone('big');
+        if (!opts.silentRender) playTone('big', { turn: pill.turn });
         triggerGuestBubble('big');
       } else {
-        playTone('step');
+        if (!opts.silentRender) playTone('step', { turn: pill.turn });
       }
       if (pill.proto === 'fierce') pill.valueFactor *= 1.03;
       if (hasTool('fissure_cone') && pill.riskPeak >= 0.3 && (pill.toolUses.fissure || 0) < 7) {
@@ -1893,7 +2922,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           pill.triggers.push('定息香下步 -50%险');
         }
       }
-      playTone('step');
+      if (!opts.silentRender) playTone('hold');
       setTransientFeedback(protectedBy ? '返生鼎符护丹 · 火候维持' : '火候维持', '');
     } else if (outcome === 'damage') {
       pill.safeStreak = 0;
@@ -1933,7 +2962,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         pill.yuanPool += Math.round(preStepValue * rawExplode * 0.85);
         fired.push('reverse_lamp');
       }
-      playTone('step');
+      if (!opts.silentRender) playTone('damage');
       triggerGuestBubble('damage');
       setTransientFeedback(
         crackNoDrop ? `冰裂添纹(${pill.scars}) · 售价 +12%` : `丹体受损 · ${pill.turn} 转`,
@@ -1952,7 +2981,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       state.stats.explosions++;
       hitstop = 'is-hitstop-explode';
-      playTone('explode');
+      if (!opts.silentRender) playTone('explode');
       triggerGuestBubble('explode');
       let refundMsg = '';
       if (hasTool('failed_contract') && pill.costPaid > 0) {
@@ -1992,6 +3021,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           }
         }
         pill.yuanBonus += nodeGain;
+        stepNodeGain += nodeGain;
         pill.yuanPool = 0;
         pill.yuanNode++;
         if (ruler) {
@@ -2016,9 +3046,84 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     }
 
     if (!opts.silentRender) {
+      const nextPotency = pill.ended ? prePotency : pillPotency(pill);
+      const nowFinal = !pill.ended && (pill.turn || 1) >= FINAL_TURN_REQ && nextPotency >= FINAL_POTENCY_REQ;
+      const nowMatched = !pill.ended && activeCustsBefore.some(c => matchCustomerForPill(c, pill));
+      const reachedFinal = !preWasFinal && nowFinal;
+      const reachedCustomer = !preHadMatched && nowMatched;
+      lastFreshPinIdx = (!pill.ended && (state.ritualCharge || 0) > preCharge) ? (state.ritualCharge - 1) : -1;
+
       saveState();
       render(hitstop);
       if (pill.ended) checkRepToolMilestone();
+
+      if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRefine === 'function') {
+        if (typeof window.SpotJuice.setSoundEnabled === 'function') {
+          window.SpotJuice.setSoundEnabled(!(state && state.soundEnabled === false));
+        }
+        const stepTriggers = (pill.triggers || []).slice(preTriggersLen);
+        const toolEffectTag = (tid, defName) => {
+          const matchedLine = stepTriggers.find(line => defName && line.includes(defName));
+          if (matchedLine) {
+            const cleaned = matchedLine.replace(defName, '').trim();
+            if (cleaned) return cleaned;
+          }
+          if (protectedBy && protectedBy.source === tid) return '护丹';
+          if (tid === 'seal' || tid === 'phoenix' || tid === 'guard_casket') return '护丹';
+          if (tid === 'pressure_plate' || tid === 'red_nail' || tid === 'crack_bowl' || tid === 'scar_ruler' || tid === 'reverse_lamp') return '+蓄火';
+          if (tid === 'steady_talisman') return '保底归元';
+          if (tid === 'risk_ruler') return '+4转';
+          if (tid === 'lucky' || tid === 'stone') return '吉运';
+          if (tid === 'ward' || tid === 'repair') return '稳炉';
+          if (tid === 'broken_link') return '续连';
+          if (tid === 'ignite_pearl') return '+5转';
+          if (tid === 'ash_box') return '留余火';
+          if (tid === 'failed_contract') return '返本';
+          return '';
+        };
+        const juiceTools = (state.lastTriggeredTools || []).map(tid => {
+          const def = TOOL_DEFS.find(t => t.id === tid);
+          const name = def ? def.name : tid;
+          return { id: tid, name, icon: toolImagePath(tid), effect: toolEffectTag(tid, name) };
+        });
+        window.SpotJuice.onRefine({
+          outcome,
+          turn: pill.turn,
+          turnGain: stepTurnGain,
+          isBig: outcome === 'big',
+          riskExplode: rawExplode,
+          protectedBy,
+          crossedNode: !pill.ended && (pill.yuanNode || 0) > preYuanNode,
+          nodeGain: stepNodeGain,
+          ritualJustFilled,
+          prevPower: prePotency,
+          nextPower: nextPotency,
+          reachedMilestone: reachedFinal || reachedCustomer,
+          milestoneText: reachedFinal ? '长生仙丹已成！' : reachedCustomer ? '丹成可交客求！' : '',
+          triggeredTools: juiceTools
+        });
+      }
+
+      if (!pill.ended && typeof document !== 'undefined') {
+        const pillAnchor = document.getElementById('fsPillAnchor');
+        if (pillAnchor) {
+          const animCls = outcome === 'big'
+            ? 'is-anim-big'
+            : outcome === 'success'
+              ? 'is-anim-step'
+              : outcome === 'damage'
+                ? 'is-anim-damage'
+                : '';
+          if (animCls) pillAnchor.classList.add(animCls);
+          if (protectedBy) pillAnchor.classList.add('is-anim-protect');
+          if (animCls || protectedBy) {
+            setTimeout(() => {
+              if (animCls) pillAnchor.classList.remove(animCls);
+              if (protectedBy) pillAnchor.classList.remove('is-anim-protect');
+            }, 340);
+          }
+        }
+      }
 
       if (!pill.ended) {
         const btn = document.getElementById('btnRefine');
@@ -2039,6 +3144,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const startTurn = pill.turn;
     let steps = 0;
     let bigCount = 0;
+    const batchToolIds = new Set();
     while (state.furnace && !state.furnace.ended && state.furnace.turn < 100 && !state.finished) {
       const activeCount = kind === 'buffer' ? state.furnace.safeBuffer : state.furnace.ritualSafe;
       if (!(activeCount > 0)) break;
@@ -2047,6 +3153,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (!out) break;
       steps++;
       if (out === 'big') bigCount++;
+      (state.lastTriggeredTools || []).forEach(tid => batchToolIds.add(tid));
       if (!wasFinal && state.furnace && !state.furnace.ended && state.furnace.turn >= FINAL_TURN_REQ && pillPotency(state.furnace) >= FINAL_POTENCY_REQ) break;
     }
     const endTurn = state.furnace ? state.furnace.turn : startTurn;
@@ -2056,9 +3163,27 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       `${label} ${steps} 步 · +${gained}转${bigCount ? `（大成×${bigCount}）` : ''} · 当前 ${endTurn} 转`,
       'good'
     );
-    playTone('big');
     saveState();
     render('is-hitstop-big');
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onBatchRefine === 'function') {
+      if (typeof window.SpotJuice.setSoundEnabled === 'function') {
+        window.SpotJuice.setSoundEnabled(!(state && state.soundEnabled === false));
+      }
+      const juiceTools = [...batchToolIds].map(tid => {
+        const def = TOOL_DEFS.find(t => t.id === tid);
+        return { id: tid, name: def ? def.name : tid, icon: toolImagePath(tid) };
+      });
+      window.SpotJuice.onBatchRefine({
+        label,
+        steps,
+        gained,
+        bigCount,
+        endTurn,
+        triggeredTools: juiceTools
+      });
+    } else {
+      playTone('big');
+    }
     if (state.furnace?.ended) checkRepToolMilestone();
     return steps;
   }
@@ -2105,6 +3230,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       render();
       return;
     }
+    const fromEl = typeof document !== 'undefined' ? document.getElementById('fsPillAnchor') : null;
+    const fromRect = fromEl && typeof fromEl.getBoundingClientRect === 'function' ? fromEl.getBoundingClientRect() : null;
     finalizePillForSale(pill);
     state.furnace = null;
     state.rack.push(pill);
@@ -2113,6 +3240,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     stockTab = 'products';
     saveState();
     render();
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onCollect === 'function') {
+      window.SpotJuice.onCollect({ fromRect });
+    }
+    playTone('collect');
     checkRepToolMilestone();
   }
 
@@ -2148,7 +3279,14 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     state.todaySummary.sold = (state.todaySummary.sold || 0) + 1;
     state.todaySummary.earned = (state.todaySummary.earned || 0) + earned;
     showToast(`${label} +${earned} 钱`);
-    playTone('sell');
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onSell === 'function') {
+      if (typeof window.SpotJuice.setSoundEnabled === 'function') {
+        window.SpotJuice.setSoundEnabled(!(state && state.soundEnabled === false));
+      }
+      window.SpotJuice.onSell({ earned, label });
+    } else {
+      playTone('sell');
+    }
   }
 
   function recordChronicle(title, text) {
@@ -2501,6 +3639,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (state.coins >= rent.amount) {
         state.coins -= rent.amount;
         rentNotice = `第 ${state.day} 天考核租钱已缴清（-${rent.amount} 钱）`;
+        if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRentPaid === 'function') {
+          window.SpotJuice.onRentPaid(rent.amount);
+        }
       } else {
         state.misses++;
         rentTone = 'bad';
@@ -3046,7 +4187,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <div class="fs-top-stats">
           <span>第<strong>${state.day}</strong>天</span>
           <span class="fs-stat-sep">·</span>
-          <span><strong>${state.coins}</strong>钱${state.debtCoins ? `(欠${state.debtCoins})` : ''}</span>
+          <span><strong data-coin-value>${state.coins}</strong>钱${state.debtCoins ? `(欠${state.debtCoins})` : ''}</span>
           <span class="fs-stat-sep fs-hide-xs">·</span>
           <span class="fs-hide-xs">声望<strong>${state.rep}/10</strong></span>
           <span class="fs-stat-sep">·</span>
@@ -3104,6 +4245,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     });
     document.getElementById('btnToggleSound')?.addEventListener('click', () => {
       state.soundEnabled = !state.soundEnabled;
+      if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.setSoundEnabled === 'function') {
+        window.SpotJuice.setSoundEnabled(state.soundEnabled);
+      }
       saveState();
       renderTopbar();
     });
@@ -3144,7 +4288,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <path class="fs-rite-line" d="${pathD}" />
         ${pts.map(p => {
           const lit = p.idx < charge;
-          const cls = `fs-rite-pin ${lit ? (isRush ? 'is-rush' : 'is-lit') : ''}`;
+          const fresh = lit && p.idx === lastFreshPinIdx;
+          const cls = `fs-rite-pin ${lit ? (isRush ? 'is-rush' : 'is-lit') : ''} ${fresh ? 'is-fresh' : ''}`;
           if (p.idx === 4) {
             return `<polygon class="${cls}" points="${p.x},${p.y - 5.2} ${p.x + 5.2},${p.y} ${p.x},${p.y + 5.2} ${p.x - 5.2},${p.y}" />`;
           }
@@ -3186,8 +4331,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           <div>
             <span class="fs-judge-caption">${pill.craftKind ? esc(pill.name) : '药力'}</span>
             <div class="fs-judge-power-row">
-              <strong class="fs-power-num fs-num">${potency}</strong>
-              <span class="fs-num">${pill.turn}转</span>
+              <strong class="fs-power-num fs-num" data-judge-power>${potency}</strong>
+              <span class="fs-num" data-judge-turn>${pill.turn}转</span>
               <span class="fs-proto-seal ${PROTOTYPES[pill.proto].cls}">${PROTOTYPES[pill.proto].label}</span>
               ${pill.scars ? `<span class="fs-proto-seal proto-fierce">裂${pill.scars}</span>` : ''}
             </div>
@@ -3662,6 +4807,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const pill = state.furnace;
     const isBrewing = !!(pill && !pill.ended);
     const probs = isBrewing ? computeProbs(pill) : { available: false };
+    const riskExplode = isBrewing && probs.risk ? probs.risk.explode : 0;
+    const riskCls = riskExplode >= 0.45 ? 'is-risk-critical' : riskExplode >= 0.25 ? 'is-risk-high' : '';
+    const auraTier = isBrewing ? qualityAtTurn(pill.turn || 1) : 0;
     const activeCustomers = state.customers.filter(c => !c.fulfilled && !c.breached);
     const matchedCustomers = isBrewing ? activeCustomers.filter(c => matchCustomerForPill(c, pill)) : [];
     const bestCust = matchedCustomers.find(c => c.kind === 'treasure') || matchedCustomers.reduce((best, cur) => (!best || pillMarketQuote(pill, cur) > pillMarketQuote(pill, best) ? cur : best), null);
@@ -3671,70 +4819,123 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const heldDef = heldPrimer ? getPrimerDef(heldPrimer.primerId) : null;
     const heldLabel = heldPrimer ? (heldPrimer.tier === 'free_grass' ? '免费粗草' : heldPrimer.useCredit ? `赊引·${heldDef.name.replace('主引', '')}` : heldDef.name.replace('主引', '')) : '';
 
-    main.innerHTML = `
-      <div class="fs-work-shell ${isBrewing ? 'is-mobile-brewing' : ''}">
-        <section class="fs-scene-stage is-furnace ${isBrewing && pill.ritualSafe > 0 ? 'is-rushing' : ''} ${hitstop || ''}" id="fsSceneStage">
-          <img class="fs-stage-bg is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
-          <img class="fs-stage-bg is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
-          ${isBrewing ? `
-            <img class="fs-stage-front is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-front.webp" alt="" draggable="false" />
-            <img class="fs-stage-front is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-front.webp" alt="" draggable="false" />
-          ` : ''}
-          <div class="fs-living-fire" id="fsLivingFire" aria-hidden="true"></div>
-          ${renderRiteArcSvg()}
-
-          ${!isBrewing ? `
-            <button type="button" class="fs-mouth-hotspot ${heldPrimer ? 'is-target-lit' : ''}" id="btnFurnaceMouth" aria-label="${heldPrimer ? `投入${heldLabel}` : '丹炉炉口'}">
-              ${heldPrimer ? `<span class="fs-mouth-tag">点击炉口 · 投入${esc(heldLabel)}</span>` : ''}
-            </button>
-            ${heldPrimer ? `<button type="button" class="fs-btn-sm fs-put-back-btn" id="btnCancelHold">放回</button>` : ''}
-          ` : `
-            <div class="fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''}" id="fsPillAnchor">
-              <div class="fs-pill-bed">
-                <canvas class="fs-pill-canvas" data-pill-canvas="furnace" width="160" height="160"></canvas>
-              </div>
-            </div>
-          `}
-
-          <div class="fs-fire-anchor" id="fsFireAnchor">
-            ${currentTutorialBadge('fire')}
-            ${isBrewing ? `
-              <button type="button" class="${(pill.safeBuffer > 0 || (state.ritualCharge >= 9 && pill.ritualSafe === 0)) && pill.turn < 100 ? 'fs-btn-gold' : 'fs-btn-primary'} fs-fire-btn" id="btnRefine" ${pill.turn >= 100 ? 'disabled' : ''}>
-                ${pill.turn >= 100 ? '百转已成' : pill.safeBuffer > 0 ? `安全连催 · 剩${pill.safeBuffer}` : pill.ritualSafe > 0 ? `真火连催 · 剩${pill.ritualSafe}` : state.ritualCharge >= 9 ? '点火门 · 燃符连打' : '点火门 · 催炼'}
-              </button>
-              <div class="fs-empty-hearth-note" id="holdRefineHint">${holdRefineActive ? '连催中 · 松手或遇变即停' : '按住可连催 · 遇变即停'}</div>
-              ${hasTool('ignite_pearl') && state.ritualCharge >= 9 && !pill.ritualSafe && (pill.toolUses.ignite || 0) < 2 && pill.turn >= 9 && computeProbs(pill).risk.explode >= 0.3 ? '<button type="button" class="fs-btn-sm" id="btnWagerRefine">引爆珠 · 留符催炼</button>' : ''}
-            ` : (() => {
-              const ls = state.lastStart;
-              const lsDef = ls && ls.tier !== 'free_grass' ? getPrimerDef(ls.primerId) : null;
-              const canRepeat = !heldPrimer && ls && lsDef && (!state.tutorial.active || state.tutorial.step >= 2) &&
-                (ls.tier !== 'heavy' || (!lsDef.isCraft && state.rep > 2));
-              const repeatCost = canRepeat ? effectivePrimerPrice(lsDef, ls.tier) : 0;
-              const repeatBtn = canRepeat && state.coins >= repeatCost
-                ? `<button type="button" class="fs-btn-sm fs-repeat-btn" id="btnRepeatLastPrimer">沿用上炉：${esc(lsDef.name.replace('主引', ''))}（${ls.tier === 'heavy' ? '重料' : '常规'} · ${repeatCost}钱）</button>`
-                : '';
-              return `${repeatBtn}<div class="fs-empty-hearth-note">${pill?.endReason === 'explode' ? '丹散炉息 · 从药匣再取药引 · ' : ''}灰烬匣余火 ${state.ashCarry || 0}${state.ashTurnCarry ? ` · 下炉继承${state.ashTurnCarry}转` : ''} · 符钉 ${state.ritualCharge}/9${hasTool('material_pouch') && state.pouchRiskStacks ? ` · 余料囊减炸 ${state.pouchRiskStacks}/5层` : ''}${hasTool('stock_talisman') && state.talismanPotencyStacks ? ` · 进货符增力 ${state.talismanPotencyStacks}/5层` : ''}${hasTool('client_contract') && state.clientContractStacks ? ` · 客契减炸 ${state.clientContractStacks}/4层` : ''}${hasTool('market_tag') && (state.marketTagSales || 0) >= 6 ? ' · 市价签+6成/大' : ''}</div>`;
-            })()}
-          </div>
-
-          ${bubbleValid ? `
-            <div class="fs-guest-bubble" role="status">
-              <img src="${esc(state.guestBubble.portrait)}" alt="" />
-              <div><strong>${esc(state.guestBubble.name)}</strong><span>${esc(state.guestBubble.text)}</span></div>
-            </div>
-          ` : ''}
-
-          ${feedbackValid ? `
-            <div class="fs-float-feedback ${state.lastFeedback.tone ? 'tone-' + state.lastFeedback.tone : ''}" id="fsFloatFeedback">
-              ${esc(state.lastFeedback.text)}
-            </div>
-          ` : ''}
-        </section>
-
-        ${isBrewing ? renderFurnaceJudgmentHtml(pill, probs, matchedCustomers, bestCust, bestQuote) : ''}
-        ${renderStockPanelHtml()}
-      </div>
+    const fireInnerHtml = `
+      ${currentTutorialBadge('fire')}
+      ${isBrewing ? `
+        <button type="button" class="${(pill.safeBuffer > 0 || (state.ritualCharge >= 9 && pill.ritualSafe === 0)) && pill.turn < 100 ? 'fs-btn-gold' : 'fs-btn-primary'} fs-fire-btn" id="btnRefine" ${pill.turn >= 100 ? 'disabled' : ''}>
+          ${pill.turn >= 100 ? '百转已成' : pill.safeBuffer > 0 ? `安全连催 · 剩${pill.safeBuffer}` : pill.ritualSafe > 0 ? `真火连催 · 剩${pill.ritualSafe}` : state.ritualCharge >= 9 ? '点火门 · 燃符连打' : '点火门 · 催炼'}
+        </button>
+        <div class="fs-empty-hearth-note" id="holdRefineHint">${holdRefineActive ? '连催中 · 松手或遇变即停' : '按住可连催 · 遇变即停'}</div>
+        ${hasTool('ignite_pearl') && state.ritualCharge >= 9 && !pill.ritualSafe && (pill.toolUses.ignite || 0) < 2 && pill.turn >= 9 && computeProbs(pill).risk.explode >= 0.3 ? '<button type="button" class="fs-btn-sm" id="btnWagerRefine">引爆珠 · 留符催炼</button>' : ''}
+      ` : (() => {
+        const ls = state.lastStart;
+        const lsDef = ls && ls.tier !== 'free_grass' ? getPrimerDef(ls.primerId) : null;
+        const canRepeat = !heldPrimer && ls && lsDef && (!state.tutorial.active || state.tutorial.step >= 2) &&
+          (ls.tier !== 'heavy' || (!lsDef.isCraft && state.rep > 2));
+        const repeatCost = canRepeat ? effectivePrimerPrice(lsDef, ls.tier) : 0;
+        const repeatBtn = canRepeat && state.coins >= repeatCost
+          ? `<button type="button" class="fs-btn-sm fs-repeat-btn" id="btnRepeatLastPrimer">沿用上炉：${esc(lsDef.name.replace('主引', ''))}（${ls.tier === 'heavy' ? '重料' : '常规'} · ${repeatCost}钱）</button>`
+          : '';
+        return `${repeatBtn}<div class="fs-empty-hearth-note">${pill?.endReason === 'explode' ? '丹散炉息 · 从药匣再取药引 · ' : ''}灰烬匣余火 ${state.ashCarry || 0}${state.ashTurnCarry ? ` · 下炉继承${state.ashTurnCarry}转` : ''} · 符钉 ${state.ritualCharge}/9${hasTool('material_pouch') && state.pouchRiskStacks ? ` · 余料囊减炸 ${state.pouchRiskStacks}/5层` : ''}${hasTool('stock_talisman') && state.talismanPotencyStacks ? ` · 进货符增力 ${state.talismanPotencyStacks}/5层` : ''}${hasTool('client_contract') && state.clientContractStacks ? ` · 客契减炸 ${state.clientContractStacks}/4层` : ''}${hasTool('market_tag') && (state.marketTagSales || 0) >= 6 ? ' · 市价签+6成/大' : ''}</div>`;
+      })()}
     `;
+
+    const existingStage = document.getElementById('fsSceneStage');
+    const canReuseBrewingStage = isBrewing &&
+      existingStage &&
+      existingStage.classList.contains('is-furnace') &&
+      existingStage.dataset.brewing === '1' &&
+      document.getElementById('fsPillAnchor') &&
+      document.getElementById('fsFireAnchor');
+
+    if (canReuseBrewingStage) {
+      existingStage.className = `fs-scene-stage is-furnace ${pill.ritualSafe > 0 ? 'is-rushing' : ''} ${riskCls} ${hitstop || ''}`.trim();
+      const oldArc = document.getElementById('fsRiteArc');
+      if (oldArc) oldArc.outerHTML = renderRiteArcSvg();
+      const pillAnchor = document.getElementById('fsPillAnchor');
+      if (pillAnchor) {
+        pillAnchor.className = `fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''} ${riskCls}`.trim();
+        pillAnchor.dataset.auraTier = String(auraTier);
+      }
+      const fireAnchor = document.getElementById('fsFireAnchor');
+      if (fireAnchor) fireAnchor.innerHTML = fireInnerHtml;
+
+      const oldBubble = existingStage.querySelector('.fs-guest-bubble');
+      if (oldBubble) oldBubble.remove();
+      if (bubbleValid) {
+        existingStage.insertAdjacentHTML('beforeend', `
+          <div class="fs-guest-bubble" role="status">
+            <img src="${esc(state.guestBubble.portrait)}" alt="" />
+            <div><strong>${esc(state.guestBubble.name)}</strong><span>${esc(state.guestBubble.text)}</span></div>
+          </div>
+        `);
+      }
+
+      const oldFb = document.getElementById('fsFloatFeedback');
+      if (oldFb) oldFb.remove();
+      if (feedbackValid) {
+        existingStage.insertAdjacentHTML('beforeend', `
+          <div class="fs-float-feedback ${state.lastFeedback.tone ? 'tone-' + state.lastFeedback.tone : ''}" id="fsFloatFeedback">
+            ${esc(state.lastFeedback.text)}
+          </div>
+        `);
+      }
+
+      const oldJudge = document.getElementById('fsFurnaceJudgment');
+      if (oldJudge) oldJudge.outerHTML = renderFurnaceJudgmentHtml(pill, probs, matchedCustomers, bestCust, bestQuote);
+      const oldStock = main.querySelector('.fs-stock-panel');
+      if (oldStock) oldStock.outerHTML = renderStockPanelHtml();
+    } else {
+      main.innerHTML = `
+        <div class="fs-work-shell ${isBrewing ? 'is-mobile-brewing' : ''}">
+          <section class="fs-scene-stage is-furnace ${isBrewing && pill.ritualSafe > 0 ? 'is-rushing' : ''} ${riskCls} ${hitstop || ''}" id="fsSceneStage" data-brewing="${isBrewing ? '1' : '0'}">
+            <img class="fs-stage-bg is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
+            <img class="fs-stage-bg is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
+            ${isBrewing ? `
+              <img class="fs-stage-front is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-front.webp" alt="" draggable="false" />
+              <img class="fs-stage-front is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-front.webp" alt="" draggable="false" />
+            ` : ''}
+            <div class="fs-living-fire" id="fsLivingFire" aria-hidden="true"></div>
+            ${renderRiteArcSvg()}
+
+            ${!isBrewing ? `
+              <button type="button" class="fs-mouth-hotspot ${heldPrimer ? 'is-target-lit' : ''}" id="btnFurnaceMouth" aria-label="${heldPrimer ? `投入${heldLabel}` : '丹炉炉口'}">
+                ${heldPrimer ? `<span class="fs-mouth-tag">点击炉口 · 投入${esc(heldLabel)}</span>` : ''}
+              </button>
+              ${heldPrimer ? `<button type="button" class="fs-btn-sm fs-put-back-btn" id="btnCancelHold">放回</button>` : ''}
+            ` : `
+              <div class="fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''} ${riskCls}" id="fsPillAnchor" data-aura-tier="${auraTier}">
+                <div class="fs-pill-bed">
+                  <div class="fs-pill-aura" aria-hidden="true"></div>
+                  <canvas class="fs-pill-canvas" data-pill-canvas="furnace" width="160" height="160"></canvas>
+                </div>
+              </div>
+            `}
+
+            <div class="fs-fire-anchor" id="fsFireAnchor">
+              ${fireInnerHtml}
+            </div>
+
+            ${bubbleValid ? `
+              <div class="fs-guest-bubble" role="status">
+                <img src="${esc(state.guestBubble.portrait)}" alt="" />
+                <div><strong>${esc(state.guestBubble.name)}</strong><span>${esc(state.guestBubble.text)}</span></div>
+              </div>
+            ` : ''}
+
+            ${feedbackValid ? `
+              <div class="fs-float-feedback ${state.lastFeedback.tone ? 'tone-' + state.lastFeedback.tone : ''}" id="fsFloatFeedback">
+                ${esc(state.lastFeedback.text)}
+              </div>
+            ` : ''}
+          </section>
+
+          ${isBrewing ? renderFurnaceJudgmentHtml(pill, probs, matchedCustomers, bestCust, bestQuote) : ''}
+          ${renderStockPanelHtml()}
+        </div>
+      `;
+    }
+    lastFreshPinIdx = -1;
 
     hydrateAllCanvases();
     positionSceneAnchors();
@@ -3766,13 +4967,24 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         holdRefineDidAuto = false;
         return;
       }
+      if (isAnticipating) return;
       if (!state.furnace || state.furnace.ended || state.furnace.turn >= 100) return;
       if (state.furnace.safeBuffer > 0) {
         activateSafeBuffer();
       } else if (state.ritualCharge >= 9 && state.furnace.ritualSafe === 0) {
         activateRush();
       } else {
-        refineStep();
+        const curProbs = computeProbs(state.furnace);
+        const highRisk = !curProbs.safeRun && curProbs.risk && curProbs.risk.explode >= 0.30;
+        if (highRisk && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.playAnticipation === 'function') {
+          isAnticipating = true;
+          window.SpotJuice.playAnticipation(140, () => {
+            isAnticipating = false;
+            refineStep();
+          });
+        } else {
+          refineStep();
+        }
       }
     });
     document.getElementById('btnWagerRefine')?.addEventListener('click', refineStep);
@@ -4269,6 +5481,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     else if (state.view === 'counter') renderCounterView();
     else if (state.view === 'furnace') renderFurnaceView(hitstop);
     else renderRoomView();
+
+    if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.syncAmbience === 'function') {
+      const p = state.furnace;
+      const brewing = !state.finished && !!(p && !p.ended) && (state.view === 'furnace' || state.view === 'room');
+      const rExplode = brewing ? (computeProbs(p).risk?.explode || 0) : 0;
+      window.SpotJuice.syncAmbience({ active: brewing, riskExplode: rExplode });
+    }
   }
 
   window.addEventListener('resize', () => {
