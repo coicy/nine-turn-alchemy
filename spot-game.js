@@ -445,6 +445,9 @@
       heavyDiscountCharges: 0,
       pouchRiskStacks: 0,
       talismanPotencyStacks: 0,
+      marketTagSales: 0,
+      clientContractStacks: 0,
+      imperialPrepSeen: false,
       selectedPrimer: 'warm_wood',
       primerTab: 'pill',
       selectedTier: 'regular',
@@ -511,6 +514,9 @@
         if (!Number.isFinite(raw.heavyDiscountCharges)) raw.heavyDiscountCharges = raw.heavyDiscount > 0 ? 1 : 0;
         if (!Number.isFinite(raw.pouchRiskStacks)) raw.pouchRiskStacks = 0;
         if (!Number.isFinite(raw.talismanPotencyStacks)) raw.talismanPotencyStacks = 0;
+        if (!Number.isFinite(raw.marketTagSales)) raw.marketTagSales = 0;
+        if (!Number.isFinite(raw.clientContractStacks)) raw.clientContractStacks = 0;
+        if (raw.imperialPrepSeen === undefined) raw.imperialPrepSeen = raw.day >= 12;
         if (!raw.runMetrics || typeof raw.runMetrics !== 'object') {
           raw.runMetrics = {
             startedAt: Date.now(),
@@ -612,13 +618,14 @@
     if (hasTool('pressure_plate')) explode *= 1.02;
     if (hasTool('red_nail') && pill.turn >= 6) explode *= 1.02;
     if (hasTool('fissure_cone') && pill.turn >= 9) explode *= 1.00;
-    if (hasTool('scorch_seal') && (pill.scars || 0) > 0) explode *= Math.max(0.1, 1 - 0.12 * Math.min(4, pill.scars));
+    if (hasTool('scorch_seal') && (pill.scars || 0) > 0) explode *= Math.max(0.1, 1 - 0.09 * Math.min(4, pill.scars));
     if ((pill.pouchStacks || 0) > 0) explode *= Math.pow(0.91, pill.pouchStacks);
+    if ((pill.contractStacks || 0) > 0) explode *= Math.pow(0.93, pill.contractStacks);
     if (hasTool('repair') && pill.repairSteps > 0) explode *= 0.55;
     explode = Math.max(0, Math.min(0.85, explode));
 
-    let successW = 49 + (hasTool('stone') ? 16 : 0);
-    let bigW = 8.2 + (hasTool('lucky') ? 14 : 0);
+    let successW = 49 + (hasTool('stone') ? 16 : 0) + (pill.marketTagActive ? 6 : 0);
+    let bigW = 8.2 + (hasTool('lucky') ? 14 : 0) + (pill.marketTagActive ? 6 : 0);
     let holdW = 25 + (pill.proto === 'steady' ? 5 : 0);
     let damageW = 8.2 + (pill.proto === 'crack' ? 4 : 0);
     const safeRun = (pill.ritualSafe || 0) > 0 || (pill.safeBuffer || 0) > 0;
@@ -777,6 +784,8 @@
     const startQuality = qualityAtTurn(startTurn);
     const pouchStacks = hasTool('material_pouch') ? Math.min(5, state.pouchRiskStacks || 0) : 0;
     const talismanStacks = hasTool('stock_talisman') ? Math.min(5, state.talismanPotencyStacks || 0) : 0;
+    const contractStacks = hasTool('client_contract') ? Math.min(4, state.clientContractStacks || 0) : 0;
+    const marketTagActive = hasTool('market_tag') && (state.marketTagSales || 0) >= 6;
     const primerPotencyMult = (tier === 'free_grass' || !Number.isFinite(primer.potencyMult)) ? 1.0 : primer.potencyMult;
     const talismanMult = talismanStacks > 0 ? Math.pow(1.10, talismanStacks) : 1.0;
     const startFactor = (tier === 'heavy' ? 1.25 : 1.0) * primerPotencyMult * talismanMult;
@@ -825,6 +834,8 @@
       safeBuffer: safeBuf,
       pouchStacks,
       talismanStacks,
+      contractStacks,
+      marketTagActive,
       toolUses: {},
       triggers: [],
       lastOutcome: '',
@@ -1095,7 +1106,7 @@
             pill.triggers.push('逆火符立刻 +1转');
           }
         }
-        if (hasTool('crack_bowl')) { pill.yuanPool += Math.max(6, Math.round(preStepValue * 0.30)); fired.push('crack_bowl'); }
+        if (hasTool('crack_bowl')) { pill.yuanPool += Math.max(6, Math.round(preStepValue * 0.24)); fired.push('crack_bowl'); }
         if (hasTool('scar_ruler')) { pill.yuanPool += Math.max(3 * pill.scars, Math.round(0.15 * pill.scars * preStepValue)); fired.push('scar_ruler'); }
       }
       if (hasTool('reverse_lamp')) {
@@ -1144,7 +1155,7 @@
         if (hasTool('pressure_plate')) { yieldRate *= 1.65; fired.push('pressure_plate'); }
         if (hasTool('red_nail') && preStepValue >= 120) { yieldRate *= 1.75; fired.push('red_nail'); }
         if (hasTool('fissure_cone') && preStepValue >= 180) { yieldRate *= 1.55; fired.push('fissure_cone'); }
-        if (hasTool('scorch_seal')) yieldRate *= 1 + 0.30 * Math.min(4, pill.scars);
+        if (hasTool('scorch_seal')) yieldRate *= 1 + 0.24 * Math.min(4, pill.scars);
         pill.yuanPool += pill.value * yieldRate;
         pill.yuanHigh = pill.value;
       }
@@ -1388,6 +1399,12 @@
         state.heavyDiscountCount++;
       }
       state.talismanPotencyStacks = Math.min(5, (state.talismanPotencyStacks || 0) + 1);
+    }
+    if (hasTool('market_tag')) {
+      state.marketTagSales = Math.min(6, (state.marketTagSales || 0) + 1);
+    }
+    if (hasTool('client_contract') && cust.nature && cust.nature === pill.nature) {
+      state.clientContractStacks = Math.min(4, (state.clientContractStacks || 0) + 1);
     }
     const repGain = cust.kind === 'milestone' || cust.kind === 'rich' || (pill.turn || 1) >= 10 ? 1 : 0;
     if (repGain > 0) state.rep = Math.min(10, state.rep + repGain);
@@ -1715,6 +1732,17 @@
         cid: `imperial-notice-${state.day}`, name: state.day === 18 ? '宫廷传讯人' : '过路客',
         portrait: 'assets/warm-cinnabar/gao-quan.webp', noteStyle: 'guard', kind: 'notice',
         tag: state.day === 18 ? '宫廷传讯' : '坊间传闻', intro: imperialNotice, fulfilled: false
+      });
+    }
+    if (state.day === 12) {
+      state.imperialPrepSeen = true;
+      const prepNotice = `第21天终考须交长生仙丹（同丹达到${FINAL_TURN_REQ}转且药力${FINAL_POTENCY_REQ}），接下来9天可趁早扩法器槽、集齐核心法器并备重料冲长炉。`;
+      recordChronicle('丹会风声', prepNotice);
+      imperialNotice = imperialNotice ? `${imperialNotice} ${prepNotice}` : prepNotice;
+      state.customers.unshift({
+        cid: 'imperial-prep-12', name: '丹会执事',
+        portrait: 'assets/warm-cinnabar/gao-quan.webp', noteStyle: 'guard', kind: 'notice',
+        tag: '丹会风声', intro: prepNotice, fulfilled: false
       });
     }
     if (state.tutorial.active) {
@@ -2350,7 +2378,7 @@
         </div>
 
         ${heavyCollectBlocked ? '<div class="fs-match-line fs-num" id="heavyCollectHint">重料至少催炼 1 次方可收丹</div>' : ''}
-        ${((pill.pouchStacks || 0) > 0 || (pill.talismanStacks || 0) > 0) ? `<div class="fs-match-line fs-num" id="econStacksHint">${pill.pouchStacks ? `余料囊减炸 ${pill.pouchStacks}/5层` : ''}${pill.pouchStacks && pill.talismanStacks ? ' · ' : ''}${pill.talismanStacks ? `进货符增力 ${pill.talismanStacks}/5层` : ''}</div>` : ''}
+        ${((pill.pouchStacks || 0) > 0 || (pill.talismanStacks || 0) > 0 || (pill.contractStacks || 0) > 0 || pill.marketTagActive) ? `<div class="fs-match-line fs-num" id="econStacksHint">${[pill.pouchStacks ? `余料囊减炸 ${pill.pouchStacks}/5层` : '', pill.talismanStacks ? `进货符增力 ${pill.talismanStacks}/5层` : '', pill.contractStacks ? `客契减炸 ${pill.contractStacks}/4层` : '', pill.marketTagActive ? '市价签+6成/大' : ''].filter(Boolean).join(' · ')}</div>` : ''}
 
         ${matchedCustomers.length > 0 && bestCust ? `
           <div class="fs-match-line fs-num">
@@ -2856,9 +2884,17 @@
               </button>
               <div class="fs-empty-hearth-note" id="holdRefineHint">${holdRefineActive ? '连催中 · 松手或遇变即停' : '按住可连催 · 遇变即停'}</div>
               ${hasTool('ignite_pearl') && state.ritualCharge >= 9 && !pill.ritualSafe && (pill.toolUses.ignite || 0) < 2 && pill.turn >= 9 && computeProbs(pill).risk.explode >= 0.3 ? '<button type="button" class="fs-btn-sm" id="btnWagerRefine">引爆珠 · 留符催炼</button>' : ''}
-            ` : `
-              <div class="fs-empty-hearth-note">${pill?.endReason === 'explode' ? '丹散炉息 · 从药匣再取药引 · ' : ''}灰烬匣余火 ${state.ashCarry || 0}${state.ashTurnCarry ? ` · 下炉继承${state.ashTurnCarry}转` : ''} · 符钉 ${state.ritualCharge}/9${hasTool('material_pouch') && state.pouchRiskStacks ? ` · 余料囊减炸 ${state.pouchRiskStacks}/5层` : ''}${hasTool('stock_talisman') && state.talismanPotencyStacks ? ` · 进货符增力 ${state.talismanPotencyStacks}/5层` : ''}</div>
-            `}
+            ` : (() => {
+              const ls = state.lastStart;
+              const lsDef = ls && ls.tier !== 'free_grass' ? getPrimerDef(ls.primerId) : null;
+              const canRepeat = !heldPrimer && ls && lsDef && (!state.tutorial.active || state.tutorial.step >= 2) &&
+                (ls.tier !== 'heavy' || (!lsDef.isCraft && state.rep > 2));
+              const repeatCost = canRepeat ? effectivePrimerPrice(lsDef, ls.tier) : 0;
+              const repeatBtn = canRepeat && state.coins >= repeatCost
+                ? `<button type="button" class="fs-btn-sm fs-repeat-btn" id="btnRepeatLastPrimer">沿用上炉：${esc(lsDef.name.replace('主引', ''))}（${ls.tier === 'heavy' ? '重料' : '常规'} · ${repeatCost}钱）</button>`
+                : '';
+              return `${repeatBtn}<div class="fs-empty-hearth-note">${pill?.endReason === 'explode' ? '丹散炉息 · 从药匣再取药引 · ' : ''}灰烬匣余火 ${state.ashCarry || 0}${state.ashTurnCarry ? ` · 下炉继承${state.ashTurnCarry}转` : ''} · 符钉 ${state.ritualCharge}/9${hasTool('material_pouch') && state.pouchRiskStacks ? ` · 余料囊减炸 ${state.pouchRiskStacks}/5层` : ''}${hasTool('stock_talisman') && state.talismanPotencyStacks ? ` · 进货符增力 ${state.talismanPotencyStacks}/5层` : ''}${hasTool('client_contract') && state.clientContractStacks ? ` · 客契减炸 ${state.clientContractStacks}/4层` : ''}${hasTool('market_tag') && (state.marketTagSales || 0) >= 6 ? ' · 市价签+6成/大' : ''}</div>`;
+            })()}
           </div>
 
           ${bubbleValid ? `
@@ -2921,6 +2957,11 @@
     });
     document.getElementById('btnWagerRefine')?.addEventListener('click', refineStep);
     document.getElementById('btnCollect')?.addEventListener('click', collectPill);
+    document.getElementById('btnRepeatLastPrimer')?.addEventListener('click', () => {
+      if (!state.lastStart) return;
+      state.selectedPrimer = state.lastStart.primerId;
+      startPill(state.lastStart.tier, false);
+    });
 
     bindStockPanelEvents();
   }

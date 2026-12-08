@@ -102,7 +102,7 @@ window.AlchemySpotTools = [
   {
     "id": "scorch_seal",
     "name": "焦痕印",
-    "description": "每层自然伤痕使后续创新高新增余火 +30% 且炸炉概率 -12%，最多 4 层。"
+    "description": "每层自然伤痕使后续创新高新增余火 +24% 且炸炉概率 -9%，最多 4 层。"
   },
   {
     "id": "ignite_pearl",
@@ -122,7 +122,7 @@ window.AlchemySpotTools = [
   {
     "id": "crack_bowl",
     "name": "裂纹钵",
-    "description": "每次自然受损增加 max(6, 催炼前基础药力×30%) 点余火。"
+    "description": "每次自然受损增加 max(6, 催炼前基础药力×24%) 点余火。"
   },
   {
     "id": "reverse_fire",
@@ -162,7 +162,7 @@ window.AlchemySpotTools = [
   {
     "id": "market_tag",
     "name": "市价签",
-    "description": "丹药与造物普通成交基础售价 +12%。"
+    "description": "丹药与造物普通成交基础售价 +12%；装备期间累计普通成交满 6 笔后，催炼成功与大成功权重各 +6。"
   },
   {
     "id": "medicine_seal",
@@ -192,7 +192,7 @@ window.AlchemySpotTools = [
   {
     "id": "client_contract",
     "name": "客契册",
-    "description": "普通成交的丹药或造物完全匹配有明确药性要求的客求时，成交总价 +12%；无药性要求不触发。"
+    "description": "普通成交的丹药或造物完全匹配有明确药性要求的客求时，成交总价 +12%（无药性要求不触发）；装备期间每完成 1 笔药性匹配成交，整局永久叠 1 层炸炉率 ×0.93（最多 4 层）。"
   },
   {
     "id": "stock_talisman",

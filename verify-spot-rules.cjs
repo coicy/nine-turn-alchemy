@@ -125,16 +125,16 @@ check('缓升盘：移除 30 转及以上药力 ×0.92 惩罚', () => {
   assert.equal(state.rack[0].grossValue, 1500);
 });
 
-check('焦痕印：每层伤痕 -12% 炸炉风险且 +30% 创新高余火（上限 4 层）', () => {
+check('焦痕印：每层伤痕 -9% 炸炉风险且 +24% 创新高余火（上限 4 层）', () => {
   const state = start();
   Object.assign(state.furnace, { turn: 12, scars: 2, yuanHigh: 0, yuanPool: 0, yuanNode: 1 });
   const baseRisk = game.risk(state.furnace);
   state.equipped = ['scorch_seal'];
-  const expectedRisk = baseRisk * 0.76;
+  const expectedRisk = baseRisk * 0.82;
   assert.ok(Math.abs(game.risk(state.furnace) - expectedRisk) < 1e-9);
   values = [0.99, 0.3];
   game.step();
-  assert.ok(Math.abs(state.furnace.yuanPool - state.furnace.value * expectedRisk * 1.60) < 1e-9);
+  assert.ok(Math.abs(state.furnace.yuanPool - state.furnace.value * expectedRisk * 1.48) < 1e-9);
 });
 
 for (const [id, field, increment] of [['stone', 'success', 16], ['lucky', 'big', 14]]) {
@@ -393,7 +393,7 @@ check('裂纹钵与伤痕尺：按基础药力比例叠余火', () => {
   Object.assign(state1.furnace, { turn: 10, value: 500, yuanHigh: 1000000, yuanNode: 1 });
   values = [0.99, 0.99];
   game1Step(state1);
-  assert.equal(state1.furnace.yuanPool, 150);
+  assert.equal(state1.furnace.yuanPool, 120);
 
   const state2 = start(['scar_ruler']);
   Object.assign(state2.furnace, { turn: 10, value: 500, scars: 1, yuanHigh: 1000000, yuanNode: 1 });
@@ -798,6 +798,44 @@ check('V223 Step 04：余料囊与进货符普通成交永久叠层（最多5层
   assert.equal(state.furnace.pouchStacks, 0);
   assert.equal(state.furnace.talismanStacks, 0);
   assert.ok(boostedPotency > game.potency(state.furnace) * 1.5);
+});
+
+check('V224：市价签满 6 笔普通成交 +6 成/大权重，客契册药性匹配永久叠层（最多4层×0.93）', () => {
+  const state = start(['market_tag', 'client_contract']);
+  state.furnace = null;
+  state.customers = [
+    { cid: 'n1', kind: 'demand', nature: null, minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'm1', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'm2', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'm3', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'm4', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'm5', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+  ];
+  state.rack = Array.from({ length: 6 }, (_, i) => ({ name: '丹' + i, nature: 'warm', turn: 5, grossValue: 100 }));
+  game.sell(0, 'n1');
+  assert.equal(state.marketTagSales, 1);
+  assert.equal(state.clientContractStacks, 0, '无药性要求不触发客契册叠层');
+  for (const cid of ['m1', 'm2', 'm3', 'm4', 'm5']) game.sell(0, cid);
+  assert.equal(state.marketTagSales, 6);
+  assert.equal(state.clientContractStacks, 4);
+  assert.equal(game.start('heavy'), true);
+  assert.equal(state.furnace.marketTagActive, true);
+  assert.equal(state.furnace.contractStacks, 4);
+  const prof = game.profile(state.furnace);
+  assert.equal(prof.weights.success, 49 + 6);
+  assert.equal(prof.weights.big, 8.2 + 6);
+  const baseRisk = game.risk({ ...state.furnace, contractStacks: 0 });
+  assert.ok(Math.abs(game.risk(state.furnace) - baseRisk * Math.pow(0.93, 4)) < 1e-9);
+});
+
+check('V224：第 12 天必定触发「丹会风声」明确终局备战提示', () => {
+  const state = game.reset();
+  state.day = 11;
+  state.coins = 50000;
+  game.endDay();
+  assert.equal(state.day, 12);
+  assert.equal(state.imperialPrepSeen, true);
+  assert.ok(state.customers.some(c => c.cid === 'imperial-prep-12' && c.tag === '丹会风声'));
 });
 
 (async () => {
