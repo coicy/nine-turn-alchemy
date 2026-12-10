@@ -1,0 +1,364 @@
+[
+  {
+    "key": "furnace_start",
+    "label": "掀青铜炉盖/投药开炉",
+    "queries": [
+      "metal lid"
+    ],
+    "candidates": [
+      {
+        "file": "furnace_start_1.ogg",
+        "id": 616295,
+        "name": "Dull_Thud_01.flac",
+        "username": "wwstudioswastaken",
+        "duration": 1.3425,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/wwstudioswastaken/sounds/616295/"
+      },
+      {
+        "file": "furnace_start_2.ogg",
+        "id": 738466,
+        "name": "Percussion, Metal, Roll 4",
+        "username": "quatricise",
+        "duration": 0.358917,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/quatricise/sounds/738466/"
+      },
+      {
+        "file": "furnace_start_3.ogg",
+        "id": 406524,
+        "name": "hit - metallic - lid of candle 02.wav",
+        "username": "Anthousai",
+        "duration": 0.948448,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Anthousai/sounds/406524/"
+      }
+    ]
+  },
+  {
+    "key": "pill_crack",
+    "label": "瓷胎/陶片细裂",
+    "queries": [
+      "ceramic crack",
+      "porcelain"
+    ],
+    "candidates": [
+      {
+        "file": "pill_crack_1.ogg",
+        "id": 128259,
+        "name": "Breaking Big Dish.aif",
+        "username": "rebeat",
+        "duration": 1.37213,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/rebeat/sounds/128259/"
+      },
+      {
+        "file": "pill_crack_2.ogg",
+        "id": 128257,
+        "name": "Breaking Dish_2.aif",
+        "username": "rebeat",
+        "duration": 0.891563,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/rebeat/sounds/128257/"
+      },
+      {
+        "file": "pill_crack_3.ogg",
+        "id": 128261,
+        "name": "Dish Thump.aif",
+        "username": "rebeat",
+        "duration": 0.547167,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/rebeat/sounds/128261/"
+      }
+    ]
+  },
+  {
+    "key": "furnace_explode",
+    "label": "闷雷炸炉/炭灰散落",
+    "queries": [
+      "fire explosion"
+    ],
+    "candidates": [
+      {
+        "file": "furnace_explode_1.ogg",
+        "id": 186930,
+        "name": "cannon_boom10.wav",
+        "username": "ReadeOnly",
+        "duration": 2.50975,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/ReadeOnly/sounds/186930/"
+      },
+      {
+        "file": "furnace_explode_2.ogg",
+        "id": 212682,
+        "name": "Firework Explosion 2",
+        "username": "deleted_user_3544904",
+        "duration": 2.36469,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/deleted_user_3544904/sounds/212682/"
+      },
+      {
+        "file": "furnace_explode_3.ogg",
+        "id": 843250,
+        "name": "Explosion 4 (Burning Car rec by Ñado)",
+        "username": "qubodup",
+        "duration": 0.419021,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/qubodup/sounds/843250/"
+      }
+    ]
+  },
+  {
+    "key": "bronze_protect",
+    "label": "青铜镇炉钟余震",
+    "queries": [
+      "bronze bell"
+    ],
+    "candidates": [
+      {
+        "file": "bronze_protect_1.ogg",
+        "id": 449930,
+        "name": "Blizzard Bells.wav",
+        "username": "Amanda1004",
+        "duration": 1.06027,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Amanda1004/sounds/449930/"
+      },
+      {
+        "file": "bronze_protect_2.ogg",
+        "id": 677007,
+        "name": "Falcon Leg Bells 3.mp3",
+        "username": "itiman",
+        "duration": 2.3461,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/itiman/sounds/677007/"
+      },
+      {
+        "file": "bronze_protect_3.ogg",
+        "id": 810863,
+        "name": "ride bell 2 brief",
+        "username": "Logicogonist",
+        "duration": 0.359819,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Logicogonist/sounds/810863/"
+      }
+    ]
+  },
+  {
+    "key": "bell_ritual",
+    "label": "护炉符满金铃",
+    "queries": [
+      "small bell"
+    ],
+    "candidates": [
+      {
+        "file": "bell_ritual_1.ogg",
+        "id": 549897,
+        "name": "bell2.wav",
+        "username": "Tairblenn",
+        "duration": 2.059,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Tairblenn/sounds/549897/"
+      },
+      {
+        "file": "bell_ritual_2.ogg",
+        "id": 337868,
+        "name": "small-metal-hit-07.wav",
+        "username": "newagesoup",
+        "duration": 1.2039,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/newagesoup/sounds/337868/"
+      },
+      {
+        "file": "bell_ritual_3.ogg",
+        "id": 791512,
+        "name": "Bell 13.6 OS (Grelots)",
+        "username": "Sadiquecat",
+        "duration": 0.261391,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Sadiquecat/sounds/791512/"
+      }
+    ]
+  },
+  {
+    "key": "bell_immortal",
+    "label": "长生仙丹古钟长鸣",
+    "queries": [
+      "temple bell"
+    ],
+    "candidates": [
+      {
+        "file": "bell_immortal_1.ogg",
+        "id": 445633,
+        "name": "Traditional Asian Percussion 01.wav",
+        "username": "LilMati",
+        "duration": 4,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/LilMati/sounds/445633/"
+      },
+      {
+        "file": "bell_immortal_2.ogg",
+        "id": 148849,
+        "name": "1ring",
+        "username": "iluppai",
+        "duration": 2.53331,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/iluppai/sounds/148849/"
+      },
+      {
+        "file": "bell_immortal_3.ogg",
+        "id": 337048,
+        "name": "131348__kaonaya__bell-at-daitokuji-temple-kyoto_modified.mp3",
+        "username": "shinephoenixstormcrow",
+        "duration": 2,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/shinephoenixstormcrow/sounds/337048/"
+      }
+    ]
+  },
+  {
+    "key": "drum_inspector",
+    "label": "丹会执事堂鼓/木鱼",
+    "queries": [
+      "taiko drum"
+    ],
+    "candidates": [
+      {
+        "file": "drum_inspector_1.ogg",
+        "id": 486140,
+        "name": "taiko.wav",
+        "username": "Anuj_Shrestha1",
+        "duration": 1.78703,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Anuj_Shrestha1/sounds/486140/"
+      },
+      {
+        "file": "drum_inspector_2.ogg",
+        "id": 577393,
+        "name": "crdn_cinematic_heavy_drums - 04.wav",
+        "username": "choomaque-crispydinner",
+        "duration": 1.32971,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/choomaque-crispydinner/sounds/577393/"
+      },
+      {
+        "file": "drum_inspector_3.ogg",
+        "id": 577408,
+        "name": "crdn_cinematic_heavy_drums - 14.wav",
+        "username": "choomaque-crispydinner",
+        "duration": 1.32937,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/choomaque-crispydinner/sounds/577408/"
+      }
+    ]
+  },
+  {
+    "key": "coins_sell",
+    "label": "铜钱碰撞落袋",
+    "queries": [
+      "coins drop"
+    ],
+    "candidates": [
+      {
+        "file": "coins_sell_1.ogg",
+        "id": 213979,
+        "name": "coin clatter 3.wav",
+        "username": "FenrirFangs",
+        "duration": 1.79703,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/FenrirFangs/sounds/213979/"
+      },
+      {
+        "file": "coins_sell_2.ogg",
+        "id": 350869,
+        "name": "Coin_C_06",
+        "username": "cabled_mess",
+        "duration": 0.500726,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/cabled_mess/sounds/350869/"
+      },
+      {
+        "file": "coins_sell_3.ogg",
+        "id": 336576,
+        "name": "coins - in cloth 08.wav",
+        "username": "Anthousai",
+        "duration": 0.735323,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Anthousai/sounds/336576/"
+      }
+    ]
+  },
+  {
+    "key": "seal_stamp",
+    "label": "木印重压宣纸盖章",
+    "queries": [
+      "wood stamp",
+      "stamp"
+    ],
+    "candidates": [
+      {
+        "file": "seal_stamp_1.ogg",
+        "id": 113152,
+        "name": "hits_bathroomStomp1.wav",
+        "username": "jasinski",
+        "duration": 0.718209,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/jasinski/sounds/113152/"
+      },
+      {
+        "file": "seal_stamp_2.ogg",
+        "id": 751337,
+        "name": "Signing a piece of paper",
+        "username": "ffffollron",
+        "duration": 1.49871,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/ffffollron/sounds/751337/"
+      },
+      {
+        "file": "seal_stamp_3.ogg",
+        "id": 683031,
+        "name": "Thump.mp3",
+        "username": "mpuffenbarger",
+        "duration": 0.708979,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/mpuffenbarger/sounds/683031/"
+      }
+    ]
+  },
+  {
+    "key": "pill_jar",
+    "label": "丹丸落入青瓷瓶",
+    "queries": [
+      "marble bowl"
+    ],
+    "candidates": [
+      {
+        "file": "pill_jar_1.ogg",
+        "id": 448346,
+        "name": "marbles - 15cm ceramic bowl - shaking bowl ~10% full - ~13mm marbles 03.wav",
+        "username": "Anthousai",
+        "duration": 1.41975,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/Anthousai/sounds/448346/"
+      },
+      {
+        "file": "pill_jar_2.ogg",
+        "id": 334222,
+        "name": "marble.wav",
+        "username": "jradcoolness",
+        "duration": 0.72,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/jradcoolness/sounds/334222/"
+      },
+      {
+        "file": "pill_jar_3.ogg",
+        "id": 334223,
+        "name": "marble rolling.wav",
+        "username": "jradcoolness",
+        "duration": 0.552993,
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "url": "https://freesound.org/people/jradcoolness/sounds/334223/"
+      }
+    ]
+  }
+]

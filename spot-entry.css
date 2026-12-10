@@ -64,6 +64,55 @@
   cursor: default;
 }
 
+.spot-entry-status {
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: #6b4c2f;
+  line-height: 1.4;
+}
+
+.spot-entry-status:empty {
+  display: none;
+}
+
+.spot-skip-tut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #583920;
+  cursor: pointer;
+  user-select: none;
+}
+
+.spot-skip-tut[hidden],
+.spot-entry-card button[hidden] {
+  display: none;
+}
+
+.spot-skip-tut input {
+  width: 16px;
+  height: 16px;
+  accent-color: #953e2b;
+  cursor: pointer;
+}
+
+.spot-entry-card .spot-danger-btn {
+  min-height: 40px;
+  font-size: 13px;
+  color: #7d2518;
+  border-color: #c2806f;
+  background: #f9ebe4;
+}
+
+.spot-entry-card .spot-danger-btn.is-confirming {
+  color: #fff7e6;
+  background: #953e2b;
+  border-color: #6f3023;
+}
+
 @media (max-width: 650px) {
   .spot-entry {
     background-image: url("assets/scene-entry/warm-cinnabar/room-mobile-closed.webp");

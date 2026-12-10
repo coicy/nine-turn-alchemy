@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const { chromium } = require('playwright');
 
 const entryFile = process.argv.includes('--formal') ? 'index.html' : 'index-spot-candidate.html';
-const evidence = path.resolve(__dirname, '../../Evidence/current', entryFile === 'index.html' ? 'SpotFormal20261204' : 'SpotCandidate20261204');
+const evidence = path.resolve(__dirname, '../../Evidence/current', entryFile === 'index.html' ? 'V225Flow20261210' : 'SpotCandidate20261204');
 fs.mkdirSync(evidence, { recursive: true });
 
 async function launchBrowser() {
@@ -61,8 +61,25 @@ async function run() {
       await page.locator('#btnDay1AdTool').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#btnDay1AdTool').isVisible(), true);
       const emptyHearthText = await page.locator('#fsMain').innerText();
-      assert.ok(emptyHearthText.includes('灰烬匣余火'), '空炉界面应显示下一炉继承的灰烬匣余火');
-      assert.ok(/符钉\s*\d\/9/.test(emptyHearthText), '空炉界面应显示当前符钉进度');
+      assert.ok(!emptyHearthText.includes('灰烬匣余火 0'), '第 1 天未拥有灰烬匣时不应显示灰烬匣余火 0');
+      assert.ok(!emptyHearthText.includes('重0(3起+30%)'), '第 1 天未解锁重料时不应显示重0(3起+30%)');
+      const riteArcLabel = await page.locator('#fsRiteArc').getAttribute('aria-label');
+      assert.ok(/护炉符.*\d\/9/.test(riteArcLabel || ''), '空炉界面应通过炉腹九枚护炉符弧线显示当前护炉进度');
+      // 断言顶部栏无水平溢出，手机端声望同样可见
+      const layoutMetrics = await page.evaluate(() => ({
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        railVisible: !!document.querySelector('#fsFurnaceToolRailWrap'),
+        repVisible: (() => {
+          const el = document.querySelector('.fs-stat-chip.is-rep');
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        })()
+      }));
+      assert.ok(layoutMetrics.scrollW <= layoutMetrics.innerW + 1, `${viewport.name} 不应产生水平溢出: ${layoutMetrics.scrollW} > ${layoutMetrics.innerW}`);
+      assert.equal(layoutMetrics.railVisible, true, `${viewport.name} 应挂载炉前左侧/底部法器槽条`);
+      assert.equal(layoutMetrics.repVisible, true, `${viewport.name} 顶栏应始终可见声望`);
       await page.locator('#btnHoldFreeGrass').click();
       await page.locator('#btnFurnaceMouth').click();
       await page.locator('#btnRefine').click();
@@ -90,7 +107,7 @@ async function run() {
       state.coins = 100000;
       window.AlchemyFastSim.endDay(true);
     });
-    await page.getByText('第21天最后一位顾客收取长生仙丹', { exact: false }).waitFor();
+    await page.getByText('第21天末位御使亲收长生仙丹', { exact: false }).waitFor();
     await page.screenshot({ path: path.join(evidence, 'day18-notice.png') });
     await page.locator('#btnCloseSettlement').click();
     await page.evaluate(() => {
@@ -174,7 +191,7 @@ async function run() {
       window.AlchemyFastSim.setView('furnace');
     });
     const rushBtnText = await page.locator('#btnRefine').textContent();
-    assert.ok(rushBtnText.includes('燃符连打'), `期望出现燃符连打按钮，实际: ${rushBtnText}`);
+    assert.ok(rushBtnText.includes('开启免炸冲刺'), `期望出现开启免炸冲刺按钮，实际: ${rushBtnText}`);
     await page.locator('#btnRefine').click();
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().ritualCharge), 0);
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.ritualSafe), 0);
@@ -228,9 +245,16 @@ async function run() {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
       state.rep = 1;
-      window.AlchemyFastSim.startPill('regular', true);
+      state.coins = 0;
+      window.AlchemyFastSim.setView('furnace');
     });
-    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finishReason), '声望归零 · 丹坊结业');
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.startPill('regular', true)), false);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().rep), 1);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finished), false);
+    await page.locator('[data-herb-primer]').first().click();
+    assert.equal(await page.locator('#btnHoldCredit').isDisabled(), true);
+    assert.ok((await page.locator('#btnHoldCredit').innerText()).includes('声望仅剩 1，不可再赊'));
+    await page.locator('#btnCancelHold').click();
     await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
@@ -240,7 +264,7 @@ async function run() {
       window.AlchemyFastSim.endDay(true);
     });
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finishOutcome), 'lose');
-    console.log('PASS 声望归零与第三次失考结束');
+    console.log('PASS rep=1 禁止赊账不归零与第三次失考结束');
     await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
@@ -281,6 +305,7 @@ async function run() {
     await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
+      state.day = 4;
       state.coins = 5000;
       state.upgrades.channel = 1;
       window.AlchemyFastSim.setView('furnace');
@@ -288,7 +313,7 @@ async function run() {
       state.furnace.safeBuffer = 1;
     });
     assert.equal(await page.locator('#btnCollect').isDisabled(), true);
-    assert.ok((await page.locator('#heavyCollectHint').innerText()).includes('重料至少催炼 1 次方可收丹'));
+    assert.ok((await page.locator('#heavyCollectHint').innerText()).includes('灵材至少催炼 1 次方可收丹'));
     await page.locator('#btnRefine').click();
     assert.equal(await page.locator('#btnCollect').isEnabled(), true);
     assert.equal(await page.locator('#heavyCollectHint').count(), 0);
@@ -302,12 +327,20 @@ async function run() {
       state.talismanPotencyStacks = 1;
       window.AlchemyFastSim.setView('furnace');
     });
-    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('余料囊减炸 2/5层'));
-    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('进货符增力 1/5层'));
+    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('余料囊：炸炉率降低（2/5 层）'));
+    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('进货符：药力提升（1/5 层）'));
+    await page.locator('#fsFurnaceToolRail [data-tool-id="material_pouch"]').click();
+    await page.locator('#fsToolPopover').waitFor({ state: 'visible' });
+    assert.ok((await page.locator('#fsToolPopover').innerText()).includes('已叠 2/5 层'));
+    await page.locator('#btnCloseToolPopover').click();
     await page.evaluate(() => window.AlchemyFastSim.startPill('regular'));
-    assert.ok((await page.locator('#econStacksHint').innerText()).includes('余料囊减炸 2/5层'));
-    assert.ok((await page.locator('#econStacksHint').innerText()).includes('进货符增力 1/5层'));
-    console.log('PASS 余料囊与进货符叠层在空炉与炉前均可见');
+    const pouchBadge = page.locator('#fsFurnaceToolRail .fs-mini-tool[data-tool-id="material_pouch"]');
+    const talismanBadge = page.locator('#fsFurnaceToolRail .fs-mini-tool[data-tool-id="stock_talisman"]');
+    assert.ok((await pouchBadge.innerText()).includes('2/5'));
+    assert.ok((await pouchBadge.getAttribute('title') || '').includes('余料囊（已叠 2/5 层'));
+    assert.ok((await talismanBadge.innerText()).includes('1/5'));
+    assert.ok((await talismanBadge.getAttribute('title') || '').includes('进货符（已叠 1/5 层'));
+    console.log('PASS 余料囊与进货符叠层在炉前法器栏、弹卡与开炉后均可见');
     await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
@@ -322,11 +355,12 @@ async function run() {
     await page.mouse.down();
     await page.waitForTimeout(120);
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount), 0, '按住未满冷却时不应 0ms 瞬发多步');
-    await page.waitForTimeout(1050);
+    await page.waitForTimeout(1450);
     await page.mouse.up();
     assert.ok((await page.locator('#holdRefineHint').innerText()).includes('按住可连催'), '松手后提示应立即恢复为按住可连催');
     const heldCount = await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount);
-    assert.ok(heldCount >= 2 && heldCount <= 4, '按住约 1.17s 应按 380ms 冷却连续催炼 2~3 步，实测 ' + heldCount);
+    const heldEnded = await page.evaluate(() => !!window.AlchemyFastSim.getState().furnace.ended);
+    assert.ok(heldEnded ? heldCount >= 1 : (heldCount >= 2 && heldCount <= 5), '按住约 1.57s 应按 380ms 冷却连续催炼 2~5 步，实测 ' + heldCount);
     await page.waitForTimeout(450);
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount), heldCount, '松手后应立即停手不再继续催炼');
     await page.evaluate(() => {
@@ -380,7 +414,7 @@ async function run() {
       return {
         day: state.day,
         hasFinal: state.customers.some(customer => customer.kind === 'final'),
-        hasNotice: state.chronicles.some(entry => entry.title === '宫廷传讯'),
+        hasNotice: state.banners.some(banner => banner.id === 'imperial-notice-18') || state.chronicles.some(entry => entry.title === '宫廷传讯'),
         stored: state.rack.some(pill => pill.turn === 50 && pill.grossValue === 100000),
       };
     });
@@ -388,6 +422,164 @@ async function run() {
     await page.evaluate(() => window.AlchemyFastSim.endDay(true));
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finishReason), '未交付长生仙丹');
     console.log('PASS 逐日推进至第21天、提前存丹和未献丹结束');
+    await page.evaluate(() => {
+      window.AlchemyFastSim.reset(true);
+      const state = window.AlchemyFastSim.getState();
+      state.day = 10;
+      state.milestoneArcs['special-hua'].stage1Result = 'done';
+      state.treasureMet['special-jiao'] = true;
+      state.rack = [{ name: '长生仙丹', turn: 50, grossValue: 100000, nature: 'warm' }];
+      window.AlchemyFastSim.setView('furnace');
+    });
+    await page.locator('[data-stock-tab="products"]').click();
+    assert.ok((await page.locator('#fsStockPanel').innerText()).includes('长生仙丹 · 已护持（防误卖）'));
+    await page.evaluate(() => window.AlchemyFastSim.setView('counter'));
+    await page.locator('#btnEarlyFinalSubmit').waitFor({ state: 'visible' });
+    await page.screenshot({ path: path.join(evidence, 'early-final-submit.png') });
+    await page.locator('#btnEarlyFinalSubmit').click();
+    await page.locator('#btnConfirmEarlyFinal').waitFor({ state: 'visible' });
+    await page.locator('#btnConfirmEarlyFinal').click();
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finished), true);
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finishOutcome), 'win');
+    assert.ok((await page.evaluate(() => window.AlchemyFastSim.getState().finishReason)).startsWith('甲等'));
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().day), 10);
+    assert.ok((await page.locator('.fs-epilogue-list').innerText()).includes('花满堂'));
+    await page.screenshot({ path: path.join(evidence, 'win-grade-a-epilogue.png') });
+    console.log('PASS V225 提前献丹二次确认、甲等通关与人物尾声');
+
+    // V225 新增界面交互：两屏直切、前堂选丹高亮、图鉴三栏、第 12 天横幅归档、断档一键打烊
+    await page.evaluate(() => {
+      window.AlchemyFastSim.reset(true);
+      const st = window.AlchemyFastSim.getState();
+      st.day = 11;
+      st.coins = 50000;
+      window.AlchemyFastSim.endDay(true);
+      window.AlchemyFastSim.closeModal();
+      st.rack = [{ name: '热元丹', nature: null, turn: 10, grossValue: 1000 }];
+      st.customers = [
+        { cid: 'match-guest', name: '合契客', portrait: 'assets/warm-cinnabar/merchant.webp', noteStyle: 'merchant', kind: 'demand', tag: '任意丹 · +20%', nature: null, minTurn: 4, minValue: 200, bonusRate: 0.2, fulfilled: false }
+      ];
+      window.AlchemyFastSim.setView('counter');
+    });
+    assert.equal(await page.locator('#btnLocationMenu').count(), 0);
+    assert.equal(await page.locator('#btnBackRoom').count(), 0);
+    await page.locator('#fsCounterBanners').waitFor({ state: 'visible' });
+    assert.ok((await page.locator('#fsCounterBanners').innerText()).includes('丹会执事'));
+    await page.screenshot({ path: path.join(evidence, 'desktop-day12-banner.png') });
+    await page.locator('[data-dismiss-banner="imperial-prep-12"]').click();
+    assert.equal(await page.locator('#fsCounterBanners').count(), 0);
+    await page.locator('#btnOpenCompendiumTop').click();
+    await page.locator('[data-compendium-tab="tools"]').click();
+    assert.ok((await page.locator('#fsModal').innerText()).includes('法器图鉴'));
+    await page.locator('[data-compendium-tab="chronicles"]').click();
+    assert.ok((await page.locator('#fsModal').innerText()).includes('皇帝正在收集长生的仙丹'));
+    await page.locator('#btnCloseCompendium').click();
+    // 前堂点选展架成丹，高亮可交客人后就地成交
+    await page.locator('[data-desk-sell="0"]').click();
+    assert.equal(await page.locator('.fs-counter-note-btn.is-matches-desk-pill').count(), 1);
+    await page.screenshot({ path: path.join(evidence, 'desktop-desk-sell-match.png') });
+    await page.locator('.fs-counter-note-btn[data-guest-pick="match-guest"]').click();
+    assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().rack.length), 0);
+    // 断档触发炉前“无米下炊”打烊按钮，并测试经典 1-3 天引导与手机端渲染
+    await page.evaluate(() => {
+      const st = window.AlchemyFastSim.getState();
+      st.coins = 10;
+      st.rep = 1;
+      st.freeGrassUsedDay = st.day;
+      st.rack = [];
+      st.furnace = null;
+      window.AlchemyFastSim.setView('furnace');
+    });
+    await page.locator('#btnBrokeEndDay').waitFor({ state: 'visible' });
+    await page.locator('#btnNavFurnace').waitFor({ state: 'visible' });
+    await page.locator('#btnNavCounter').waitFor({ state: 'visible' });
+    console.log('PASS V225 两屏切换、前堂点选高亮就地成交、图鉴三栏、第 12 天横幅归档、断档提示');
+
+    // 第 1~3 天新手引导全流程 + Desktop & Mobile 截图对比
+    for (const vp of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'mobile', width: 390, height: 844 }]) {
+      const tp = await browser.newPage({ viewport: vp });
+      const tErr = [];
+      tp.on('pageerror', e => tErr.push(e.message));
+      tp.on('console', m => { if (m.type() === 'error') tErr.push(m.text()); });
+      await tp.goto(url);
+      if (entryFile === 'index.html') await tp.locator('#spotEntryStart').click();
+      await tp.evaluate(() => window.AlchemyFastSim.reset(false));
+      await tp.locator('#fsOpeningOverlay').waitFor({ state: 'visible' });
+      await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-step0.png') });
+      await tp.locator('#btnOpeningStart').click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1A');
+      await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-furnace.png') });
+      const ov = await tp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.ok(ov <= 1, `${vp.name} 引导炉前界面不应溢出: ${ov}`);
+      // Step 1A -> 1B -> 1C -> 1D -> 2A -> 2B -> 3 -> Day 2 (焦半仙) -> Day 3 (花满堂)
+      await tp.locator('[data-herb-primer="warm_wood"]').click();
+      await tp.locator('#btnFurnaceMouth').click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1B');
+      for (let r = 0; r < 24; r++) {
+        const curStep = await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step);
+        if (curStep === '1C') break;
+        if (curStep === '1A') {
+          await tp.locator('[data-herb-primer="warm_wood"]').click();
+          if (await tp.locator('#btnHoldCredit').count() && await tp.locator('#btnHoldCredit').isEnabled()) {
+            await tp.locator('#btnHoldCredit').click();
+          } else {
+            await tp.locator('#btnFurnaceMouth').click();
+          }
+        } else {
+          await tp.locator('#btnRefine').click();
+        }
+        await tp.waitForTimeout(700);
+      }
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1C');
+      await tp.locator('#btnCollect').click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1D');
+      await tp.locator('#btnNavCounter').click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1D');
+      await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-counter.png') });
+      await tp.locator('.fs-counter-note-btn[data-guest-pick="cust-1-0"]').click();
+      await tp.locator('[data-guest-sell-rack]').click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2A');
+      await tp.locator('#btnNavFurnace').click();
+      await tp.locator('#btnDay1AdTool').click();
+      await tp.locator('[data-pick-tool]').first().click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2B');
+      await tp.evaluate(() => {
+        const st = window.AlchemyFastSim.getState();
+        st.rack.push(
+          { name: '寒霜丹', nature: 'cool', turn: 4, grossValue: 120 },
+          { name: '寒霜丹', nature: 'cool', turn: 5, grossValue: 120 }
+        );
+        window.AlchemyFastSim.setView('counter');
+      });
+      await tp.locator('[data-desk-sell="0"]').click();
+      await tp.locator('.fs-counter-note-btn[data-guest-pick="cust-1-1"]').click();
+      await tp.locator('[data-desk-sell="0"]').click();
+      await tp.locator('.fs-counter-note-btn[data-guest-pick="cust-1-2"]').click();
+      if (await tp.locator('[data-pick-tool]').count()) {
+        await tp.locator('[data-pick-tool]').first().click();
+      }
+      await tp.locator('#btnEndDayTop.is-bell-ready').waitFor({ state: 'visible' });
+      await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-tut-bell-ready.png') });
+      await tp.locator('#btnEndDayTop').click();
+      if (await tp.locator('#btnConfirmEndDay').count()) await tp.locator('#btnConfirmEndDay').click();
+      await tp.locator('#btnCloseSettlement').click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().day), 2);
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '4');
+      assert.ok(await tp.locator('[data-guest-pick^="treasure-2"]').count());
+      await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-day2-treasure.png') });
+      await tp.evaluate(() => {
+        const st = window.AlchemyFastSim.getState();
+        st.rack.push({ name: '四转丸', nature: null, turn: 4, grossValue: 100 });
+        st.coins = 500;
+        window.AlchemyFastSim.endDay(true);
+        window.AlchemyFastSim.closeModal();
+      });
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().day), 3);
+      assert.ok(await tp.locator('[data-guest-pick="milestone-3"]').count());
+      assert.deepEqual(tErr, []);
+      await tp.close();
+      console.log('PASS ' + vp.name + ' V225 第 1-3 天引导闭环与无溢出截图');
+    }
     assert.deepEqual(errors, []);
     await page.close();
     const localPage = await browser.newPage();
@@ -423,10 +615,18 @@ async function run() {
       await slots.reload();
       await slots.locator('#spotEntrySlots').click();
       await slots.locator('[data-save-slot="3"]').click();
-      assert.equal(await slots.locator('#spotEntryStart').isDisabled(), true);
-      assert.equal(await slots.evaluate(() => localStorage.getItem('nta_spot_candidate_v1_slot_3')), '{broken');
+      assert.equal(await slots.locator('#spotEntryStart').isDisabled(), false);
+      assert.equal(await slots.locator('#spotEntryStart').innerText(), '清空此槽位');
+      await slots.locator('#spotEntryStart').click();
+      assert.equal(await slots.evaluate(() => localStorage.getItem('nta_spot_candidate_v1_slot_3')), null);
+      assert.equal(await slots.locator('#spotEntryStart').innerText(), '开始营业');
+      assert.ok((await slots.locator('#spotEntryStatus').innerText()).includes('空档'));
+      assert.equal(await slots.locator('#spotSkipTutWrap').isVisible(), true);
+      await slots.locator('#spotSkipTutorial').check();
+      await slots.locator('#spotEntryStart').click();
+      assert.equal(await slots.evaluate(() => window.AlchemyFastSim.getState().tutorial.active), false);
       await slots.close();
-      console.log('PASS 三存档切换和损坏存档保护');
+      console.log('PASS 三存档切换与损坏槽位可一键清空重建');
       const preserved = await browser.newPage();
       const preservedErrors = [];
       preserved.on('pageerror', error => preservedErrors.push(error.message));
