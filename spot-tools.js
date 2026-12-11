@@ -2,7 +2,7 @@ window.AlchemySpotTools = [
   {
     "id": "seal",
     "name": "镇炉印",
-    "description": "每炉前 2 次炸炉改为受损（会掉转、扣药力，但不炸毁炉内丹药）。"
+    "description": "每炉前 2 次炸炉改为受损（会掉转、扣药力，不炸毁丹药、不计伤痕）。"
   },
   {
     "id": "ward",

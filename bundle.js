@@ -615,7 +615,7 @@ window.AlchemySpotTools = [
   {
     "id": "seal",
     "name": "镇炉印",
-    "description": "每炉前 2 次炸炉改为受损（会掉转、扣药力，但不炸毁炉内丹药）。"
+    "description": "每炉前 2 次炸炉改为受损（会掉转、扣药力，不炸毁丹药、不计伤痕）。"
   },
   {
     "id": "ward",
@@ -4978,9 +4978,15 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       const reachedFinal = !preWasFinal && nowFinal;
       const reachedCustomer = !preHadMatched && nowMatched;
       lastFreshPinIdx = (!pill.ended && (state.ritualCharge || 0) > preCharge) ? (state.ritualCharge - 1) : -1;
+      const showFirstRiteToast = !pill.ended && isTutorialStageAtLeast2() && preCharge === 0 && (state.ritualCharge || 0) >= 1 && !(state.uiHints && state.uiHints.seenRiteIntro);
+      if (showFirstRiteToast) {
+        state.uiHints = state.uiHints || { holdUses: 0, seenYuanReturn: false };
+        state.uiHints.seenRiteIntro = true;
+      }
 
       saveState();
       render(hitstop);
+      if (showFirstRiteToast) showToast('护炉符亮起：连催 9 次满符可开免炸冲刺');
       if (pill.ended) checkRepToolMilestone();
 
       if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRefine === 'function') {
@@ -6196,11 +6202,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   }
 
   function isStep5HintActive() {
+    const minCoins = state && state.day === 3 ? 310 : 160;
     return !!(
       state &&
       state.tutorial?.active &&
       (state.day === 2 || state.day === 3) &&
-      state.coins >= 160 &&
+      state.coins >= minCoins &&
       !state.tutorial.step5Dismissed &&
       state.slots === 3 &&
       state.upgrades.furnaceSpeed === 0 &&
@@ -6580,7 +6587,27 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               ${bestCust.kind === 'treasure' ? `${esc(bestCust.name)} 可换法器` : `${esc(bestCust.name)} 可收 +${bestQuote}钱`}${matchedCustomers.length > 1 ? ` · 共${matchedCustomers.length}客` : ''}
             </span>
           </div>
-        ` : ''}
+        ` : (() => {
+          if (pillIsFinal) return '';
+          let targetGapLine = '';
+          if (state.day >= 19) {
+            const turnDiff = Math.max(0, FINAL_TURN_REQ - (pill.turn || 1));
+            const potDiff = Math.max(0, FINAL_POTENCY_REQ - pillPotency(pill));
+            const parts = [];
+            if (turnDiff > 0) parts.push(`差 ${turnDiff} 转`);
+            if (potDiff > 0) parts.push(`药力差 ${potDiff}`);
+            if (parts.length) targetGapLine = `距长生仙丹${parts.join(' · ')}`;
+          }
+          if (!targetGapLine) {
+            const ms = state.customers.find(c => !c.fulfilled && !c.breached && c.kind === 'milestone' && (!c.nature || c.nature === pill.nature) && (pill.turn || 1) < (c.minTurn || 1));
+            if (ms) targetGapLine = `距贵客${esc(ms.name)}还差 ${(ms.minTurn || 1) - (pill.turn || 1)} 转`;
+          }
+          if (!targetGapLine) {
+            const tr = state.customers.find(c => !c.fulfilled && !c.breached && c.kind === 'treasure' && (!c.nature || c.nature === pill.nature) && (pill.turn || 1) < (c.minTurn || 1));
+            if (tr) targetGapLine = `距换宝客${esc(tr.name)}还差 ${(tr.minTurn || 1) - (pill.turn || 1)} 转`;
+          }
+          return targetGapLine ? `<div class="fs-target-gap-line fs-num" id="fsTargetGapLine">${targetGapLine}</div>` : '';
+        })()}
 
         ${isMaxTurn ? `
           <div class="fs-hundred-banner">百转已成 · 请即刻收丹</div>
@@ -6646,6 +6673,25 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const heavyFlatLeft = Math.max(0, 2 - (state.heavyStartsToday || 0));
     const heavySurchargePct = 30 * Math.max(0, (state.heavyStartsToday || 0) - 1);
     const showDay1Gift = state.day === 1 && !state.day1AdToolClaimed && !state.finished && stage2Plus;
+    const activeDemands = state.customers.filter(c => !c.fulfilled && !c.breached && c.kind !== 'notice');
+    const demandSummaryText = (() => {
+      if (!showMarket || activeDemands.length === 0) return '';
+      const tags = [];
+      for (const c of activeDemands) {
+        let tag = '';
+        if (c.kind === 'final') tag = '终考仙丹';
+        else if (c.kind === 'treasure') tag = (c.minTurn || 1) > 1 ? `换宝 ${c.minTurn}转+` : '换宝';
+        else if (c.kind === 'milestone') tag = `贵客${c.nature === 'warm' ? '热' : c.nature === 'cool' ? '寒' : ''}${c.minTurn || 1}转+`;
+        else if (c.isCraftBuyer) tag = '收丹器';
+        else if (c.nature === 'warm') tag = (c.minTurn || 1) > 1 ? `热丹 ${c.minTurn}转+` : '热丹';
+        else if (c.nature === 'cool') tag = (c.minTurn || 1) > 1 ? `寒丹 ${c.minTurn}转+` : '寒丹';
+        else if ((c.minTurn || 1) > 1) tag = `${c.minTurn}转+`;
+        else tag = '任意丹';
+        if (tag && !tags.includes(tag)) tags.push(tag);
+      }
+      const shown = tags.slice(0, 3).join(' · ');
+      return activeDemands.length > 3 || tags.length > 3 ? `${shown} 等${activeDemands.length}客` : shown;
+    })();
 
     const productItems = state.rack.map((item, idx) => ({ item, idx }));
     let activeEntry = productItems.find(x => x.idx === selectedRackIndex) || null;
@@ -6690,17 +6736,19 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
             const cost = effectivePrimerPrice(def, tier);
             const disc = isCraft ? 0 : (tier === 'heavy' ? (state.heavyDiscount || 0) : (state.regularDiscount || 0));
             const hit = showMarket && primerMatchesMarket(def);
+            const demandHit = showMarket && activeDemands.length > 0 && (isCraft ? activeDemands.some(c => c.isCraftBuyer) : activeDemands.some(c => c.nature && c.nature === def.nature));
             const isHeld = !!(heldPrimer && heldPrimer.primerId === def.id && !heldPrimer.useCredit);
             const shortName = def.name.replace('主引', '');
             const natureKey = isCraft ? 'neutral' : (def.nature || 'neutral');
             const isTutFocus = tutPrimerFocus === def.id;
             return `
-              <button type="button" class="fs-herb-slot ${isHeld ? 'is-held' : ''} ${state.selectedPrimer === def.id ? 'is-selected' : ''} ${hit ? 'is-market-hot' : ''} ${isTutFocus ? 'is-tut-focus' : ''}" data-nature="${natureKey}" data-herb-primer="${def.id}" data-herb-tier="${tier}" title="${esc(def.name)} · ${esc(PROTOTYPES[def.proto].desc)}${hit ? ` · ${esc(state.market.text)}` : ''}" ${isBrewing ? 'aria-disabled="true"' : ''}>
+              <button type="button" class="fs-herb-slot ${isHeld ? 'is-held' : ''} ${state.selectedPrimer === def.id ? 'is-selected' : ''} ${hit ? 'is-market-hot' : ''} ${isTutFocus ? 'is-tut-focus' : ''}" data-nature="${natureKey}" data-herb-primer="${def.id}" data-herb-tier="${tier}" title="${esc(def.name)} · ${esc(PROTOTYPES[def.proto].desc)}${demandHit ? ' · 匹配今日客求' : ''}${hit ? ` · ${esc(state.market.text)}` : ''}" ${isBrewing ? 'aria-disabled="true"' : ''}>
                 <canvas class="fs-herb-canvas" data-primer-canvas="${def.id}" data-primer-tier="${tier}" width="56" height="56" aria-hidden="true"></canvas>
                 <span class="fs-herb-meta">
                   <strong>
                     <span class="fs-herb-title">${esc(shortName)}</span>
                     <span class="fs-herb-badges">
+                      ${demandHit ? '<em class="fs-demand-stamp">客求</em>' : ''}
                       ${hit ? `<em class="fs-market-stamp">${esc(marketStamp)}</em>` : ''}
                       <em class="fs-proto-seal ${PROTOTYPES[def.proto].cls}">${PROTOTYPES[def.proto].label}</em>
                     </span>
@@ -6815,6 +6863,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           <strong class="fs-serif">药匣</strong>
         </div>
         ${showMarket ? `<div class="fs-stock-market" id="fsStockMarketBar" title="${esc(state.market.detail || state.market.text)}">今日行情：${esc(state.market.text)}</div>` : ''}
+        ${demandSummaryText ? `<button type="button" class="fs-stock-demands-btn" id="btnStockDemandsSummary" title="点击查看今日来客详情"><span class="fs-stock-demands-copy">今日客求：${esc(demandSummaryText)}</span><span class="fs-stock-demands-more">详情 ▸</span></button>` : ''}
         ${state.heavyUnlockBanner ? `
           <div class="fs-unlock-note" id="fsHeavyUnlockBanner">
             <span><strong>灵材已开放</strong>：10 转起手提药力上限，每日余 2 次平价，超额加价 30%。</span>
@@ -6844,6 +6893,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   }
 
   function bindStockPanelEvents() {
+    document.getElementById('btnStockDemandsSummary')?.addEventListener('click', () => {
+      openCompendiumModal('demands');
+    });
+
     document.getElementById('btnDay1AdTool')?.addEventListener('click', () => {
       claimDay1AdTool();
     });

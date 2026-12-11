@@ -1223,6 +1223,17 @@ button.fs-proto-seal.is-tap {
   background: #dce8d4;
 }
 
+.fs-target-gap-line {
+  padding: 4px 8px;
+  background: #f5ebd4;
+  border: 1px solid #c9ab72;
+  border-left: 3px solid var(--cinnabar);
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #6a3d1c;
+}
+
 .fs-yuan-strip {
   display: flex;
   flex-direction: column;
@@ -1395,6 +1406,44 @@ button.fs-proto-seal.is-tap {
   color: #5e3b10;
 }
 
+.fs-stock-demands-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  margin-top: -2px;
+  background: #f4ece0;
+  border: 1px solid #c6b08c;
+  border-left: 3px solid var(--jade);
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2d4c3b;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fs-stock-demands-btn:hover {
+  background: #ede2cf;
+}
+
+.fs-stock-demands-copy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fs-stock-demands-more {
+  flex: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: #4f6f5c;
+}
+
 .fs-stock-market-note {
   display: block;
   margin-top: 2px;
@@ -1556,6 +1605,19 @@ button.fs-proto-seal.is-tap {
   align-items: center;
   gap: 4px;
   flex: none;
+}
+
+.fs-demand-stamp {
+  display: inline-block;
+  padding: 0 4px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #1f5c3e;
+  background: #dfeedf;
+  border: 1px solid #6b9e7e;
+  border-radius: 2px;
 }
 
 .fs-market-stamp {
@@ -2643,11 +2705,6 @@ button.fs-proto-seal.is-tap {
   .fs-tool-silhouette-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-}
-
-.fs-demand-item.is-locked {
-  opacity: 0.72;
-  background: rgba(235, 222, 196, 0.58);
 }
 
 .fs-tool-icon.is-locked {
