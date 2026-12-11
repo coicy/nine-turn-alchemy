@@ -2,7 +2,7 @@ window.AlchemySpotTools = [
   {
     "id": "seal",
     "name": "镇炉印",
-    "description": "每炉前 2 次炸炉改为受损（会正常掉转、扣药力，但不留伤痕，也不触发大多数受损增益法器）。"
+    "description": "每炉前 2 次炸炉改为受损（会掉转、扣药力，但不炸毁炉内丹药）。"
   },
   {
     "id": "ward",
@@ -162,7 +162,7 @@ window.AlchemySpotTools = [
   {
     "id": "market_tag",
     "name": "市价签",
-    "description": "① 丹药与丹器售丹成交时，售价 +12%。② 装备期间累计售丹满 6 笔后，催炼更容易成功和更容易大成（各 +6，换宝不计）。"
+    "description": "① 售丹成交时，售价 +12%。② 装备期间累计售丹满 6 笔后，催炼更容易成功和大成（各 +6，换宝不计）。"
   },
   {
     "id": "medicine_seal",

@@ -612,7 +612,7 @@ check('静态契约：bundle.js 与 index.html 关键按钮 ID、data 属性代�
     'btnDay1AdTool', 'btnRefine', 'btnCollect', 'btnFurnaceMouth', 'btnHoldFreeGrass',
     'btnHoldCredit', 'btnCancelHold', 'btnWagerRefine', 'btnNavFurnace', 'btnNavCounter',
     'btnOpenCompendiumTop', 'btnEndDayTop', 'btnMoreMenu', 'btnMenuCompendium',
-    'btnResetRun', 'btnReturnToMenu', 'btnBackFurnace', 'btnOpenUpgrades',
+    'btnResetRun', 'btnReturnToMenu', 'btnOpenUpgrades',
     'btnCloseSettlement', 'btnCloseSettlementFurnace', 'btnConfirmEndDay', 'btnCancelEndDay',
     'btnForceEndDay', 'btnCancelRent', 'btnFinishRestart', 'btnExportPlaytestSummary',
     'btnEarlyFinalSubmit', 'btnEarlyFinalSubmitCard', 'btnConfirmEarlyFinal',
@@ -624,7 +624,7 @@ check('静态契约：bundle.js 与 index.html 关键按钮 ID、data 属性代�
       `bundle.js 缺少关键按钮事件绑定 getElementById('${btnId}')`
     );
   }
-  for (const legacyId of ['btnBackRoom', 'btnEnterFurnace', 'btnRoomCasket', 'btnRoomCounter', 'btnLocationMenu', 'btnBookMenu', 'btnCloseSettlementRoom']) {
+  for (const legacyId of ['btnBackRoom', 'btnEnterFurnace', 'btnRoomCasket', 'btnRoomCounter', 'btnLocationMenu', 'btnBookMenu', 'btnCloseSettlementRoom', 'btnBackFurnace', 'btnCounterEndDay']) {
     assert.ok(!bundleCode.includes(`id="${legacyId}"`), `bundle.js 不应保留已移除的旧版按钮 id="${legacyId}"`);
   }
   const fullUiHtml = bundleCode + '\n' + indexHtml;

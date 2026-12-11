@@ -810,7 +810,7 @@
   }
 
   function primerMatchesMarket(primer) {
-    if (!state.market || !(!state.tutorial.active || state.tutorial.step >= 2)) return false;
+    if (!state.market || !isTutorialStageAtLeast2()) return false;
     if (primer.isCraft) return state.market.id === 'm_craft';
     if (state.market.id === 'm_cool') return primer.nature === 'cool';
     if (state.market.id === 'm_warm') return primer.nature === 'warm';
@@ -1794,6 +1794,7 @@
     const pill = state.furnace;
     if (state.finished || !pill || pill.ended || pill.ritualSafe > 0 || state.ritualCharge < 9) return false;
     state.ritualCharge = 0;
+    state.seenRitualRush = true;
     pill.ritualSafe = state.upgrades.furnaceSpeed >= 1 ? 7 : 5;
     if (state.tutorial.active) state.tutorial.p3Rushed = true;
     runSafeStepsBatch('rush');
@@ -2374,24 +2375,29 @@
     if (state.day === rent.targetDay) {
       if (state.coins >= rent.amount) {
         state.coins -= rent.amount;
-        rentNotice = `第 ${state.day} 天考核租钱已缴清（-${rent.amount} 钱）`;
+        rentNotice = `第 ${state.day} 天铺租已缴清（-${rent.amount} 钱）`;
         if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRentPaid === 'function') {
           window.SpotJuice.onRentPaid(rent.amount);
         }
       } else {
         state.misses++;
         rentTone = 'bad';
-        rentNotice = `第 ${state.day} 天欠租（累计欠租 ${state.misses}/3）`;
-        if (state.misses >= 3) {
+        if (state.misses >= 2) {
           state.finished = true;
           state.finishOutcome = 'lose';
-          state.finishReason = '累计欠租 3 次 · 丹坊封灶';
+          state.finishReason = '再欠铺租 · 丹坊封灶';
           if (state.runMetrics && !state.runMetrics.finishedAt) state.runMetrics.finishedAt = Date.now();
           playTone('ending_lose');
           saveState();
           render();
           return;
         }
+        const paid = Math.max(0, state.coins);
+        const gap = Math.max(0, rent.amount - paid);
+        state.coins = 0;
+        state.debtCoins = (state.debtCoins || 0) + gap;
+        state.rep = Math.max(1, (state.rep || 1) - 2);
+        rentNotice = `第 ${state.day} 天欠租：差额 ${gap} 文记入欠款，声望 -2（再欠一次则封灶关张）`;
       }
     }
 
@@ -2965,6 +2971,7 @@
       : `第<strong>${state.day}/21</strong>天 · ${rent.daysLeft === 0 ? `<strong class="fs-urgent-text">今日交租 ${rent.amount}文</strong>` : `${rent.daysLeft}日交租 ${rent.amount}文`}`;
 
     const tutNeedCounter = state.tutorial?.active && ((state.tutorial.step === '1D') || (state.tutorial.step === '4') || (state.tutorial.step === '6'));
+    const hideTopbarDistractions = !!(state.tutorial?.active && ['0', '1A', '1B', '1C'].includes(state.tutorial.step));
 
     topbar.innerHTML = `
       <div class="fs-nav-group fs-nav-tabs" role="tablist" aria-label="主界面切换">
@@ -2981,11 +2988,13 @@
         <span class="fs-stat-chip is-rep" title="丹坊声望（不可归零）"><i class="fs-stat-ico ico-rep" aria-hidden="true"></i>声望<strong>${state.rep}/10</strong></span>
       </div>
       <div class="fs-nav-right">
-        <button type="button" class="fs-hide-narrow" id="btnOpenCompendiumTop" title="查看今日客求、法器图鉴与旧闻">图鉴与记录</button>
-        <button type="button" class="fs-bell-btn fs-top-bell ${bellReady ? 'is-bell-ready' : ''}" id="btnEndDayTop" title="结束今日并结算">
-          <span class="fs-bell-icon" aria-hidden="true"></span>
-          <span>敲铃打烊</span>
-        </button>
+        ${hideTopbarDistractions ? '' : `
+          <button type="button" class="fs-hide-narrow" id="btnOpenCompendiumTop" title="查看今日客求、法器图鉴与旧闻">图鉴与记录</button>
+          <button type="button" class="fs-bell-btn fs-top-bell ${bellReady ? 'is-bell-ready' : ''}" id="btnEndDayTop" title="结束今日并结算">
+            <span class="fs-bell-icon" aria-hidden="true"></span>
+            <span>敲铃打烊</span>
+          </button>
+        `}
         <div class="fs-menu-wrap">
           <button type="button" id="btnMoreMenu" aria-expanded="${openMenu === 'more'}">更多 ▾</button>
           ${renderMorePopover(activeCustomers.length)}
@@ -3146,6 +3155,7 @@
   }
 
   function renderFurnaceToolRailHtml() {
+    if (!state.equipped || state.equipped.length === 0) return '';
     const slotCount = Math.max(3, Math.min(6, state.slots || 3));
     const triggeredSet = new Set(state.lastTriggeredTools || []);
     const activeDef = selectedToolId ? TOOL_DEFS.find(t => t.id === selectedToolId) : null;
@@ -3373,7 +3383,9 @@
         </div>
         ${heldPrimer ? (() => {
           if (heldPrimer.tier === 'free_grass') {
-            return '<div class="fs-proto-tip"><span>免费粗草：零本开炉，但催炼不会积攒护炉符。</span></div>';
+            return stage2Plus
+              ? '<div class="fs-proto-tip"><span>免费粗草：零本开炉，但催炼不会积攒护炉符。</span></div>'
+              : '<div class="fs-proto-tip"><span>免费粗草：每日免费应急草料，药力较低。</span></div>';
           }
           const hp = getPrimerDef(heldPrimer.primerId);
           const pr = hp && PROTOTYPES[hp.proto];
@@ -3381,7 +3393,7 @@
         })() : ''}
         ${currentTutorialBadge('primer')}
         <div class="fs-stock-foot">
-          <button type="button" class="fs-btn-sm ${heldPrimer?.tier === 'free_grass' ? 'is-held' : ''}" id="btnHoldFreeGrass" title="免费粗草，催炼不攒护炉符" ${grassUsed || isBrewing ? 'disabled' : ''}>
+          <button type="button" class="fs-btn-sm ${heldPrimer?.tier === 'free_grass' ? 'is-held' : ''}" id="btnHoldFreeGrass" title="${stage2Plus ? '免费粗草，催炼不攒护炉符' : '每日免费应急草料，药力较低'}" ${grassUsed || isBrewing ? 'disabled' : ''}>
             ${grassUsed ? '今日粗草已用' : '免费粗草 · 0钱'}
           </button>
           ${isBroke ? `
@@ -3471,9 +3483,8 @@
       <aside class="fs-stock-panel" id="fsStockPanel" aria-label="药匣">
         <div class="fs-stock-head">
           <strong class="fs-serif">药匣</strong>
-          <span class="fs-num">${state.coins} 文</span>
         </div>
-        <div class="fs-stock-market" id="fsStockMarketBar" title="${esc(state.market.detail || state.market.text)}">今日行情：${esc(state.market.text)}</div>
+        ${showMarket ? `<div class="fs-stock-market" id="fsStockMarketBar" title="${esc(state.market.detail || state.market.text)}">今日行情：${esc(state.market.text)}</div>` : ''}
         ${state.heavyUnlockBanner ? `
           <div class="fs-unlock-note" id="fsHeavyUnlockBanner">
             <span><strong>灵材已开放</strong>：10 转起手提药力上限，每日余 2 次平价，超额加价 30%。</span>
@@ -3487,7 +3498,7 @@
           </div>
         ` : ''}
         <div class="fs-stock-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected="${stockTab === 'materials'}" data-stock-tab="materials">药引 / 灵材</button>
+          <button type="button" role="tab" aria-selected="${stockTab === 'materials'}" data-stock-tab="materials">${heavyLocked ? '药引' : '药引 / 灵材'}</button>
           <button type="button" role="tab" aria-selected="${stockTab === 'products'}" data-stock-tab="products">展架成丹${productItems.length ? ` (${productItems.length})` : ''}</button>
         </div>
         <div class="fs-stock-body">
@@ -3673,14 +3684,12 @@
         if (pill?.endReason === 'explode') hearthChips.push({ text: '丹散炉息 · 取药引再炼', cls: 'is-warn' });
         if (hasTool('ash_box') || (state.ashCarry || 0) > 0) hearthChips.push({ text: `灰烬匣余火 ${state.ashCarry || 0}`, cls: 'is-gold' });
         if (state.ashTurnCarry) hearthChips.push({ text: `继承 ${state.ashTurnCarry} 转`, cls: 'is-gold' });
-        if (hasTool('material_pouch') && state.pouchRiskStacks) hearthChips.push({ text: `余料囊：炸炉率降低（${state.pouchRiskStacks}/5 层）`, cls: 'is-buff' });
-        if (hasTool('stock_talisman') && state.talismanPotencyStacks) hearthChips.push({ text: `进货符：药力提升（${state.talismanPotencyStacks}/5 层）`, cls: 'is-buff' });
-        if (hasTool('client_contract') && state.clientContractStacks) hearthChips.push({ text: `客契册：炸炉率降低（${state.clientContractStacks}/4 层）`, cls: 'is-buff' });
-        if (hasTool('market_tag') && (state.marketTagSales || 0) >= 6) hearthChips.push({ text: '市价签生效', cls: 'is-buff' });
         return `${repeatBtn}${hearthChips.length > 0 ? `<div class="fs-empty-hearth-note fs-hearth-chips">${hearthChips.map(c => `<span class="fs-hearth-chip ${c.cls}">${esc(c.text)}</span>`).join('')}</div>` : ''}`;
       })()}
     `;
 
+    const showRiteArc = isTutorialStageAtLeast2();
+    const hasToolRail = !!(state.equipped && state.equipped.length > 0);
     const existingStage = document.getElementById('fsSceneStage');
     const canReuseBrewingStage = isBrewing &&
       existingStage &&
@@ -3692,7 +3701,15 @@
     if (canReuseBrewingStage) {
       existingStage.className = `fs-scene-stage is-furnace ${pill.ritualSafe > 0 ? 'is-rushing' : ''} ${riskCls} ${hitstop || ''}`.trim();
       const oldArc = document.getElementById('fsRiteArc');
-      if (oldArc) oldArc.outerHTML = renderRiteArcSvg();
+      if (showRiteArc) {
+        if (oldArc) oldArc.outerHTML = renderRiteArcSvg();
+        else {
+          const anchorAfter = document.getElementById('fsFanProp') || document.getElementById('fsLivingFire');
+          if (anchorAfter) anchorAfter.insertAdjacentHTML('afterend', renderRiteArcSvg());
+        }
+      } else if (oldArc) {
+        oldArc.remove();
+      }
       const pillAnchor = document.getElementById('fsPillAnchor');
       if (pillAnchor) {
         pillAnchor.className = `fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''} ${riskCls} ${highPressure ? 'is-risk-pressure' : ''}`.trim();
@@ -3731,7 +3748,7 @@
     } else {
       const topStageTut = !isBrewing ? currentTutorialBadge('demands') : '';
       main.innerHTML = `
-        <div class="fs-work-shell ${isBrewing ? 'is-mobile-brewing' : ''}">
+        <div class="fs-work-shell ${isBrewing ? 'is-mobile-brewing' : ''} ${hasToolRail ? 'has-tool-rail' : ''}">
           <section class="fs-scene-stage is-furnace ${isBrewing && pill.ritualSafe > 0 ? 'is-rushing' : ''} ${riskCls} ${hitstop || ''}" id="fsSceneStage" data-brewing="${isBrewing ? '1' : '0'}">
             <img class="fs-stage-bg is-desktop" src="assets/scene-entry/warm-cinnabar/furnace-desktop-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
             <img class="fs-stage-bg is-mobile" src="assets/scene-entry/warm-cinnabar/furnace-mobile-${isBrewing ? 'open' : 'closed'}.webp" alt="" draggable="false" />
@@ -3741,7 +3758,7 @@
             ` : ''}
             <div class="fs-living-fire" id="fsLivingFire" aria-hidden="true"></div>
             ${isBrewing ? '<img class="fs-fan-prop" id="fsFanProp" src="assets/warm-cinnabar/props/fan.webp" alt="" draggable="false" aria-hidden="true" />' : ''}
-            ${renderRiteArcSvg()}
+            ${showRiteArc ? renderRiteArcSvg() : ''}
 
             ${!isBrewing ? `
               <button type="button" class="fs-mouth-hotspot ${heldPrimer ? 'is-target-lit' : ''}" id="btnFurnaceMouth" aria-label="${heldPrimer ? `投入${heldLabel}` : '丹炉炉口'}">
@@ -3786,11 +3803,7 @@
               <div class="fs-opening-overlay" id="fsOpeningOverlay" role="dialog" aria-label="新局开场指引">
                 <div class="fs-opening-card">
                   <h3>九转丹坊 · 掌柜须知</h3>
-                  <ul>
-                    <li>21 天内炼出一枚 <strong>50 转且药力满 10 万</strong>的长生仙丹向京使交差。</li>
-                    <li>每 3 天交一次铺租，铜钱不够可典丹救急，累计欠租 3 次则关张。</li>
-                    <li>声望不可归零；声望越高，来买高价丹的贵客与换宝客越多。</li>
-                  </ul>
+                  <p class="fs-opening-lead">21 天内经营丹坊、按期交铺租，炼出镇店长生仙丹向京使交差。</p>
                   <button type="button" class="fs-btn-primary" id="btnOpeningStart">开炉营业</button>
                 </div>
               </div>
@@ -3899,7 +3912,6 @@
 
   function renderCounterView() {
     const main = document.getElementById('fsMain');
-    const rent = nextRentInfo(state.day);
     const unserved = sortCustomerQueue(state.customers.filter(c => !c.fulfilled && !c.breached && c.kind !== 'notice'));
     const pageCount = Math.max(1, Math.ceil(unserved.length / 4));
     counterPage = Math.min(counterPage, pageCount - 1);
@@ -3936,10 +3948,6 @@
 
         <div class="fs-counter-top">
           <div class="fs-counter-top-meta">
-            <div class="fs-seal-slip">
-              <span class="fs-seal-stamp">租</span>
-              <span>第 <strong>${rent.targetDay}</strong> 天交租 · <strong>${rent.amount}</strong> 文</span>
-            </div>
             ${showMarket ? `<div class="fs-market-line">今日行情：${esc(state.market.text)}</div>` : ''}
             ${state.day < 21 && state.rack.some(isFinalQualified) ? `<button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmit" style="pointer-events:auto;">提前献丹通关</button>` : ''}
           </div>
@@ -4009,7 +4017,6 @@
 
         <div class="fs-counter-desk">
           <div class="fs-desk-left">
-            <button type="button" class="fs-btn-jade" id="btnBackFurnace">‹ 去炉前</button>
             ${state.rack.map((item, idx) => {
               const matchesActive = !!(activeGuest && matchCustomerForPill(activeGuest, item));
               const matchesAny = !matchesActive && unserved.some(c => matchCustomerForPill(c, item));
@@ -4032,10 +4039,6 @@
               <span>丹坊扩建</span>
               ${isStep5HintActive() ? '<i class="fs-nav-dot" aria-label="可扩建提示"></i>' : upgradeAlert ? ' · 可升' : ''}
             </button>
-            <button type="button" class="fs-bell-btn ${unserved.length === 0 ? 'is-bell-ready' : ''}" id="btnCounterEndDay">
-              <span class="fs-bell-icon" aria-hidden="true"></span>
-              <span>敲铃打烊</span>
-            </button>
           </div>
         </div>
       </div>
@@ -4043,14 +4046,6 @@
 
     hydrateAllCanvases();
 
-    document.getElementById('btnBackFurnace').addEventListener('click', () => {
-      clearToast();
-      selectedGuestId = null;
-      selectedCounterPillIdx = -1;
-      playTone('ui_click');
-      state.view = 'furnace';
-      render();
-    });
     document.getElementById('btnOpenUpgrades').addEventListener('click', () => {
       playTone('ui_click');
       openUpgrades();
@@ -4061,7 +4056,6 @@
       playTone('paper');
       render();
     });
-    document.getElementById('btnCounterEndDay').addEventListener('click', () => endDay(false));
     document.getElementById('btnEarlyFinalSubmit')?.addEventListener('click', () => openEarlyFinalConfirm());
     main.querySelectorAll('[data-dismiss-banner]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -4173,27 +4167,40 @@
           </div>
         `;
       } else if (compendiumTab === 'tools') {
+        const discoveredTools = TOOL_DEFS.filter(t => discoveredSet.has(t.id));
+        const lockedTools = TOOL_DEFS.filter(t => !discoveredSet.has(t.id));
         bodyHtml = `
           <div class="fs-subtext" style="margin-top:6px;">本局已解锁 ${discoveredSet.size} / ${TOOL_DEFS.length} 件法器（当前驻炉 ${state.equipped.length}/${state.slots} 槽）</div>
-          <div class="fs-choice-list">
-            ${TOOL_DEFS.map(t => {
-              const eq = equippedSet.has(t.id);
-              const disc = discoveredSet.has(t.id);
-              const schoolName = SCHOOL_LABELS[TOOL_SCHOOL_MAP[t.id]] || '通用';
-              return `
-                <div class="fs-demand-item ${eq ? 'is-matched' : ''}">
-                  <div class="fs-choice-left">
-                    <img class="fs-tool-icon" src="${toolImagePath(t.id)}" alt="" />
-                    <div class="fs-demand-meta">
-                      <strong>${esc(t.name)} <small style="display:inline;">[${esc(schoolName)}]</small></strong>
-                      <small>${esc(t.description)}</small>
+          ${discoveredTools.length > 0 ? `
+            <div class="fs-choice-list">
+              ${discoveredTools.map(t => {
+                const eq = equippedSet.has(t.id);
+                const schoolName = SCHOOL_LABELS[TOOL_SCHOOL_MAP[t.id]] || '通用';
+                return `
+                  <div class="fs-demand-item ${eq ? 'is-matched' : ''}">
+                    <div class="fs-choice-left">
+                      <img class="fs-tool-icon" src="${toolImagePath(t.id)}" alt="" />
+                      <div class="fs-demand-meta">
+                        <strong>${esc(t.name)} <small style="display:inline;">[${esc(schoolName)}]</small></strong>
+                        <small>${esc(t.description)}</small>
+                      </div>
                     </div>
+                    <span class="fs-demand-right">${eq ? '已驻炉' : '曾获得'}</span>
                   </div>
-                  <span class="fs-demand-right">${eq ? '已驻炉' : disc ? '曾获得' : '图鉴'}</span>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+          ${lockedTools.length > 0 ? `
+            <div class="fs-subtext" style="margin-top:10px;">尚有 ${lockedTools.length} 件未收录（通过首日赠宝、换宝客或声望赠宝解锁）</div>
+            <div class="fs-tool-silhouette-grid" aria-label="未收录法器剪影">
+              ${lockedTools.map(t => `
+                <div class="fs-tool-silhouette-cell" title="未收录法器">
+                  <img class="fs-tool-icon is-locked" src="${toolImagePath(t.id)}" alt="未收录法器" />
                 </div>
-              `;
-            }).join('')}
-          </div>
+              `).join('')}
+            </div>
+          ` : ''}
         `;
       } else {
         bodyHtml = `
@@ -4239,6 +4246,15 @@
       const speedCost = state.upgrades.furnaceSpeed < 1 ? 260 : null;
       const plaqueCost = state.upgrades.plaque < 2 ? (state.upgrades.plaque === 0 ? 220 : 520) : null;
       const channelCost = state.upgrades.channel < 3 ? [160, 320, 480][state.upgrades.channel] : null;
+      const hasSeenRush = !!(state.seenRitualRush || state.tutorial?.p3Rushed || (state.furnace && state.furnace.ritualSafe > 0));
+      const speedDesc = (hasSeenRush || state.day >= 3)
+        ? '加快催炼速度，开启免炸冲刺时安全步数由 5 步增至 7 步'
+        : '加快催炼速度，护炉符满格冲刺时可多催 2 步';
+      const channelDesc = state.upgrades.channel === 0
+        ? '1 阶解锁 8 种常规主引'
+        : state.upgrades.channel === 1
+          ? '已解锁 8 种常规主引；2 阶可提前解锁丹器'
+          : '已提前解锁丹器；3 阶进货享 8 折';
 
       el.innerHTML = `
         <div class="fs-dock-head">
@@ -4253,7 +4269,7 @@
             <button type="button" class="fs-upgrade-btn ${slotCost !== null && state.coins >= slotCost ? 'fs-btn-gold' : ''}" data-up="slot" ${slotCost === null || state.coins < slotCost ? 'disabled' : ''}>${slotCost === null ? '已满6槽' : `${slotCost} 文`}</button>
           </div>
           <div class="fs-upgrade-row">
-            <div><strong>极速丹炉（${state.upgrades.furnaceSpeed ? '2阶' : '1阶'}）</strong><small>加快催炼速度，开启免炸冲刺时安全步数由 5 步增至 7 步</small></div>
+            <div><strong>极速丹炉（${state.upgrades.furnaceSpeed ? '2阶' : '1阶'}）</strong><small>${speedDesc}</small></div>
             <button type="button" class="fs-upgrade-btn ${speedCost !== null && state.coins >= speedCost ? 'fs-btn-gold' : ''}" data-up="speed" ${speedCost === null || state.coins < speedCost ? 'disabled' : ''}>${speedCost === null ? '已满阶' : `${speedCost} 文`}</button>
           </div>
           <div class="fs-upgrade-group-title">二 · 门面</div>
@@ -4263,7 +4279,7 @@
           </div>
           <div class="fs-upgrade-group-title">三 · 药引与货源</div>
           <div class="fs-upgrade-row">
-            <div><strong>药引货源（${state.upgrades.channel}/3）</strong><small>1 阶解锁 8 种常规主引；2 阶提前解锁丹器；3 阶进货享 8 折</small></div>
+            <div><strong>药引货源（${state.upgrades.channel}/3）</strong><small>${channelDesc}</small></div>
             <button type="button" class="fs-upgrade-btn ${channelCost !== null && state.coins >= channelCost ? 'fs-btn-gold' : ''}" data-up="channel" ${channelCost === null || state.coins < channelCost ? 'disabled' : ''}>${channelCost === null ? '全源畅通' : `${channelCost} 文`}</button>
           </div>
           <button type="button" id="btnCloseUpgrades">合上</button>
@@ -4413,7 +4429,7 @@
       const { rent, gap } = modal;
       const canEarlyFinal = state.day < 21 && state.rack.some(isFinalQualified);
       el.innerHTML = `
-        <h2>考核交租 · 铜钱尚差 ${gap} 文</h2>
+        <h2>铺租到期 · 铜钱尚差 ${gap} 文</h2>
         ${(state.day === 3 || state.tutorial?.active) ? '<div class="fs-match-line" style="margin-bottom:6px;">铺租不足可典当货架成丹凑数</div>' : ''}
         <div class="fs-subtext">第 ${rent.targetDay} 天须交 ${rent.amount} 文（现有 ${state.coins} 文）。可急售展架现货应急补齐：</div>
         <div class="fs-choice-list">
@@ -4435,7 +4451,7 @@
             `;
           }).join('')}
           ${canEarlyFinal ? '<button type="button" class="fs-choice-btn fs-btn-gold" id="btnEarlyFinalFromRent"><span><strong>直接献出长生仙丹通关</strong></span><strong>提前通关</strong></button>' : ''}
-          <button type="button" class="fs-choice-btn" id="btnForceEndDay"><span>暂不急售 · 直接记欠租并打烊</span><span></span></button>
+          <button type="button" class="fs-choice-btn" id="btnForceEndDay"><span>${(state.misses || 0) >= 1 ? '暂不急售 · 再欠铺租将直接关张' : '暂不急售 · 记欠租并打烊（差额记账、声望 -2）'}</span><span></span></button>
           <button type="button" class="fs-choice-btn" id="btnCancelRent"><span>返回继续炼丹</span><span></span></button>
         </div>
       `;
@@ -4497,7 +4513,7 @@
     const durationSec = Math.max(0, Math.round((endTime - startTime) / 1000));
     const endReason = state.finishOutcome === 'win'
       ? 'win'
-      : (state.finishReason || ((state.misses || 0) >= 3 ? '累计欠租 3 次 · 丹坊封灶' : 'in-progress'));
+      : (state.finishReason || ((state.misses || 0) >= 2 ? '再欠铺租 · 丹坊封灶' : 'in-progress'));
     return {
       durationSec,
       endDay: state.day,

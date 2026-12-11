@@ -78,7 +78,7 @@ async function run() {
         })()
       }));
       assert.ok(layoutMetrics.scrollW <= layoutMetrics.innerW + 1, `${viewport.name} 不应产生水平溢出: ${layoutMetrics.scrollW} > ${layoutMetrics.innerW}`);
-      assert.equal(layoutMetrics.railVisible, true, `${viewport.name} 应挂载炉前左侧/底部法器槽条`);
+      assert.equal(layoutMetrics.railVisible, false, `${viewport.name} 未装备法器时不应占屏显示空法器槽条`);
       assert.equal(layoutMetrics.repVisible, true, `${viewport.name} 顶栏应始终可见声望`);
       await page.locator('#btnHoldFreeGrass').click();
       await page.locator('#btnFurnaceMouth').click();
@@ -259,12 +259,12 @@ async function run() {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
       state.day = 6;
-      state.misses = 2;
+      state.misses = 1;
       state.coins = 0;
       window.AlchemyFastSim.endDay(true);
     });
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().finishOutcome), 'lose');
-    console.log('PASS rep=1 禁止赊账不归零与第三次失考结束');
+    console.log('PASS rep=1 禁止赊账不归零与第二次欠租封灶');
     await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
@@ -327,8 +327,9 @@ async function run() {
       state.talismanPotencyStacks = 1;
       window.AlchemyFastSim.setView('furnace');
     });
-    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('余料囊：炸炉率降低（2/5 层）'));
-    assert.ok((await page.locator('.fs-empty-hearth-note').innerText()).includes('进货符：药力提升（1/5 层）'));
+    assert.equal(await page.locator('.fs-empty-hearth-note').count(), 0);
+    assert.ok((await page.locator('#fsFurnaceToolRail .fs-mini-tool[data-tool-id="material_pouch"]').innerText()).includes('2/5'));
+    assert.ok((await page.locator('#fsFurnaceToolRail .fs-mini-tool[data-tool-id="stock_talisman"]').innerText()).includes('1/5'));
     await page.locator('#fsFurnaceToolRail [data-tool-id="material_pouch"]').click();
     await page.locator('#fsToolPopover').waitFor({ state: 'visible' });
     assert.ok((await page.locator('#fsToolPopover').innerText()).includes('已叠 2/5 层'));

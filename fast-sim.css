@@ -2616,6 +2616,44 @@ button.fs-proto-seal.is-tap {
   line-height: 1.5;
 }
 
+.fs-opening-lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.fs-tool-silhouette-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.fs-tool-silhouette-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(139, 92, 52, 0.22);
+  background: rgba(235, 222, 196, 0.45);
+}
+
+@media (max-width: 600px) {
+  .fs-tool-silhouette-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.fs-demand-item.is-locked {
+  opacity: 0.72;
+  background: rgba(235, 222, 196, 0.58);
+}
+
+.fs-tool-icon.is-locked {
+  filter: brightness(0.18) contrast(0.9) opacity(0.55);
+}
+
 .fs-compendium-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2693,6 +2731,7 @@ button.fs-proto-seal.is-tap {
 
 .fs-fire-tut {
   position: absolute;
+  top: auto;
   bottom: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
@@ -2792,9 +2831,15 @@ button.fs-proto-seal.is-tap {
     min-height: 0;
     height: auto;
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(175px, 1fr) auto minmax(155px, 40dvh);
+    grid-template-rows: minmax(175px, 1fr) minmax(155px, 40dvh);
   }
   .fs-work-shell.is-mobile-brewing {
+    grid-template-rows: minmax(170px, 1fr) auto;
+  }
+  .fs-work-shell.has-tool-rail {
+    grid-template-rows: minmax(175px, 1fr) auto minmax(155px, 40dvh);
+  }
+  .fs-work-shell.has-tool-rail.is-mobile-brewing {
     grid-template-rows: minmax(170px, 1fr) auto auto;
   }
 
@@ -3056,6 +3101,12 @@ button.fs-proto-seal.is-tap {
   }
   .fs-work-shell.is-mobile-brewing {
     grid-template-rows: minmax(185px, 1fr) auto;
+  }
+  .fs-work-shell.has-tool-rail {
+    grid-template-rows: minmax(160px, 1fr) auto minmax(140px, 38dvh);
+  }
+  .fs-work-shell.has-tool-rail.is-mobile-brewing {
+    grid-template-rows: minmax(160px, 1fr) auto auto;
   }
   .fs-furnace-judgment {
     padding: 6px 8px;
