@@ -287,11 +287,12 @@
     return `收购${natLabel}，药力需达到 ${c.minValue} 以上，成交售价提高 ${bonusPct}%。`;
   }
 
-  function repTierInfo(rep) {
-    if (rep <= 2) return { name: '门可罗雀', mult: 0.8, richBonus: -1, primerDisc: 1, desc: '豪客不再登门，来客出价压低 20%，铺中暂停供应灵材。' };
+  function repTierInfo(rep, day = 4) {
+    const heavyUnlocked = day >= 4;
+    if (rep <= 2) return { name: '门可罗雀', mult: 0.8, richBonus: -1, primerDisc: 1, desc: heavyUnlocked ? '豪客不再登门，来客出价压低 20%，铺中暂停供应灵材。' : '豪客不再登门，来客出价压低 20%。' };
     if (rep <= 5) return { name: '小本立足', mult: 1.0, richBonus: 0.1, primerDisc: 1, desc: '来客正常登门，按基准价收购。' };
-    if (rep <= 8) return { name: '远近闻名', mult: 1.2, richBonus: 0.35, primerDisc: 0.9, desc: '售价提高 20%，进购灵材享 9 折，更容易遇到豪客。' };
-    return { name: '名震京畿', mult: 1.4, richBonus: 0.6, primerDisc: 0.85, desc: '售价提高 40%，豪客明显增多，进购灵材享 85 折。' };
+    if (rep <= 8) return { name: '远近闻名', mult: 1.2, richBonus: 0.35, primerDisc: 0.9, desc: heavyUnlocked ? '售价提高 20%，进购灵材享 9 折，更容易遇到豪客。' : '售价提高 20%，更容易遇到豪客。' };
+    return { name: '名震京畿', mult: 1.4, richBonus: 0.6, primerDisc: 0.85, desc: heavyUnlocked ? '售价提高 40%，豪客明显增多，进购灵材享 85 折。' : '售价提高 40%，豪客明显增多。' };
   }
 
   function createDailyMarket(day, tutorialActive) {
@@ -2322,7 +2323,7 @@
       return;
     }
     const rent = nextRentInfo(state.day);
-    if (!forceSettle && state.day !== 21 && state.day === rent.targetDay && state.coins < rent.amount && state.rack.length > 0) {
+    if (!forceSettle && state.day !== 21 && state.day === rent.targetDay && state.coins < rent.amount) {
       clearToast();
       modal = { type: 'rent-emergency', rent, gap: rent.amount - state.coins };
       renderModal();
@@ -2381,7 +2382,7 @@
     if (state.day === rent.targetDay) {
       if (state.coins >= rent.amount) {
         state.coins -= rent.amount;
-        rentNotice = `第 ${state.day} 天铺租已缴清（-${rent.amount} 钱）`;
+        rentNotice = `第 ${state.day} 天铺租已缴清（-${rent.amount} 文）`;
         if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRentPaid === 'function') {
           window.SpotJuice.onRentPaid(rent.amount);
         }
@@ -2486,7 +2487,7 @@
       const nextArc = Catalog?.specialArcs?.[nextM.arcId];
       const nextStg = nextArc?.stages?.[nextM.stage];
       const natTxt = nextStg?.preferredNature === 'cool' ? '寒性 · ' : nextStg?.preferredNature === 'warm' ? '热性 · ' : '';
-      nextMilestoneNotice = `明日拜帖预告：${nextArc?.role || '贵客'}${nextArc?.name || ''}将登门求「${nextStg?.orderName || '急单'}」（${natTxt}${nextM.minTurn}转+ · ${Math.round(nextM.mult * 100)}%高价），请提前筹料备丹。`;
+      nextMilestoneNotice = `${nextArc?.role || '贵客'}${nextArc?.name || ''}将登门求「${nextStg?.orderName || '急单'}」（${natTxt}${nextM.minTurn}转+ · ${Math.round(nextM.mult * 100)}%高价），请提前筹料备丹。`;
     }
 
     let imperialCountdownNotice = '';
@@ -2913,12 +2914,7 @@
     if (key === 'fire') {
       if (!isBrewing || state.furnace.turn >= 100) return '';
       if (state.ritualCharge >= 9 && !state.furnace.ritualSafe) return '<div class="fs-tut-pill fs-fire-tut">护炉符已满 9/9，点火门开启免炸冲刺</div>';
-      if (state.furnace.ritualSafe > 0) return `<div class="fs-tut-pill fs-fire-tut">免炸冲刺 · 剩 ${state.furnace.ritualSafe} 步</div>`;
       if (step === '1B') return '<div class="fs-tut-pill fs-fire-tut">连点火门催炼，药力满 60 即可收丹</div>';
-      if (step === '2B') {
-        const rawExplode = computeProbs(state.furnace).risk?.rawExplode || 0;
-        if (rawExplode <= 0.2) return '<div class="fs-tut-pill fs-fire-tut">寒丹涨价，试炼一炉寒霜主引</div>';
-      }
       return '';
     }
     if (key === 'primer') {
@@ -3004,7 +3000,7 @@
         `}
         <div class="fs-menu-wrap">
           <button type="button" id="btnMoreMenu" aria-expanded="${openMenu === 'more'}">更多 ▾</button>
-          ${renderMorePopover(activeCustomers.length)}
+          ${renderMorePopover(activeCustomers.length, hideTopbarDistractions)}
         </div>
       </div>
     `;
@@ -3083,10 +3079,10 @@
     });
   }
 
-  function renderMorePopover(activeCustomerCount = 0) {
+  function renderMorePopover(activeCustomerCount = 0, hideDistractions = false) {
     return `
       <div class="fs-dropdown fs-dropdown-right" ${openMenu === 'more' ? '' : 'hidden'}>
-        <button type="button" id="btnMenuCompendium">图鉴与记录（${activeCustomerCount}客 · ${state.chronicles.length}记）</button>
+        ${hideDistractions ? '' : `<button type="button" id="btnMenuCompendium">图鉴与记录（${activeCustomerCount}客 · ${state.chronicles.length}记）</button>`}
         <button type="button" id="btnToggleSound">音效：${state.soundEnabled ? '开' : '关'}</button>
         <button type="button" id="btnToggleAmbience">炉火环境音：${state.ambienceEnabled !== false ? '开' : '关'}</button>
         <button type="button" id="btnToggleBgm">背景音乐：${state.bgmEnabled !== false ? '开' : '关'}</button>
@@ -3735,7 +3731,7 @@
           : '';
         const hearthChips = [];
         if (pill?.endReason === 'explode') hearthChips.push({ text: '丹散炉息 · 取药引再炼', cls: 'is-warn' });
-        if (hasTool('ash_box') || (state.ashCarry || 0) > 0) hearthChips.push({ text: `灰烬匣余火 ${state.ashCarry || 0}`, cls: 'is-gold' });
+        if ((state.ashCarry || 0) > 0) hearthChips.push({ text: `灰烬匣余火 ${state.ashCarry}`, cls: 'is-gold' });
         if (state.ashTurnCarry) hearthChips.push({ text: `继承 ${state.ashTurnCarry} 转`, cls: 'is-gold' });
         return `${repeatBtn}${hearthChips.length > 0 ? `<div class="fs-empty-hearth-note fs-hearth-chips">${hearthChips.map(c => `<span class="fs-hearth-chip ${c.cls}">${esc(c.text)}</span>`).join('')}</div>` : ''}`;
       })()}
@@ -3888,7 +3884,7 @@
         commitHeldPrimer();
       } else {
         stockTab = 'materials';
-        setTransientFeedback('请先在右侧药匣选取药引', '');
+        setTransientFeedback('请先在药匣选取药引', '');
         render();
       }
     });
@@ -4168,7 +4164,7 @@
         if (!matchedAny) {
           showToast(isFinalQualified(pill) && state.day < 21
             ? '长生仙丹已可点上方「提前献丹通关」，或留待第 21 天京使验丹'
-            : '今日无匹配此丹的来客，可点「去炉前」另炼或留待次日');
+            : '今日无匹配此丹的来客，可切回「炉前」另炼或留待次日');
         }
         render();
       });
@@ -4197,7 +4193,7 @@
       let bodyHtml = '';
       if (compendiumTab === 'demands') {
         bodyHtml = `
-          <div class="fs-market-line" style="margin-top:8px;">${esc(state.market.detail || state.market.text)}</div>
+          ${isTutorialStageAtLeast2() ? `<div class="fs-market-line" style="margin-top:8px;">${esc(state.market.detail || state.market.text)}</div>` : ''}
           <div class="fs-choice-list">
             ${activeCustomers.map(c => {
               const matched = !!(isBrewing && matchCustomerForPill(c, pill));
@@ -4294,15 +4290,17 @@
     }
 
     if (modal.type === 'upgrades') {
-      const repInfo = repTierInfo(state.rep);
+      const repInfo = repTierInfo(state.rep, state.day);
       const slotCost = state.slots < 6 ? SLOT_EXPANSION_COSTS[state.slots] : null;
       const speedCost = state.upgrades.furnaceSpeed < 1 ? 260 : null;
       const plaqueCost = state.upgrades.plaque < 2 ? (state.upgrades.plaque === 0 ? 220 : 520) : null;
       const channelCost = state.upgrades.channel < 3 ? [160, 320, 480][state.upgrades.channel] : null;
       const hasSeenRush = !!(state.seenRitualRush || state.tutorial?.p3Rushed || (state.furnace && state.furnace.ritualSafe > 0));
-      const speedDesc = (hasSeenRush || state.day >= 3)
-        ? '加快催炼速度，开启免炸冲刺时安全步数由 5 步增至 7 步'
-        : '加快催炼速度，护炉符满格冲刺时可多催 2 步';
+      const speedDesc = !isTutorialStageAtLeast2()
+        ? '加快催炼速度，炼丹手感更顺畅'
+        : (hasSeenRush || state.day >= 3)
+          ? '加快催炼速度，开启免炸冲刺时安全步数由 5 步增至 7 步'
+          : '加快催炼速度，护炉符满格冲刺时可多催 2 步';
       const channelDesc = state.upgrades.channel === 0
         ? '1 阶解锁 8 种常规主引'
         : state.upgrades.channel === 1
@@ -4481,10 +4479,10 @@
     if (modal.type === 'rent-emergency') {
       const { rent, gap } = modal;
       const canEarlyFinal = state.day < 21 && state.rack.some(isFinalQualified);
+      const sellableCount = state.rack.filter(item => !isFinalQualified(item)).length;
       el.innerHTML = `
         <h2>铺租到期 · 铜钱尚差 ${gap} 文</h2>
-        ${(state.day === 3 || state.tutorial?.active) ? '<div class="fs-match-line" style="margin-bottom:6px;">铺租不足可典当货架成丹凑数</div>' : ''}
-        <div class="fs-subtext">第 ${rent.targetDay} 天须交 ${rent.amount} 文（现有 ${state.coins} 文）。可急售展架现货应急补齐：</div>
+        <div class="fs-subtext">第 ${rent.targetDay} 天须交 ${rent.amount} 文（现有 ${state.coins} 文）。${sellableCount > 0 ? '可急售展架现货应急补齐：' : '展架暂无可急售的成丹，可返回继续炼丹或记欠租打烊。'}</div>
         <div class="fs-choice-list">
           ${state.rack.map((item, i) => {
             const isFinalLocked = isFinalQualified(item);
@@ -4636,7 +4634,7 @@
     const isGradeA = win && state.day < 21;
     const heading = win
       ? (isGradeA ? '甲等 · 丹道奇才 · 提前交旨' : '乙等 · 九转功成 · 如期交旨')
-      : (state.finishReason || '累计欠租 3 次 · 丹坊封灶');
+      : (state.finishReason || '再欠铺租 · 丹坊封灶');
     const subline = win
       ? (isGradeA ? `第 ${state.day} 天提前完成长生仙丹（早于期限 ${21 - state.day} 天）` : '第 21 天如期向京使交付长生仙丹')
       : '';
@@ -4652,7 +4650,7 @@
           存活 <strong>第 ${state.day}/21 天</strong> · 最高转数 <strong>${maxTurn} 转</strong> · 累计售丹 <strong>${state.stats.sold} 枚</strong>
           <br>常驻法器 <strong>${state.equipped.length}/${state.slots} 件</strong> · 最终声望 <strong>${state.rep}/10</strong> · 结余铜钱 <strong>${state.coins} 文</strong>
         </div>
-        <p class="fs-subtext">常驻法器：${state.equipped.map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、') || '无'}</p>
+        ${state.equipped.length > 0 ? `<p class="fs-subtext">携炉法器：${state.equipped.map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、')}</p>` : ''}
         ${epilogues.length > 0 ? `
           <div class="fs-epilogue-list" style="text-align:left;margin-top:10px;">
             ${epilogues.map(ep => `
