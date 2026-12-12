@@ -2852,8 +2852,13 @@ button.fs-proto-seal.is-tap {
     padding: 4px 9px;
   }
   .fs-top-bell {
+    min-height: 36px !important;
     padding: 3px 7px !important;
     font-size: 11.5px !important;
+  }
+  .fs-btn-xs {
+    min-height: 36px;
+    min-width: 36px;
   }
   .fs-demand-pill {
     max-width: calc(100vw - 118px);
