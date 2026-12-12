@@ -3528,27 +3528,27 @@
         <div class="fs-stock-head">
           <strong class="fs-serif">药匣</strong>
         </div>
-        ${showMarket ? `<div class="fs-stock-market" id="fsStockMarketBar" title="${esc(state.market.detail || state.market.text)}">今日行情：${esc(state.market.text)}</div>` : ''}
-        ${demandSummaryText ? `<button type="button" class="fs-stock-demands-btn" id="btnStockDemandsSummary" title="点击查看今日来客详情"><span class="fs-stock-demands-copy">今日客求：${esc(demandSummaryText)}</span><span class="fs-stock-demands-more">详情 ▸</span></button>` : ''}
-        ${state.heavyUnlockBanner ? `
-          <div class="fs-unlock-note" id="fsHeavyUnlockBanner">
-            <span><strong>灵材已开放</strong>：10 转起手提药力上限，每日余 2 次平价，超额加价 30%。</span>
-            <button type="button" class="fs-btn-xs" data-dismiss-unlock="heavy">知道了</button>
-          </div>
-        ` : ''}
-        ${state.craftUnlockBanner ? `
-          <div class="fs-unlock-note" id="fsCraftUnlockBanner">
-            <span><strong>丹器试炼已开放</strong>：器铺掌柜开始收购丹器，可在药匣切到丹器坯料试炼。</span>
-            <button type="button" class="fs-btn-xs" data-dismiss-unlock="craft">知道了</button>
-          </div>
-        ` : ''}
         <div class="fs-stock-tabs" role="tablist">
           <button type="button" role="tab" aria-selected="${stockTab === 'materials'}" data-stock-tab="materials">${heavyLocked ? '药引' : '药引 / 灵材'}</button>
           <button type="button" role="tab" aria-selected="${stockTab === 'products'}" data-stock-tab="products">展架成丹${productItems.length ? ` (${productItems.length})` : ''}</button>
         </div>
         <div class="fs-stock-body">
+          ${showMarket ? `<div class="fs-stock-market" id="fsStockMarketBar" title="${esc(state.market.detail || state.market.text)}">今日行情：${esc(state.market.text)}</div>` : ''}
+          ${demandSummaryText ? `<button type="button" class="fs-stock-demands-btn" id="btnStockDemandsSummary" title="点击查看今日来客详情"><span class="fs-stock-demands-copy">今日客求：${esc(demandSummaryText)}</span><span class="fs-stock-demands-more">详情 ▸</span></button>` : ''}
+          ${state.heavyUnlockBanner ? `
+            <div class="fs-unlock-note" id="fsHeavyUnlockBanner">
+              <span><strong>灵材已开放</strong>：10 转起手提药力上限，每日余 2 次平价，超额加价 30%。</span>
+              <button type="button" class="fs-btn-xs" data-dismiss-unlock="heavy">知道了</button>
+            </div>
+          ` : ''}
+          ${state.craftUnlockBanner ? `
+            <div class="fs-unlock-note" id="fsCraftUnlockBanner">
+              <span><strong>丹器试炼已开放</strong>：器铺掌柜开始收购丹器，可在药匣切到丹器坯料试炼。</span>
+              <button type="button" class="fs-btn-xs" data-dismiss-unlock="craft">知道了</button>
+            </div>
+          ` : ''}
           ${showDay1Gift ? `
-            <button type="button" class="fs-btn-gold fs-btn-sm ${state.tutorial?.active && state.tutorial.step === '2A' ? 'is-tut-focus' : ''}" id="btnDay1AdTool" style="width:100%;margin-bottom:8px;">
+            <button type="button" class="fs-btn-gold fs-btn-sm ${state.tutorial?.active && state.tutorial.step === '2A' ? 'is-tut-focus' : ''}" id="btnDay1AdTool" style="width:100%;">
               首日赠宝 · 三选一
             </button>
           ` : ''}
@@ -4344,15 +4344,18 @@
     if (modal.type === 'tool-pick') {
       if (modal.pendingReplaceTool) {
         const newDef = TOOL_DEFS.find(t => t.id === modal.pendingReplaceTool);
+        const newSchool = newDef ? (SCHOOL_LABELS[TOOL_SCHOOL_MAP[newDef.id]] || '通用') : '';
         el.innerHTML = `
           <h2>常驻法器槽已满（${state.slots}/${state.slots}）</h2>
-          <p class="fs-subtext">请选择 1 个旧法器替换成 <strong>${esc(newDef?.name)}</strong>：</p>
+          <p class="fs-subtext">请选择 1 个旧法器替换成 <strong>${esc(newDef?.name)}</strong>${newSchool ? ` [${esc(newSchool)}]` : ''}：</p>
           <div class="fs-choice-list">
             ${state.equipped.map((id, i) => {
               const oldDef = TOOL_DEFS.find(t => t.id === id);
+              const oldSchool = oldDef ? (SCHOOL_LABELS[TOOL_SCHOOL_MAP[oldDef.id]] || '通用') : '';
+              const live = toolLiveStatus(id);
               const note = oldDef?.description || '';
               return `<button type="button" class="fs-choice-btn" data-rep-idx="${i}">
-                <span><strong>替换：${esc(oldDef?.name || id)}</strong><small>${esc(note)}</small></span>
+                <span><strong>替换：${esc(oldDef?.name || id)}${oldSchool ? ` <em class="fs-note-seal">${esc(oldSchool)}</em>` : ''}</strong>${live ? `<small style="color:var(--cinnabar-dark);font-weight:600;">当前进度：${esc(live)}</small>` : ''}<small>${esc(note)}</small></span>
                 <span>换入</span>
               </button>`;
             }).join('')}
@@ -4370,10 +4373,11 @@
         <div class="fs-choice-list">
           ${modal.picks.map(t => {
             const desc = t.description;
+            const schoolName = SCHOOL_LABELS[TOOL_SCHOOL_MAP[t.id]] || '通用';
             return `<button type="button" class="fs-choice-btn" data-pick-tool="${t.id}">
               <span class="fs-choice-left">
                 <img class="fs-tool-icon" src="${toolImagePath(t.id)}" alt="" />
-                <span><strong>${esc(t.name)}</strong><small>${esc(desc)}</small></span>
+                <span><strong>${esc(t.name)} <em class="fs-note-seal">${esc(schoolName)}</em></strong><small>${esc(desc)}</small></span>
               </span>
               <strong>选取</strong>
             </button>`;
@@ -4759,6 +4763,10 @@
     if (openMenu && !e.target.closest('.fs-menu-wrap')) {
       openMenu = null;
       renderTopbar();
+    }
+    if (selectedToolId && !e.target.closest('#fsFurnaceToolRailWrap')) {
+      selectedToolId = null;
+      render();
     }
   });
 

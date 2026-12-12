@@ -2123,11 +2123,12 @@ button.fs-proto-seal.is-tap {
 
 .fs-counter-letter {
   position: absolute;
-  top: 14px;
+  top: auto;
+  bottom: 84px;
   right: 18px;
-  z-index: 9;
+  z-index: 12;
   width: min(336px, calc(100vw - 24px));
-  max-height: calc(100% - 104px);
+  max-height: calc(100% - 170px);
   overflow-y: auto;
   background: var(--paper-grad);
   border: 1px solid #987148;
@@ -3112,11 +3113,12 @@ button.fs-proto-seal.is-tap {
     height: 24px;
   }
   .fs-counter-letter {
-    top: 68px;
+    top: auto;
+    bottom: 108px;
     right: 8px;
     left: 8px;
     width: auto;
-    max-height: calc(100% - 178px);
+    max-height: calc(100% - 196px);
   }
 }
 
