@@ -2224,7 +2224,7 @@ button.fs-proto-seal.is-tap {
   display: inline-block;
   padding: 0 4px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1.4;
   border-radius: 2px;
@@ -3157,7 +3157,7 @@ button.fs-proto-seal.is-tap {
     font-size: 10.5px;
   }
   .fs-top-stats {
-    font-size: 10px;
+    font-size: 10.5px;
     gap: 2px;
   }
   .fs-stat-chip {
@@ -3168,7 +3168,7 @@ button.fs-proto-seal.is-tap {
     display: none;
   }
   .fs-odd-label {
-    font-size: 10px;
+    font-size: 10.5px;
   }
   .fs-odd-val {
     font-size: 11px;
@@ -4261,7 +4261,8 @@ button.fs-proto-seal.is-tap {
   z-index: 1000;
   display: grid;
   place-items: center;
-  padding: 24px;
+  overflow-y: auto;
+  padding: 16px;
   background: #e8d7b4 url("assets/scene-entry/warm-cinnabar/room-desktop-closed.webp") center / cover no-repeat;
 }
 
@@ -4271,6 +4272,7 @@ button.fs-proto-seal.is-tap {
 
 .spot-entry-card {
   width: min(100%, 340px);
+  margin: auto 0;
   padding: 32px 28px;
   text-align: center;
   background: rgba(250, 239, 214, 0.96);

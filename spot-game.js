@@ -4320,34 +4320,35 @@
 
       el.innerHTML = `
         <div class="fs-dock-head">
-          <h2>丹坊扩建 · 铜钱 ${state.coins} 文</h2>
-          <span class="fs-subtext">声望 ${state.rep}/10（${repInfo.name}）</span>
+          <h2 class="fs-num">丹坊扩建 · 铜钱 ${state.coins} 文</h2>
+          <button type="button" class="fs-btn-sm" id="btnCloseUpgradesTop">合上 ×</button>
         </div>
-        <div class="fs-subtext" style="margin-top:4px;">${esc(repInfo.desc)}</div>
+        <div class="fs-subtext fs-num" style="margin-top:4px;">声望 ${state.rep}/10（${repInfo.name}） · ${esc(repInfo.desc)}</div>
         <div class="fs-choice-list">
           <div class="fs-upgrade-group-title">一 · 丹炉与法器槽</div>
           <div class="fs-upgrade-row">
-            <div><strong>常驻法器槽（${state.slots}/6）</strong><small>多放一件法器在炉旁生效，无需来回换装</small></div>
-            <button type="button" class="fs-upgrade-btn ${slotCost !== null && state.coins >= slotCost ? 'fs-btn-gold' : ''}" data-up="slot" ${slotCost === null || state.coins < slotCost ? 'disabled' : ''}>${slotCost === null ? '已满6槽' : `${slotCost} 文`}</button>
+            <div><strong class="fs-num">常驻法器槽（${state.slots}/6）</strong><small>多放一件法器在炉旁生效，无需来回换装</small></div>
+            <button type="button" class="fs-upgrade-btn fs-num ${slotCost !== null && state.coins >= slotCost ? 'fs-btn-gold' : ''}" data-up="slot" ${slotCost === null || state.coins < slotCost ? 'disabled' : ''}>${slotCost === null ? '已满6槽' : `${slotCost} 文`}</button>
           </div>
           <div class="fs-upgrade-row">
-            <div><strong>极速丹炉（${state.upgrades.furnaceSpeed ? '2阶' : '1阶'}）</strong><small>${speedDesc}</small></div>
-            <button type="button" class="fs-upgrade-btn ${speedCost !== null && state.coins >= speedCost ? 'fs-btn-gold' : ''}" data-up="speed" ${speedCost === null || state.coins < speedCost ? 'disabled' : ''}>${speedCost === null ? '已满阶' : `${speedCost} 文`}</button>
+            <div><strong class="fs-num">极速丹炉（${state.upgrades.furnaceSpeed ? '2阶' : '1阶'}）</strong><small>${speedDesc}</small></div>
+            <button type="button" class="fs-upgrade-btn fs-num ${speedCost !== null && state.coins >= speedCost ? 'fs-btn-gold' : ''}" data-up="speed" ${speedCost === null || state.coins < speedCost ? 'disabled' : ''}>${speedCost === null ? '已满阶' : `${speedCost} 文`}</button>
           </div>
           <div class="fs-upgrade-group-title">二 · 门面</div>
           <div class="fs-upgrade-row">
-            <div><strong>门面匾额（${state.upgrades.plaque}/2）</strong><small>每日来客增多，升到 2 阶后更容易招来豪客</small></div>
-            <button type="button" class="fs-upgrade-btn ${plaqueCost !== null && state.coins >= plaqueCost ? 'fs-btn-gold' : ''}" data-up="plaque" ${plaqueCost === null || state.coins < plaqueCost ? 'disabled' : ''}>${plaqueCost === null ? '金字招牌' : `${plaqueCost} 文`}</button>
+            <div><strong class="fs-num">门面匾额（${state.upgrades.plaque}/2）</strong><small>每日来客增多，升到 2 阶后更容易招来豪客</small></div>
+            <button type="button" class="fs-upgrade-btn fs-num ${plaqueCost !== null && state.coins >= plaqueCost ? 'fs-btn-gold' : ''}" data-up="plaque" ${plaqueCost === null || state.coins < plaqueCost ? 'disabled' : ''}>${plaqueCost === null ? '金字招牌' : `${plaqueCost} 文`}</button>
           </div>
           <div class="fs-upgrade-group-title">三 · 药引与货源</div>
           <div class="fs-upgrade-row">
-            <div><strong>药引货源（${state.upgrades.channel}/3）</strong><small>${channelDesc}</small></div>
-            <button type="button" class="fs-upgrade-btn ${channelCost !== null && state.coins >= channelCost ? 'fs-btn-gold' : ''}" data-up="channel" ${channelCost === null || state.coins < channelCost ? 'disabled' : ''}>${channelCost === null ? '全源畅通' : `${channelCost} 文`}</button>
+            <div><strong class="fs-num">药引货源（${state.upgrades.channel}/3）</strong><small>${channelDesc}</small></div>
+            <button type="button" class="fs-upgrade-btn fs-num ${channelCost !== null && state.coins >= channelCost ? 'fs-btn-gold' : ''}" data-up="channel" ${channelCost === null || state.coins < channelCost ? 'disabled' : ''}>${channelCost === null ? '全源畅通' : `${channelCost} 文`}</button>
           </div>
           <button type="button" id="btnCloseUpgrades">合上</button>
         </div>
       `;
       el.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => buyUpgrade(b.dataset.up)));
+      document.getElementById('btnCloseUpgradesTop')?.addEventListener('click', closeModal);
       document.getElementById('btnCloseUpgrades')?.addEventListener('click', closeModal);
       return;
     }
@@ -4358,7 +4359,8 @@
         const newSchool = newDef ? (SCHOOL_LABELS[TOOL_SCHOOL_MAP[newDef.id]] || '通用') : '';
         el.innerHTML = `
           <h2>常驻法器槽已满（${state.slots}/${state.slots}）</h2>
-          <p class="fs-subtext">请选择 1 个旧法器替换成 <strong>${esc(newDef?.name)}</strong>${newSchool ? ` [${esc(newSchool)}]` : ''}：</p>
+          <p class="fs-subtext">请选择 1 个旧法器替换成 <strong>${esc(newDef?.name)}</strong>${newSchool ? ` <em class="fs-note-seal">${esc(newSchool)}</em>` : ''}：</p>
+          ${newDef?.description ? `<div class="fs-receipt-box" style="margin:6px 0 10px;padding:7px 10px;font-size:12.5px;">新法器效果：${esc(newDef.description)}</div>` : ''}
           <div class="fs-choice-list">
             ${state.equipped.map((id, i) => {
               const oldDef = TOOL_DEFS.find(t => t.id === id);
@@ -4370,10 +4372,17 @@
                 <span>换入</span>
               </button>`;
             }).join('')}
-            <button type="button" class="fs-choice-btn" data-act="skip-tool"><span>保留现有配置（放弃新法器）</span><span></span></button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px;">
+              <button type="button" data-act="back-pick">返回重选</button>
+              <button type="button" data-act="skip-tool">放弃新法器</button>
+            </div>
           </div>
         `;
         el.querySelectorAll('[data-rep-idx]').forEach(b => b.addEventListener('click', () => replaceToolSlot(Number(b.dataset.repIdx), modal.pendingReplaceTool)));
+        el.querySelector('[data-act="back-pick"]')?.addEventListener('click', () => {
+          modal.pendingReplaceTool = null;
+          renderModal();
+        });
         el.querySelector('[data-act="skip-tool"]')?.addEventListener('click', finishToolReward);
         return;
       }

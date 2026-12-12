@@ -2221,7 +2221,7 @@ button.fs-proto-seal.is-tap {
   display: inline-block;
   padding: 0 4px;
   font-style: normal;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1.4;
   border-radius: 2px;
@@ -3154,7 +3154,7 @@ button.fs-proto-seal.is-tap {
     font-size: 10.5px;
   }
   .fs-top-stats {
-    font-size: 10px;
+    font-size: 10.5px;
     gap: 2px;
   }
   .fs-stat-chip {
@@ -3165,7 +3165,7 @@ button.fs-proto-seal.is-tap {
     display: none;
   }
   .fs-odd-label {
-    font-size: 10px;
+    font-size: 10.5px;
   }
   .fs-odd-val {
     font-size: 11px;
