@@ -2332,12 +2332,30 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
   function spawnBannerText(text, variant) {
     if (!ensureLayer() || !fxDom) return;
+    fxDom.querySelectorAll('.fs-fx-banner').forEach(old => old.remove());
     const anchor = getFurnaceAnchor();
+    const isMobile = viewW <= 650;
+    let minTop = 76;
+    if (isMobile) {
+      const stageRect = safeRect(document.getElementById('fsSceneStage'));
+      const fbEl = document.getElementById('fsFloatFeedback');
+      const fbRect = fbEl && !fbEl.hidden && fbEl.textContent ? safeRect(fbEl) : null;
+      const toastEl = document.getElementById('fsToast');
+      const toastRect = toastEl && !toastEl.hidden && toastEl.textContent ? safeRect(toastEl) : null;
+      const trayEl = document.getElementById('fsFxToolTray');
+      const trayRect = trayEl && trayEl.children.length ? safeRect(trayEl) : null;
+      minTop = Math.max(
+        stageRect ? stageRect.top + 108 : 172,
+        fbRect ? fbRect.bottom + 30 : 0,
+        toastRect ? toastRect.bottom + 30 : 0,
+        trayRect ? trayRect.bottom + 26 : 0
+      );
+    }
     const el = document.createElement('div');
     el.className = 'fs-fx-banner' + (variant ? ' is-' + variant : '');
     el.textContent = text;
     el.style.left = Math.max(120, Math.min(viewW - 120, anchor.x)) + 'px';
-    el.style.top = Math.max(76, anchor.y - 76) + 'px';
+    el.style.top = Math.max(minTop, anchor.y - 76) + 'px';
     fxDom.appendChild(el);
     scheduleCleanup(() => {
       if (el.parentNode) el.parentNode.removeChild(el);
@@ -2762,12 +2780,23 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const isMobile = viewW <= 650;
     let baseLeft = 14;
     let baseTop = 64;
+    const bannerEl = fxDom.querySelector('.fs-fx-banner');
+    const bannerRect = bannerEl ? safeRect(bannerEl) : null;
     if (isMobile) {
-      baseLeft = stageRect ? Math.max(10, stageRect.left + 12) : 12;
-      baseTop = stageRect ? Math.max(54, stageRect.top + 42) : 58;
+      const fbEl = document.getElementById('fsFloatFeedback');
+      const fbRect = fbEl && !fbEl.hidden && fbEl.textContent ? safeRect(fbEl) : null;
+      const toastEl = document.getElementById('fsToast');
+      const toastRect = toastEl && !toastEl.hidden && toastEl.textContent ? safeRect(toastEl) : null;
+      baseLeft = stageRect ? Math.max(10, stageRect.left + 10) : 10;
+      baseTop = Math.max(
+        stageRect ? stageRect.top + 52 : 126,
+        fbRect ? fbRect.bottom + 8 : 0,
+        toastRect ? toastRect.bottom + 8 : 0,
+        bannerRect ? bannerRect.bottom + 8 : 0
+      );
     } else if (anchor && judgeRect) {
       baseLeft = Math.max(16, Math.min(judgeRect.left - 186, anchor.x + 56));
-      baseTop = Math.max(62, anchor.y - 84);
+      baseTop = Math.max(62, anchor.y - 84, bannerRect ? bannerRect.bottom + 8 : 0);
     } else if (stageRect) {
       baseLeft = Math.max(16, stageRect.left + 20);
       baseTop = Math.max(60, stageRect.top + 56);
@@ -3192,7 +3221,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (!ensureLayer()) return;
     const p = payload || {};
     const earned = Number(p.earned || 0);
-    playSfx('sell', { earned });
+    const repaid = Number(p.repaid || 0);
+    playSfx('sell', { earned: earned || repaid });
 
     const fromEl = document.querySelector('.fs-cust-figure.is-selected') || document.getElementById('fsMain');
     const fromRect = p.fromRect || safeRect(fromEl);
@@ -3203,10 +3233,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const sx = fromRect ? fromRect.left + fromRect.width * 0.5 : viewW * 0.5;
     const sy = fromRect ? fromRect.top + fromRect.height * 0.45 : viewH * 0.5;
     if (earned > 0) {
-      spawnFloatText(sx, sy - 20, `+${earned} 钱`, 'gold', 0);
+      spawnFloatText(sx, sy - 20, repaid > 0 ? `+${earned} 钱（抵账 ${repaid}）` : `+${earned} 钱`, 'gold', 0);
+    } else if (repaid > 0) {
+      spawnFloatText(sx, sy - 20, `抵赊账 ${repaid} 钱`, 'gold', 0);
     }
 
-    const coinCount = earned >= 500 ? 6 : earned >= 150 ? 4 : 3;
+    const coinCount = earned >= 500 ? 6 : earned >= 150 ? 4 : earned > 0 ? 3 : repaid > 0 ? 2 : 0;
     for (let i = 0; i < coinCount; i++) {
       scheduleCleanup(() => {
         const jitterFrom = fromRect
@@ -3217,7 +3249,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         flyParticleDom(jitterFrom, toRect, 'fs-fx-fly-coin', 340, 42 + i * 8, i === coinCount - 1 ? () => bounceTarget(latestTarget) : null);
       }, i * 48);
     }
-    window.requestAnimationFrame(() => animateCoinNumber(earned));
+    if (earned > 0) {
+      window.requestAnimationFrame(() => animateCoinNumber(earned));
+    }
   }
 
   function onRentPaid(amount) {
@@ -5225,10 +5259,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return pillPotency(pill) >= (cust.minValue || 0);
   }
 
-  function settleSaleCoins(rawCoins, label) {
+  function settleSaleCoins(rawCoins, label, fromRect = null) {
     let earned = rawCoins;
+    let repaid = 0;
     if (state.debtCoins > 0) {
-      const repaid = Math.min(earned, state.debtCoins);
+      repaid = Math.min(earned, state.debtCoins);
       state.debtCoins -= repaid;
       earned -= repaid;
     }
@@ -5236,10 +5271,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     state.stats.sold++;
     state.todaySummary.sold = (state.todaySummary.sold || 0) + 1;
     state.todaySummary.earned = (state.todaySummary.earned || 0) + earned;
-    showToast(`${label} +${earned} 钱`);
+    const toastMsg = repaid > 0
+      ? (earned > 0 ? `${label} +${earned} 钱（抵赊账 ${repaid} 钱）` : `${label} · 抵赊账 ${repaid} 钱`)
+      : `${label} +${earned} 钱`;
+    showToast(toastMsg);
     if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onSell === 'function') {
       syncJuiceAudioPrefs();
-      window.SpotJuice.onSell({ earned, label });
+      window.SpotJuice.onSell({ earned, repaid, label, fromRect });
     } else {
       playTone('sell');
     }
@@ -5385,7 +5423,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     }
     const repGain = cust.kind === 'milestone' || cust.kind === 'rich' || (pill.turn || 1) >= 10 ? 1 : 0;
     if (repGain > 0) state.rep = Math.min(10, state.rep + repGain);
-    settleSaleCoins(price, `售予 ${cust.name}`);
+    const custEl = typeof document !== 'undefined' && typeof document.querySelector === 'function'
+      ? (document.querySelector(`.fs-cust-figure[data-guest-pick="${custId}"]`) || document.querySelector(`[data-guest-pick="${custId}"]`))
+      : null;
+    const saleFromRect = custEl && typeof custEl.getBoundingClientRect === 'function' ? custEl.getBoundingClientRect() : null;
+    settleSaleCoins(price, `售予 ${cust.name}`, saleFromRect);
 
     if (state.tutorial.active) {
       if (['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step)) {
@@ -7410,7 +7452,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
                 </button>
               `;
             }).join('')}
-            ${selectedDeskPill ? `<span class="fs-desk-pick-hint">已选 ${selectedDeskPill.turn}转丹 · 点上方高亮客人成交</span>` : ''}
+            ${selectedDeskPill ? (() => {
+              const deskHasMatch = unserved.some(c => matchCustomerForPill(c, selectedDeskPill));
+              return `<span class="fs-desk-pick-hint">${deskHasMatch ? `已选 ${selectedDeskPill.turn}转丹 · 点上方高亮客人成交` : `已选 ${selectedDeskPill.turn}转丹 · 暂无匹配来客，可回炉再炼或留待明日`}</span>`;
+            })() : ''}
           </div>
           <div class="fs-desk-right">
             ${pageCount > 1 ? `<button type="button" id="btnCounterPage">来客 ${counterPage + 1}/${pageCount} · 翻页</button>` : ''}

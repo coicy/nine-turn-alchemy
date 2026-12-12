@@ -1512,12 +1512,30 @@
 
   function spawnBannerText(text, variant) {
     if (!ensureLayer() || !fxDom) return;
+    fxDom.querySelectorAll('.fs-fx-banner').forEach(old => old.remove());
     const anchor = getFurnaceAnchor();
+    const isMobile = viewW <= 650;
+    let minTop = 76;
+    if (isMobile) {
+      const stageRect = safeRect(document.getElementById('fsSceneStage'));
+      const fbEl = document.getElementById('fsFloatFeedback');
+      const fbRect = fbEl && !fbEl.hidden && fbEl.textContent ? safeRect(fbEl) : null;
+      const toastEl = document.getElementById('fsToast');
+      const toastRect = toastEl && !toastEl.hidden && toastEl.textContent ? safeRect(toastEl) : null;
+      const trayEl = document.getElementById('fsFxToolTray');
+      const trayRect = trayEl && trayEl.children.length ? safeRect(trayEl) : null;
+      minTop = Math.max(
+        stageRect ? stageRect.top + 108 : 172,
+        fbRect ? fbRect.bottom + 30 : 0,
+        toastRect ? toastRect.bottom + 30 : 0,
+        trayRect ? trayRect.bottom + 26 : 0
+      );
+    }
     const el = document.createElement('div');
     el.className = 'fs-fx-banner' + (variant ? ' is-' + variant : '');
     el.textContent = text;
     el.style.left = Math.max(120, Math.min(viewW - 120, anchor.x)) + 'px';
-    el.style.top = Math.max(76, anchor.y - 76) + 'px';
+    el.style.top = Math.max(minTop, anchor.y - 76) + 'px';
     fxDom.appendChild(el);
     scheduleCleanup(() => {
       if (el.parentNode) el.parentNode.removeChild(el);
@@ -1942,12 +1960,23 @@
     const isMobile = viewW <= 650;
     let baseLeft = 14;
     let baseTop = 64;
+    const bannerEl = fxDom.querySelector('.fs-fx-banner');
+    const bannerRect = bannerEl ? safeRect(bannerEl) : null;
     if (isMobile) {
-      baseLeft = stageRect ? Math.max(10, stageRect.left + 12) : 12;
-      baseTop = stageRect ? Math.max(54, stageRect.top + 42) : 58;
+      const fbEl = document.getElementById('fsFloatFeedback');
+      const fbRect = fbEl && !fbEl.hidden && fbEl.textContent ? safeRect(fbEl) : null;
+      const toastEl = document.getElementById('fsToast');
+      const toastRect = toastEl && !toastEl.hidden && toastEl.textContent ? safeRect(toastEl) : null;
+      baseLeft = stageRect ? Math.max(10, stageRect.left + 10) : 10;
+      baseTop = Math.max(
+        stageRect ? stageRect.top + 52 : 126,
+        fbRect ? fbRect.bottom + 8 : 0,
+        toastRect ? toastRect.bottom + 8 : 0,
+        bannerRect ? bannerRect.bottom + 8 : 0
+      );
     } else if (anchor && judgeRect) {
       baseLeft = Math.max(16, Math.min(judgeRect.left - 186, anchor.x + 56));
-      baseTop = Math.max(62, anchor.y - 84);
+      baseTop = Math.max(62, anchor.y - 84, bannerRect ? bannerRect.bottom + 8 : 0);
     } else if (stageRect) {
       baseLeft = Math.max(16, stageRect.left + 20);
       baseTop = Math.max(60, stageRect.top + 56);
@@ -2372,7 +2401,8 @@
     if (!ensureLayer()) return;
     const p = payload || {};
     const earned = Number(p.earned || 0);
-    playSfx('sell', { earned });
+    const repaid = Number(p.repaid || 0);
+    playSfx('sell', { earned: earned || repaid });
 
     const fromEl = document.querySelector('.fs-cust-figure.is-selected') || document.getElementById('fsMain');
     const fromRect = p.fromRect || safeRect(fromEl);
@@ -2383,10 +2413,12 @@
     const sx = fromRect ? fromRect.left + fromRect.width * 0.5 : viewW * 0.5;
     const sy = fromRect ? fromRect.top + fromRect.height * 0.45 : viewH * 0.5;
     if (earned > 0) {
-      spawnFloatText(sx, sy - 20, `+${earned} 钱`, 'gold', 0);
+      spawnFloatText(sx, sy - 20, repaid > 0 ? `+${earned} 钱（抵账 ${repaid}）` : `+${earned} 钱`, 'gold', 0);
+    } else if (repaid > 0) {
+      spawnFloatText(sx, sy - 20, `抵赊账 ${repaid} 钱`, 'gold', 0);
     }
 
-    const coinCount = earned >= 500 ? 6 : earned >= 150 ? 4 : 3;
+    const coinCount = earned >= 500 ? 6 : earned >= 150 ? 4 : earned > 0 ? 3 : repaid > 0 ? 2 : 0;
     for (let i = 0; i < coinCount; i++) {
       scheduleCleanup(() => {
         const jitterFrom = fromRect
@@ -2397,7 +2429,9 @@
         flyParticleDom(jitterFrom, toRect, 'fs-fx-fly-coin', 340, 42 + i * 8, i === coinCount - 1 ? () => bounceTarget(latestTarget) : null);
       }, i * 48);
     }
-    window.requestAnimationFrame(() => animateCoinNumber(earned));
+    if (earned > 0) {
+      window.requestAnimationFrame(() => animateCoinNumber(earned));
+    }
   }
 
   function onRentPaid(amount) {

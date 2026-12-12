@@ -1895,10 +1895,11 @@
     return pillPotency(pill) >= (cust.minValue || 0);
   }
 
-  function settleSaleCoins(rawCoins, label) {
+  function settleSaleCoins(rawCoins, label, fromRect = null) {
     let earned = rawCoins;
+    let repaid = 0;
     if (state.debtCoins > 0) {
-      const repaid = Math.min(earned, state.debtCoins);
+      repaid = Math.min(earned, state.debtCoins);
       state.debtCoins -= repaid;
       earned -= repaid;
     }
@@ -1906,10 +1907,13 @@
     state.stats.sold++;
     state.todaySummary.sold = (state.todaySummary.sold || 0) + 1;
     state.todaySummary.earned = (state.todaySummary.earned || 0) + earned;
-    showToast(`${label} +${earned} 钱`);
+    const toastMsg = repaid > 0
+      ? (earned > 0 ? `${label} +${earned} 钱（抵赊账 ${repaid} 钱）` : `${label} · 抵赊账 ${repaid} 钱`)
+      : `${label} +${earned} 钱`;
+    showToast(toastMsg);
     if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onSell === 'function') {
       syncJuiceAudioPrefs();
-      window.SpotJuice.onSell({ earned, label });
+      window.SpotJuice.onSell({ earned, repaid, label, fromRect });
     } else {
       playTone('sell');
     }
@@ -2055,7 +2059,11 @@
     }
     const repGain = cust.kind === 'milestone' || cust.kind === 'rich' || (pill.turn || 1) >= 10 ? 1 : 0;
     if (repGain > 0) state.rep = Math.min(10, state.rep + repGain);
-    settleSaleCoins(price, `售予 ${cust.name}`);
+    const custEl = typeof document !== 'undefined' && typeof document.querySelector === 'function'
+      ? (document.querySelector(`.fs-cust-figure[data-guest-pick="${custId}"]`) || document.querySelector(`[data-guest-pick="${custId}"]`))
+      : null;
+    const saleFromRect = custEl && typeof custEl.getBoundingClientRect === 'function' ? custEl.getBoundingClientRect() : null;
+    settleSaleCoins(price, `售予 ${cust.name}`, saleFromRect);
 
     if (state.tutorial.active) {
       if (['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step)) {
@@ -4080,7 +4088,10 @@
                 </button>
               `;
             }).join('')}
-            ${selectedDeskPill ? `<span class="fs-desk-pick-hint">已选 ${selectedDeskPill.turn}转丹 · 点上方高亮客人成交</span>` : ''}
+            ${selectedDeskPill ? (() => {
+              const deskHasMatch = unserved.some(c => matchCustomerForPill(c, selectedDeskPill));
+              return `<span class="fs-desk-pick-hint">${deskHasMatch ? `已选 ${selectedDeskPill.turn}转丹 · 点上方高亮客人成交` : `已选 ${selectedDeskPill.turn}转丹 · 暂无匹配来客，可回炉再炼或留待明日`}</span>`;
+            })() : ''}
           </div>
           <div class="fs-desk-right">
             ${pageCount > 1 ? `<button type="button" id="btnCounterPage">来客 ${counterPage + 1}/${pageCount} · 翻页</button>` : ''}
