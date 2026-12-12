@@ -2860,6 +2860,9 @@ button.fs-proto-seal.is-tap {
     min-height: 36px;
     min-width: 36px;
   }
+  .fs-stock-demands-btn {
+    min-height: 36px;
+  }
   .fs-demand-pill {
     max-width: calc(100vw - 118px);
     gap: 4px;
