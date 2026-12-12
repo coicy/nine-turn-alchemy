@@ -2120,6 +2120,7 @@ button.fs-proto-seal.is-tap {
 }
 
 .fs-note-caption small {
+  font-size: 11px;
   color: var(--muted);
   font-weight: 400;
 }
@@ -2956,6 +2957,21 @@ button.fs-proto-seal.is-tap {
     border-left: 0;
     border-top: 2px solid #9b774f;
   }
+  .fs-stock-head {
+    display: none;
+  }
+  .fs-stock-tabs {
+    padding: 6px 8px;
+  }
+  .fs-stock-body {
+    padding: 6px 8px 8px;
+    gap: 6px;
+  }
+  .fs-stock-body > .fs-stock-market,
+  .fs-stock-body > .fs-stock-demands-btn,
+  .fs-stock-body > .fs-unlock-note {
+    order: 10;
+  }
   .fs-work-shell.is-mobile-brewing .fs-stock-panel {
     display: none;
   }
@@ -3088,6 +3104,7 @@ button.fs-proto-seal.is-tap {
   }
   .fs-note-caption small {
     display: block;
+    font-size: 10.5px;
     white-space: normal;
     word-break: break-word;
     line-height: 1.2;
