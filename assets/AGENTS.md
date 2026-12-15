@@ -7,6 +7,8 @@
 
 ## 子目录
 
+- title-menu/AGENTS.md：主菜单场景与按钮。
+
 - alchemy/AGENTS.md。
 - counter-props/AGENTS.md。
 - counter-scene/AGENTS.md。

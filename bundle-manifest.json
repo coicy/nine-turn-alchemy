@@ -2,7 +2,8 @@
   "styles": [
     "fast-sim.css",
     "spot-juice.css",
-    "spot-entry.css"
+    "spot-entry.css",
+    "opening-sequence.css"
   ],
   "scripts": [
     "pill-palette.js",
@@ -13,6 +14,7 @@
     "spot-tools.js",
     "spot-growth-frames.js",
     "spot-juice.js",
+    "opening-sequence.js",
     "spot-game.js"
   ]
 }

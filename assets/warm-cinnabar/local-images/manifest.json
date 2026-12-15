@@ -61,8 +61,8 @@
   },
   "assets/warm-cinnabar/growth/pill-plain.webp": {
     "script": "assets/warm-cinnabar/local-images/pill-plain.js",
-    "bytes": 57594,
-    "sha256": "22832d2ee68c8e990ea5256e1f221a242e98b300576be65e4de955c1e6c0abd6"
+    "bytes": 322674,
+    "sha256": "7282aa58e7b429d84919aacc366e3227583597084ff034fc3da4720c2e96a6df"
   },
   "assets/warm-cinnabar/growth/pill-tin-white.webp": {
     "script": "assets/warm-cinnabar/local-images/pill-tin-white.js",

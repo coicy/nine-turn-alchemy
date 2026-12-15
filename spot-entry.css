@@ -1,122 +1,207 @@
+/* 主画面只突出开局或续档。桌面右墙、竖屏案台留给实字菜单。 */
 .spot-entry {
   position: fixed;
   inset: 0;
   z-index: 1000;
   display: grid;
   place-items: center;
-  overflow-y: auto;
-  padding: 16px;
-  background: #e8d7b4 url("assets/scene-entry/warm-cinnabar/room-desktop-closed.webp") center / cover no-repeat;
+  overflow: hidden;
+  background: #553422;
+  --shop: url("assets/title-menu/title-desktop.webp");
 }
-
-.spot-entry[hidden] {
-  display: none;
+.spot-entry[hidden], .spot-entry [hidden] { display: none; }
+.spot-entry::before {
+  content: "";
+  position: absolute;
+  inset: -32px;
+  background: var(--shop) center / cover no-repeat;
+  filter: blur(24px) brightness(.65);
 }
-
-.spot-entry-card {
-  width: min(100%, 340px);
-  margin: auto 0;
-  padding: 32px 28px;
+/* 桌面 1600×900 与竖屏 780×1688 拆分底图，标题叠层独立加载。 */
+.spot-scene {
+  position: relative;
+  width: min(100vw, 176dvh);
+  height: min(100dvh, 64vw);
+  background: var(--shop) center / cover no-repeat;
+  container-type: size;
+  --orb-x: 32%;
+  --orb-y: 48%;
+  --fire-y: 72%;
+}
+.seal {
+  position: absolute;
+  left: 73%;
+  top: 22%;
+  width: 39%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.spot-scene::before, .spot-scene::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: var(--orb-x);
+  top: var(--orb-y);
+  width: 15cqh;
+  height: 15cqh;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, #ffba4155, #ffce612f 48%, transparent);
+  mix-blend-mode: screen;
+  animation: spot-glow 2.8s ease-in-out infinite alternate;
+}
+.spot-scene::after {
+  top: var(--fire-y);
+  width: 34cqh;
+  background: radial-gradient(closest-side, #ffb440a8, transparent);
+  animation: spot-glow .86s ease-in-out infinite alternate-reverse;
+}
+@keyframes spot-glow {
+  0% {opacity: .18}
+  62% {opacity: .88}
+  76% {opacity: .66}
+  100% {opacity: 1}
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot-scene::before, .spot-scene::after {animation: none; opacity: .35}
+}
+.spot-menu {
+  --lift: clamp(6px, 1cqh, 10px);
+  position: absolute;
+  left: 73%;
+  top: 52%;
+  width: 34%;
+  transform: translateX(-50%);
   text-align: center;
-  background: rgba(250, 239, 214, 0.96);
-  border: 1px solid #997a4e;
-  box-shadow: 0 12px 40px rgba(63, 38, 17, 0.25);
+  font-family: var(--font-serif);
 }
-
-.spot-entry-card img {
-  display: block;
-  width: min(100%, 240px);
-  margin: 0 auto 28px;
-}
-
-.spot-entry-card button {
+#spotEntryStatus {
+  position: absolute;
+  bottom: calc(100% + var(--lift));
   width: 100%;
+  font: 600 clamp(12px, 1.34cqw, 24px)/1.6 var(--font-serif);
+  color: #532a14;
+}
+.spot-menu button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: inherit;
+  color: #482313;
+  padding: 0;
+}
+#spotEntryStart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 450 / 114;
   min-height: 48px;
-  color: #fff7e6;
-  background: #953e2b;
-  border: 1px solid #6f3023;
-  font: inherit;
-  cursor: pointer;
+  position: relative;
+  transform: none;
+  background: transparent;
+  filter: drop-shadow(0 3px 2px #68310f55);
+  font-size: clamp(18px, 3.55cqw, 76px);
+  letter-spacing: .08em;
+  color: #fff1c7;
+  text-shadow: 0 2px #71220f;
 }
-
-.spot-entry-card button:focus-visible {
-  outline: 3px solid #51341f;
-  outline-offset: 3px;
+/* 牌匾先蓄力再起跳，落地后回弹一次。按钮本身不移动。 */
+#spotEntryStart > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: url("assets/title-menu/plaque.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+  transform-origin: 50% 85%;
 }
-
-.spot-entry-card .spot-secondary,
-.spot-slot-list button {
-  margin-top: 8px;
-  color: #583920;
-  background: #f8eed8;
-  border-color: #ac926e;
+@keyframes spot-invite {
+  0%, 30%, 100% {transform: none}
+  4% {transform: scale(1.018,.958); animation-timing-function: ease-out}
+  11% {transform: translateY(calc(-1 * var(--lift))) scale(1.016,1.04); animation-timing-function: ease-in}
+  18% {transform: scale(1.026,.95); animation-timing-function: ease-out}
+  23% {transform: translateY(calc(-.32 * var(--lift))) scale(1,1.014)}
 }
-
-.spot-slot-list[hidden] {
-  display: none;
+@media (prefers-reduced-motion: no-preference) {
+  .spot-entry:not(:has(dialog[open])) #spotEntryStart:not(.is-clear) > span {
+    animation: spot-invite 2.6s ease-in-out .35s infinite;
+  }
+  #spotEntryStart > span {transition: scale 80ms ease-out}
+  #spotEntryStart:active > span {scale: .955; animation-play-state: paused !important}
 }
-
-.spot-entry-card button[aria-pressed="true"] {
-  border-color: #953e2b;
-  box-shadow: inset 3px 0 #953e2b;
-}
-
-.spot-entry-card button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.spot-entry-status {
-  margin-bottom: 10px;
-  font-size: 13px;
-  color: #6b4c2f;
-  line-height: 1.4;
-}
-
-.spot-entry-status:empty {
-  display: none;
-}
-
-.spot-skip-tut {
-  display: inline-flex;
+#spotEntryStart:active:not(:disabled) {filter: brightness(.9)}
+#spotEntryStart:hover {filter: brightness(1.09) drop-shadow(0 3px 3px #68310f66)}
+.spot-menu nav {
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: #583920;
-  cursor: pointer;
-  user-select: none;
+  gap: 2cqw;
+  margin-top: 1cqh;
 }
-
-.spot-skip-tut[hidden],
-.spot-entry-card button[hidden] {
-  display: none;
+.spot-menu nav button {
+  font-size: clamp(15px, 2.2cqw, 44px);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
 }
-
-.spot-skip-tut input {
-  width: 16px;
-  height: 16px;
-  accent-color: #953e2b;
-  cursor: pointer;
+.spot-menu nav button:hover:not(:disabled) {background: transparent; color: #962b18; text-decoration: underline}
+.spot-menu i {
+  width: .86cqw;
+  aspect-ratio: 1;
+  background: linear-gradient(135deg,#fff1a1,#c27727);
+  border: 1px solid #c38131;
+  transform: rotate(45deg);
 }
-
-.spot-entry-card .spot-danger-btn {
-  min-height: 40px;
-  font-size: 13px;
-  color: #7d2518;
-  border-color: #c2806f;
-  background: #f9ebe4;
-}
-
-.spot-entry-card .spot-danger-btn.is-confirming {
-  color: #fff7e6;
-  background: #953e2b;
-  border-color: #6f3023;
-}
-
-@media (max-width: 650px) {
+@media (max-aspect-ratio: 4/5) {
   .spot-entry {
-    background-image: url("assets/scene-entry/warm-cinnabar/room-mobile-closed.webp");
+    --shop: url("assets/title-menu/title-mobile.webp");
   }
+  .spot-entry::before {
+    background-position: center;
+    background-size: cover;
+    filter: blur(12px) brightness(.76);
+  }
+  .spot-scene {
+    width: 100vw;
+    height: 100dvh;
+    background-size: cover;
+    background-position: center;
+    --orb-x: 52%;
+    --orb-y: 46%;
+    --fire-y: 62%;
+  }
+  .seal {left: 50%; top: 9%; width: 80%}
+  .spot-menu {left: 50%; top: auto; bottom: 2%; width: min(74%, 42dvh)}
+  #spotEntryStart {font-size: min(8.8cqw, 4.6cqh); height: 10cqh; aspect-ratio: auto}
+  #spotEntryStatus {font-size: clamp(12px, 3.6cqw, 21px); background: #fff1d4ea; border-radius: 2px}
+  .spot-menu nav {gap: 5cqw; margin-top: .4cqh}
+  .spot-menu nav button {font-size: clamp(17px, 5.5cqw, 32px)}
+  .spot-menu i {width: 2cqw}
 }
+@media (min-aspect-ratio: 55/100) and (max-aspect-ratio: 4/5) {
+  .spot-scene {background-position: center 51%; --fire-y: 66%}
+  .seal {top: 19%; width: 67%}
+}
+.spot-entry dialog {
+  width: min(92vw, 398px);
+  max-height: 90dvh;
+  padding: 16px 20px 20px;
+  color: var(--ink);
+  background: var(--paper-grad);
+  border: 3px double var(--wood-bot);
+  box-shadow: 0 12px 40px #321b0f66;
+}
+.spot-entry dialog::backdrop {background: #34190788}
+.spot-entry header, .spot-entry label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+.spot-entry h2 {margin: 0; font: bold 24px var(--font-serif)}
+.spot-entry label {border-top: 1px solid #a777443f; cursor: pointer; font-size: 16px}
+.spot-entry input {width: 21px; height: 21px; accent-color: var(--cinnabar-bot)}
+.spot-entry header {margin-bottom: 10px}
+.spot-entry header button {background: transparent; border: none; box-shadow: none}
+#spotSlots > button:not([hidden]) {display: block; width: 100%; margin-top: 8px}
+#spotSlots [aria-pressed="true"] {border-color: var(--cinnabar); box-shadow: inset 3px 0 var(--cinnabar)}
+#spotEntryClearSlot {color: var(--cinnabar-dark); background: #faeada}
+#spotEntryClearSlot.is-confirming {background: var(--cinnabar-bot); color: white}

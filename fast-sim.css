@@ -467,11 +467,6 @@ button:disabled {
   z-index: 9;
 }
 
-.fs-stage-bg.is-mobile,
-.fs-stage-front.is-mobile {
-  display: none;
-}
-
 .fs-scene-stage.is-rushing::after {
   content: "";
   position: absolute;
@@ -1552,7 +1547,7 @@ button.fs-proto-seal.is-tap {
 
 .fs-primer-tab-btn,
 .fs-tier-toggle button {
-  min-height: 34px;
+  min-height: 36px;
   padding: 4px 6px;
   font-size: 12px;
 }
@@ -1897,6 +1892,13 @@ button.fs-proto-seal.is-tap {
 
 .fs-counter-layer.is-bg { z-index: 1; }
 .fs-counter-layer.is-fg { z-index: 4; }
+.fs-counter-layer.is-fg,
+.fs-op-counter-fg {
+  /* 与前景共用 1600×900 坐标及底部锚点，只让 Y=615 起的台面遮挡人物。 */
+  --counter-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900'%3E%3Cpath fill='white' d='M0 615H1600V900H0Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--counter-edge) center bottom / cover no-repeat;
+  mask: var(--counter-edge) center bottom / cover no-repeat;
+}
 
 .fs-counter-cast {
   position: absolute;
@@ -2849,7 +2851,7 @@ button.fs-proto-seal.is-tap {
     padding: 4px 9px;
   }
   .fs-top-bell {
-    min-height: 36px !important;
+    min-height: 44px !important;
     padding: 3px 7px !important;
     font-size: 11.5px !important;
   }
@@ -2949,13 +2951,17 @@ button.fs-proto-seal.is-tap {
     z-index: 32;
   }
 
-  .fs-stage-bg.is-desktop,
-  .fs-stage-front.is-desktop {
+  /* 先比价，再翻展架。数量已在页签显示。 */
+  .fs-rack-cap-row {
     display: none;
   }
-  .fs-stage-bg.is-mobile,
-  .fs-stage-front.is-mobile {
-    display: block;
+  .fs-stock-selection {
+    order: -1;
+    flex-shrink: 0;
+  }
+  button.fs-proto-seal.is-tap {
+    min-width: 36px;
+    min-height: 36px;
   }
 
   .fs-stock-panel {
@@ -3076,11 +3082,13 @@ button.fs-proto-seal.is-tap {
   .fs-counter-cast {
     left: 2%;
     right: 2%;
-    bottom: 25.5%;
+    /* 衣摆压入台面 18px，选中上浮 6px 后仍有遮挡余量。 */
+    bottom: calc(31.666667% - 18px);
     gap: 2px;
   }
   .fs-cust-portrait {
     height: clamp(205px, 34vh, 285px);
+    object-position: center bottom;
   }
   .fs-counter-notes {
     left: 2%;

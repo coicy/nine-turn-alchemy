@@ -101,6 +101,7 @@ function check(name, test) {
 function start(tools = [], tier = 'regular') {
   const state = game.reset();
   if (tier === 'heavy') state.day = 4;
+  state.oldTalismanUsed = true;
   state.coins = 5000;
   state.equipped = [...tools];
   state.slots = Math.max(3, tools.length);
@@ -246,6 +247,60 @@ check('灰烬匣：45% 药力继承封顶 15000，且 40% 转数继承封顶 25 
   assert.equal(state.ashTurnCarry, 25);
   assert.equal(game.start('heavy'), true);
   assert.equal(state.furnace.turn, 35);
+});
+
+check('首日旧镇符：首日唯一一次拦爆并进入熄火锁，不可续催但可抢收，次炉不再触发', () => {
+  const state = game.reset(false);
+  state.coins = 5000;
+  assert.equal(state.day, 1);
+  assert.equal(state.oldTalismanUsed, false);
+  assert.equal(game.start('regular'), true);
+  Object.assign(state.furnace, { turn: 10, value: 100, valueFactor: 1.0 });
+  values = [0, 0.5];
+  const out1 = game.step();
+  assert.equal(out1, 'quenched');
+  assert.equal(state.oldTalismanUsed, true);
+  assert.equal(state.furnace.ended, false);
+  assert.equal(state.furnace.quenched, true);
+  assert.equal(state.furnace.scorchedEdge, true);
+  assert.equal(state.furnace.value, 72);
+  assert.equal(state.stats.explosions, 0);
+
+  // 熄火态交互锁：禁止继续催炼，允许抢收
+  values = [0.99, 0.5];
+  assert.equal(game.step(), '');
+  assert.equal(state.furnace.turn, 10);
+  game.collect();
+  assert.equal(state.furnace, null);
+  assert.equal(state.rack.length, 1);
+  assert.equal(state.rack[0].grossValue, 72);
+
+  // 同日次炉：旧镇符已耗尽，再次触发炸炉直接炸毁
+  assert.equal(game.start('regular'), true);
+  Object.assign(state.furnace, { turn: 12, value: 100 });
+  values = [0, 0.5];
+  const out2 = game.step();
+  assert.equal(out2, 'explode');
+  assert.equal(state.furnace.ended, true);
+  assert.equal(state.stats.explosions, 1);
+});
+
+check('首日旧镇符存档迁移：缺省字段在 Day 2+ 迁移为已用，Day 1 迁移为未用', () => {
+  const key = game.saveSlotKey();
+  const baseDay2 = game.reset();
+  baseDay2.day = 2;
+  delete baseDay2.oldTalismanUsed;
+  game.setStored(key, JSON.stringify(baseDay2));
+  const loadedDay2 = game.loadState();
+  assert.equal(loadedDay2.oldTalismanUsed, true);
+
+  const baseDay1 = game.reset();
+  baseDay1.day = 1;
+  delete baseDay1.oldTalismanUsed;
+  game.setStored(key, JSON.stringify(baseDay1));
+  const loadedDay1 = game.loadState();
+  assert.equal(loadedDay1.oldTalismanUsed, false);
+  game.setStored(key, null);
 });
 
 // 4. 稳火连打与安全步大成 +2 转
@@ -1197,6 +1252,95 @@ check('V225 断档兜底、存档迁移、甲/乙等结局与角色尾声', () =
   sA.rack = [{ name: '长生丹', nature: 'warm', turn: 50, grossValue: 100000 }];
   assert.equal(game.earlyFinalSubmit(), true);
   assert.ok(sA.finishReason.startsWith('甲等'));
+});
+
+check('平性贵客按药性和转数验货，前夜拜帖写明平性', () => {
+  for (const [day, turn] of [[12,7],[15,8]]) {
+    const s = game.reset();
+    s.day = day - 1;
+    game.endDay();
+    const guest = s.customers.find(c => c.kind === 'milestone');
+    assert.match(s.lastDaySummary.nextMilestoneNotice, /平性/);
+    assert.equal(game.match(guest, { turn, nature: 'neutral' }), true);
+    for (const nature of ['warm','cool']) assert.equal(game.match(guest, { turn, nature }), false);
+    assert.equal(game.match(guest, { turn: turn - 1, nature: 'neutral' }), false);
+  }
+});
+
+check('器铺掌柜第5天必到，丹器与高转丹均可按拜帖交付', () => {
+  for (const id of ['m_craft', 'm_warm']) {
+    const buyers = game.customersForDay(5,5,{id},0,false).filter(c=>c.isCraftBuyer);
+    assert.equal(buyers.length,1);
+    const c = buyers[0];
+    assert.ok(game.match(c, {craftKind:'bird',turn:1,grossValue:30}));
+    assert.ok(game.match(c, {turn:c.minTurn,grossValue:30}));
+    assert.ok(!game.match(c, {turn:c.minTurn-1,grossValue:300}));
+  }
+});
+
+check('欠租扣声望触底结业，剩一点仍可经营，零声望不能进入次日', () => {
+  for (const rep of [1,2,3]) {
+    const s=game.reset();
+    Object.assign(s,{day:3,rep,coins:50});
+    game.endDay();
+    assert.equal(s.rep,Math.max(0,rep-2));
+    assert.equal(s.finished,rep<=2);
+    assert.equal(s.day,rep<=2?3:4);
+    if(s.finished) assert.match(s.finishReason,/声望归零/);
+  }
+});
+
+check('日结列明实际支出、余钱和声望，前堂回礼仅能收取一次', () => {
+  const s=game.reset();
+  game.start('regular');
+  s.furnace=null;
+  game.endDay();
+  assert.equal(s.lastDaySummary.spent,28);
+  assert.equal(s.lastDaySummary.balance,52);
+  s.day=15;
+  s.coins=5100;
+  s.customers=game.customersForDay(15,5,s.market,0,false);
+  s.customers.find(c=>c.kind==='milestone').fulfilled=true;
+  game.endDay();
+  assert.equal(s.lastDaySummary.spent,5000);
+  assert.equal(s.lastDaySummary.rep,5);
+  const b=s.banners.find(b=>b.gift);
+  assert.ok(b);
+  game.dismissBanner(b.id);
+  game.dismissBanner(b.id);
+  assert.equal(s.coins,115);
+  assert.equal(s.chronicles.filter(c=>c.title===b.title).length,1);
+});
+
+check('旧档平性订单、当天账本与未领来信恢复', () => {
+  const s = game.reset();
+  s.day = 12;
+  s.customers = game.customersForDay(12,5,s.market,0,false);
+  const hua = s.customers.find(c => c.kind === 'milestone');
+  hua.nature = null;
+  s.todaySummary = {earned:45,sold:1};
+  s.banners = [{id:'letter-15',gift:15,title:'来信',text:'回礼'}];
+  game.setStored(game.saveSlotKey(),JSON.stringify(s));
+  const loaded = game.loadState();
+  assert.equal(loaded.customers.find(c=>c.kind==='milestone').nature,'neutral');
+  assert.equal(loaded.todaySummary.partial,true);
+  assert.equal(loaded.todaySummary.earned,45);
+  game.dismissBanner('letter-15');
+  const after=game.loadState();
+  game.dismissBanner('letter-15');
+  assert.equal(after.coins,95);
+  assert.equal(after.banners.length,0);
+});
+
+check('后日谈给实际换宝客留位，未成交的贵客不挤掉成交者', () => {
+  const s=game.reset();
+  s.milestoneArcs['special-hua'].stage1Result='fail';
+  s.milestoneArcs['special-bai'].stage1Result='fail';
+  s.milestoneArcs['imperial-gao'].stage1Result='done';
+  s.treasureMet['special-cui']=true;
+  const names=game.epilogues().map(n=>n.name).join(' ');
+  assert.match(names,/高全/);
+  assert.match(names,/崔抱卷/);
 });
 
 (async () => {

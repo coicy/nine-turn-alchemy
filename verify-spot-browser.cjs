@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const { chromium } = require('playwright');
 
 const entryFile = process.argv.includes('--formal') ? 'index.html' : 'index-spot-candidate.html';
-const evidence = path.resolve(__dirname, '../../Evidence/current', entryFile === 'index.html' ? 'V225Flow20261210' : 'SpotCandidate20261204');
+const evidence = path.resolve(__dirname, '../../Evidence/current', entryFile === 'index.html' ? 'TitleMenu1213/flow' : 'SpotCandidate20261204');
 fs.mkdirSync(evidence, { recursive: true });
 
 async function launchBrowser() {
@@ -351,6 +351,11 @@ async function run() {
       window.AlchemyFastSim.startPill('regular');
     });
     assert.ok((await page.locator('#holdRefineHint').innerText()).includes('按住可连催'));
+    // 分开检查正常连催与遇伤停手，避免随机受损干扰冷却计时。
+    await page.evaluate(() => {
+      window.originalHoldRandom = Math.random;
+      Math.random = () => 0.5;
+    });
     const box = await page.locator('#btnRefine').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -358,9 +363,16 @@ async function run() {
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount), 0, '按住未满冷却时不应 0ms 瞬发多步');
     await page.waitForTimeout(1450);
     await page.mouse.up();
-    assert.ok((await page.locator('#holdRefineHint').innerText()).includes('按住可连催'), '松手后提示应立即恢复为按住可连催');
-    const heldCount = await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount);
-    const heldEnded = await page.evaluate(() => !!window.AlchemyFastSim.getState().furnace.ended);
+    const heldState = await page.evaluate(() => ({
+      count: window.AlchemyFastSim.getState().furnace.refineCount,
+      ended: !!window.AlchemyFastSim.getState().furnace.ended,
+      quenched: !!window.AlchemyFastSim.getState().furnace.quenched
+    }));
+    if (!heldState.ended && !heldState.quenched) {
+      assert.ok((await page.locator('#holdRefineHint').innerText()).includes('按住可连催'), '松手后提示应立即恢复为按住可连催');
+    }
+    const heldCount = heldState.count;
+    const heldEnded = heldState.ended || heldState.quenched;
     assert.ok(heldEnded ? heldCount >= 1 : (heldCount >= 2 && heldCount <= 5), '按住约 1.57s 应按 380ms 冷却连续催炼 2~5 步，实测 ' + heldCount);
     await page.waitForTimeout(450);
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().furnace.refineCount), heldCount, '松手后应立即停手不再继续催炼');
@@ -399,7 +411,27 @@ async function run() {
       refineCount: window.AlchemyFastSim.getState().furnace.refineCount
     }));
     assert.ok(afterNode.ended || afterNode.charge >= 9 || afterNode.turn >= 9 || afterNode.refineCount <= beforeNodeCount + 2, '跨入九转节点或符钉满 9 颗时应自动停手');
-    console.log('PASS 长按连催按冷却节奏执行，不绕过燃符，松手与遇九转/满符事件均自动停手');
+    await page.evaluate(() => {
+      const sim = window.AlchemyFastSim;
+      sim.reset(true);
+      sim.getState().coins = 5000;
+      sim.setView('furnace');
+      sim.startPill('regular');
+      Math.random = () => 0.999;
+    });
+    const damageBox = await page.locator('#btnRefine').boundingBox();
+    await page.mouse.move(damageBox.x + damageBox.width / 2, damageBox.y + damageBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(1570);
+    await page.mouse.up();
+    const damage = await page.evaluate(() => {
+      Math.random = window.originalHoldRandom;
+      delete window.originalHoldRandom;
+      const { refineCount, scars } = window.AlchemyFastSim.getState().furnace;
+      return { refineCount, scars };
+    });
+    assert.deepEqual(damage, { refineCount: 1, scars: 1 }, '首步受损后持续按住也应停手');
+    console.log('PASS 长按连催冷却、受损停手、燃符、松手与九转/满符停手');
     const fullRun = await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
       const state = window.AlchemyFastSim.getState();
@@ -581,6 +613,142 @@ async function run() {
       await tp.close();
       console.log('PASS ' + vp.name + ' V225 第 1-3 天引导闭环与无溢出截图');
     }
+
+    // 定向回归 1/2/3（9:16 移动端视口：实景 6 幕开场推进与跳过、首日旧镇符退火锁、Step 2A 看广告重试/跳过/未领打烊提醒）
+    {
+      const mp = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      mp.setDefaultTimeout(8000);
+      const mErr = [];
+      mp.on('pageerror', e => mErr.push(e.message));
+      mp.on('console', m => { if (m.type() === 'error') mErr.push(m.text()); });
+      await mp.goto(url);
+      if (entryFile === 'index.html') await mp.locator('#spotEntryStart').click();
+
+      // 用例 1：实景 6 幕开场完整推进 & 跳过直达 Step 1A
+      await mp.evaluate(() => window.AlchemyFastSim.reset(false));
+      await mp.locator('#fsOpeningOverlay').waitFor({ state: 'visible' });
+      assert.ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '9:16 开场不应水平溢出');
+      for (let shot = 0; shot < 5; shot++) {
+        assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), String(shot));
+        await mp.locator('#btnOpeningNext').click();
+      }
+      assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), '5');
+      assert.equal(await mp.evaluate(() => document.body.classList.contains('fs-opening-lit-furnace')), true);
+      await mp.locator('#btnOpeningNext').click();
+      assert.equal(await mp.locator('#fsOpeningOverlay').count(), 0);
+      assert.equal(await mp.evaluate(() => document.body.classList.contains('fs-opening-active')), false);
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1A');
+      assert.equal(await mp.locator('.fs-tut-pill').count(), 0, 'Step 1A 0 秒不应常驻 .fs-tut-pill');
+      await mp.evaluate(() => window.AlchemyFastSim.reset(false));
+      await mp.locator('#fsOpeningOverlay').waitFor({ state: 'visible' });
+      await mp.locator('#btnOpeningStart').click();
+      assert.equal(await mp.locator('#fsOpeningOverlay').count(), 0);
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1A');
+      console.log('PASS 9:16 实景 6 幕开场完整推进与跳过直达 Step 1A');
+
+      // 用例 2：首日旧镇符护炉触发后 pill.quenched === true、#btnRefine 移除且无法再催炼、抢收卖出闭环及老档迁移
+      await mp.locator('[data-herb-primer="warm_wood"]').click();
+      await mp.locator('#btnFurnaceMouth').click();
+      assert.equal(await mp.locator('#fsOldTalisman').isVisible(), true);
+      await mp.evaluate(() => {
+        const st = window.AlchemyFastSim.getState();
+        st.furnace.turn = 8;
+        st.furnace.safeBuffer = 0;
+        st.furnace.ritualSafe = 0;
+        st.furnace.value = 12; // 首单低药力退火也必须可交付
+        Math.random = () => 0.0001;
+      });
+      await mp.locator('#btnRefine').click();
+      await mp.waitForTimeout(280);
+      const quenchedSnap = await mp.evaluate(() => {
+        const st = window.AlchemyFastSim.getState();
+        const beforeCount = st.furnace ? st.furnace.refineCount : -1;
+        window.AlchemyFastSim.refineStep();
+        const afterCount = st.furnace ? st.furnace.refineCount : -1;
+        return {
+          oldTalismanUsed: st.oldTalismanUsed,
+          quenched: !!(st.furnace && st.furnace.quenched),
+          ended: !!(st.furnace && st.furnace.ended),
+          countUnchanged: beforeCount === afterCount
+        };
+      });
+      assert.deepEqual(quenchedSnap, { oldTalismanUsed: true, quenched: true, ended: false, countUnchanged: true });
+      assert.equal(await mp.locator('#btnRefine').count(), 0, '退火锁定时 DOM 中不应存在 #btnRefine');
+      assert.equal(await mp.locator('#fsOldTalisman').count(), 0, '旧镇符燃尽后应从炉肩移除');
+      assert.ok((await mp.locator('#btnCollect').innerText()).includes('趁余温抢收'));
+      await mp.locator('#btnFurnaceMouth').click();
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().rack.length), 1);
+      await mp.locator('#btnNavCounter').click();
+      await mp.locator('.fs-counter-note-btn[data-guest-pick="cust-1-0"]').click();
+      await mp.locator('[data-guest-sell-rack]').click();
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2A');
+      assert.ok(await mp.locator('#btnEndDayTop').evaluate(el => el.getBoundingClientRect().height >= 40));
+      await mp.waitForTimeout(300);
+      const gap = await mp.evaluate(() => document.querySelector('#fsToast').getBoundingClientRect().top
+        - document.querySelector('.fs-fx-rent-gap').getBoundingClientRect().bottom);
+      assert.ok(gap >= 10, '铺租条与成交提示间距不足：' + gap);
+      console.log('PASS 9:16 首日旧镇符护炉、SAVED_QUENCHED 退火锁与抢收卖出闭环');
+
+      // 用例 3：Step 2A 看广告（Mock 失败自动重试一次）三选一、跳过直开第二炉、以及第 1 天未领打烊提醒
+      await mp.locator('#btnNavFurnace').click();
+      await mp.evaluate(() => {
+        window.__adAttemptCount = 0;
+        window.AlchemyAdBridge = {
+          showRewardedAd(placement, cb) {
+            window.__adAttemptCount += 1;
+            cb({ ok: window.__adAttemptCount >= 2 });
+          }
+        };
+      });
+      await mp.locator('#btnDay1AdTool').click();
+      assert.equal(await mp.evaluate(() => window.__adAttemptCount), 2, '广告首次失败应自动重试一次');
+      assert.equal(await mp.locator('[data-pick-tool]').count(), 3);
+      await mp.locator('[data-pick-tool]').first().click();
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().day1AdToolClaimed), true);
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2B');
+
+      // 场景 B & C：回到 Step 2A 未领状态，先验证直接选新主引跳过进入 Step 2B，再验证未领赠宝点打烊提醒
+      await mp.evaluate(() => {
+        window.AlchemyFastSim.reset(true);
+        const st = window.AlchemyFastSim.getState();
+        st.tutorial.active = true;
+        st.tutorial.step = '2A';
+        st.day1AdToolClaimed = false;
+        st.coins = 120;
+        window.AlchemyFastSim.setView('furnace');
+      });
+      await mp.locator('[data-herb-primer]').nth(1).click();
+      await mp.locator('#btnFurnaceMouth').click();
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2B');
+      assert.equal(await mp.evaluate(() => !!window.AlchemyFastSim.getState().furnace), true);
+      await mp.locator('#btnCollect').click();
+      await mp.evaluate(() => {
+        window.AlchemyFastSim.getState().tutorial.step = '3';
+        window.AlchemyFastSim.setView('furnace');
+      });
+      await mp.locator('#btnEndDayTop').click();
+      await mp.locator('#btnClaimDay1FromConfirm').waitFor({ state: 'visible' });
+      assert.ok((await mp.locator('#btnConfirmEndDay').innerText()).includes('放弃并打烊'));
+      await mp.locator('#btnConfirmEndDay').click();
+
+      // 老档迁移兼容（无 oldTalismanUsed 字段且 day > 1）
+      await mp.evaluate(() => {
+        const key = Object.keys(localStorage).find(k => k.startsWith('nta_spot_candidate_v1'));
+        if (key) {
+          const parsed = JSON.parse(localStorage.getItem(key));
+          parsed.day = 2;
+          delete parsed.oldTalismanUsed;
+          localStorage.setItem(key, JSON.stringify(parsed));
+        }
+      });
+      await mp.reload();
+      if (entryFile === 'index.html') await mp.locator('#spotEntryStart').click();
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().oldTalismanUsed), true, '旧存档 day>1 应自动迁移 oldTalismanUsed=true');
+      assert.ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '9:16 读档后不应水平溢出');
+      assert.deepEqual(mErr, []);
+      await mp.close();
+      console.log('PASS 9:16 Step 2A 广告重试三选一、跳过直开第二炉、未领打烊提醒与旧存档迁移');
+    }
     assert.deepEqual(errors, []);
     await page.close();
     const localPage = await browser.newPage();
@@ -621,9 +789,11 @@ async function run() {
       await slots.locator('#spotEntryStart').click();
       assert.equal(await slots.evaluate(() => localStorage.getItem('nta_spot_candidate_v1_slot_3')), null);
       assert.equal(await slots.locator('#spotEntryStart').innerText(), '开始营业');
-      assert.ok((await slots.locator('#spotEntryStatus').innerText()).includes('空档'));
+      assert.equal(await slots.locator('#spotEntryStatus').isVisible(), false);
+      await slots.locator('#spotSettingsButton').click();
       assert.equal(await slots.locator('#spotSkipTutWrap').isVisible(), true);
       await slots.locator('#spotSkipTutorial').check();
+      await slots.locator('#spotSettings [data-close]').click();
       await slots.locator('#spotEntryStart').click();
       assert.equal(await slots.evaluate(() => window.AlchemyFastSim.getState().tutorial.active), false);
       await slots.close();

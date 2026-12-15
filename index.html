@@ -5,32 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#eee2ca" />
     <link rel="icon" href="assets/ui/success-mark.svg" type="image/svg+xml" />
-    <meta name="game-build" content="v225" />
+    <meta name="game-build" content="v226" />
     <title>九转丹坊</title>
-    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/room-desktop-closed.webp" media="(min-width: 651px)" />
-    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-closed.webp" media="(min-width: 651px)" />
-    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-open.webp" media="(min-width: 651px)" />
-    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-front.webp" media="(min-width: 651px)" />
-    <link rel="stylesheet" href="bundle.css?v=225" />
+    <link rel="preload" as="image" href="assets/title-menu/title-desktop.webp" media="(min-aspect-ratio: 4/5)" />
+    <link rel="preload" as="image" href="assets/title-menu/title-mobile.webp" media="(max-aspect-ratio: 4/5)" />
+    <link rel="preload" as="image" href="assets/title-menu/title.svg" />
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-closed.webp" />
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-open.webp" />
+    <link rel="preload" as="image" href="assets/scene-entry/warm-cinnabar/furnace-desktop-front.webp" />
+    <link rel="stylesheet" href="bundle.css?v=226" />
   </head>
   <body class="warm-cinnabar-experiment">
     <section class="spot-entry" id="spotEntry" aria-label="九转丹坊">
-      <div class="spot-entry-card">
-        <img src="assets/warm-cinnabar/ui/danfang-wordmark.svg" alt="九转丹坊" />
-        <div class="spot-entry-status" id="spotEntryStatus"></div>
-        <label class="spot-skip-tut" id="spotSkipTutWrap" hidden>
-          <input type="checkbox" id="spotSkipTutorial" />
-          <span>跳过新手引导</span>
-        </label>
-        <button type="button" id="spotEntryStart" autofocus>开始营业</button>
-        <button type="button" class="spot-secondary spot-danger-btn" id="spotEntryClearSlot" hidden>清空槽位</button>
-        <button type="button" class="spot-secondary" id="spotEntrySlots" aria-expanded="false" aria-controls="spotSlots">存档管理</button>
-        <div class="spot-slot-list" id="spotSlots" hidden>
-          <button type="button" data-save-slot="1"></button>
-          <button type="button" data-save-slot="2"></button>
-          <button type="button" data-save-slot="3"></button>
+      <div class="spot-scene">
+        <img class="seal" src="assets/title-menu/title.svg" alt="九转丹坊" />
+        <div class="spot-menu">
+          <div id="spotEntryStatus" hidden></div>
+          <button type="button" id="spotEntryStart"><span>开始营业</span></button>
+          <nav aria-label="主菜单">
+            <button type="button" id="spotEntrySlots" aria-haspopup="dialog" aria-controls="spotSlots">存档管理</button>
+            <i aria-hidden="true"></i>
+            <button type="button" id="spotSettingsButton" aria-haspopup="dialog" aria-controls="spotSettings">设置</button>
+          </nav>
         </div>
       </div>
+      <dialog id="spotSlots" aria-labelledby="slotHeading">
+        <header><h2 id="slotHeading">存档管理</h2><button type="button" data-close>合上 ×</button></header>
+        <button type="button" data-save-slot="1"></button>
+        <button type="button" data-save-slot="2"></button>
+        <button type="button" data-save-slot="3"></button>
+        <button type="button" id="spotEntryClearSlot" hidden>清空槽位</button>
+      </dialog>
+      <dialog id="spotSettings" aria-labelledby="settingsHeading">
+        <header><h2 id="settingsHeading">设置</h2><button type="button" data-close>合上 ×</button></header>
+        <label>背景音乐<input type="checkbox" data-audio="bgmEnabled"></label>
+        <label>炉火环境音<input type="checkbox" data-audio="ambienceEnabled"></label>
+        <label>游戏音效<input type="checkbox" data-audio="soundEnabled"></label>
+        <label id="spotSkipTutWrap" hidden>跳过新手引导<input type="checkbox" id="spotSkipTutorial"></label>
+      </dialog>
     </section>
     <div id="fastSimApp" class="fs-shell">
       <header class="fs-topbar" id="fsTopbar"></header>
@@ -49,6 +61,6 @@
     </div>
 
     <script>window.AlchemyEntryImages = window.AlchemyEntryImages || [];</script>
-    <script src="bundle.js?v=225"></script>
+    <script src="bundle.js?v=226"></script>
   </body>
 </html>

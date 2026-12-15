@@ -2176,7 +2176,39 @@
     spawnHeatDraft(anchor);
     triggerPillSurfaceFx(payload);
 
-    if (payload.protectedBy) {
+    if (outcome === 'quenched') {
+      playSfx('protect');
+      triggerStageMotion('is-fx-shake-damage', 280);
+      spawnRing(anchor.x, anchor.y, { r0: 18, r1: 128, life: 0.48, width: 4.5, color: '#f4c864' });
+      spawnEmbers(anchor.x, anchor.y, 18, {
+        colors: ['#ffd977', '#e8a848', '#8d8278', '#5e554e', '#3d3732'],
+        spread: Math.PI * 2,
+        gravity: -55,
+        minSpeed: 36,
+        maxSpeed: 135,
+        minSize: 3,
+        maxSize: 8,
+        minLife: 0.55,
+        maxLife: 1.05
+      });
+      if (fxDom && !isReducedMotion()) {
+        const tr = payload.talismanRect;
+        const sx = tr ? tr.left + tr.width * 0.5 : anchor.x + 56;
+        const sy = tr ? tr.top + tr.height * 0.5 : anchor.y + 18;
+        const slip = document.createElement('div');
+        slip.className = 'fs-fx-talisman-quench';
+        slip.style.left = sx + 'px';
+        slip.style.top = sy + 'px';
+        slip.style.setProperty('--dx', Math.round(anchor.x - sx) + 'px');
+        slip.style.setProperty('--dy', Math.round(anchor.y - sy) + 'px');
+        slip.innerHTML = '<span>旧镇符</span>';
+        fxDom.appendChild(slip);
+        scheduleCleanup(() => {
+          if (slip.parentNode) slip.parentNode.removeChild(slip);
+        }, 920);
+      }
+      spawnFloatText(anchor.x, anchor.y - 38, '旧镇符压火', 'protect', 0);
+    } else if (payload.protectedBy) {
       playSfx('protect');
       spawnRing(anchor.x, anchor.y, { r0: 18, r1: 112, life: 0.44, width: 4, color: '#58b79a' });
       spawnEmbers(anchor.x, anchor.y, 10, { colors: ['#9ee8cf', '#58b79a', '#e9fff7'], minSpeed: 40, maxSpeed: 120 });
@@ -2236,6 +2268,54 @@
         maxSpeed: 260
       });
       spawnFloatText(anchor.x, anchor.y - 36, '炸炉', 'damage', 0);
+    }
+
+    // 炉口粒子随状态分层：低药力白药雾 -> 过60金丝丹香 -> 高险过火黑烟
+    if (outcome !== 'explode' && outcome !== 'quenched') {
+      const nextPow = Number(payload.nextPower || 0);
+      const riskVal = Number(payload.riskExplode || 0);
+      if (riskVal >= 0.22 || outcome === 'damage') {
+        spawnEmbers(anchor.x, anchor.y - 12, 6, {
+          colors: ['#4d3f38', '#332924', '#69564c'],
+          spread: 1.4,
+          gravity: -45,
+          minSpeed: 28,
+          maxSpeed: 76,
+          minSize: 5,
+          maxSize: 10,
+          grow: 0.65,
+          alpha: 0.42,
+          minLife: 0.45,
+          maxLife: 0.78
+        });
+      } else if (nextPow >= 60) {
+        spawnEmbers(anchor.x, anchor.y - 10, 6, {
+          colors: ['#ffe89e', '#ffd166', '#f4b448'],
+          spread: 1.8,
+          gravity: -58,
+          minSpeed: 24,
+          maxSpeed: 68,
+          minSize: 2,
+          maxSize: 4,
+          alpha: 0.85,
+          minLife: 0.48,
+          maxLife: 0.82
+        });
+      } else {
+        spawnEmbers(anchor.x, anchor.y - 10, 5, {
+          colors: ['#f6efe4', '#e8dfd1', '#fffaf0'],
+          spread: 1.5,
+          gravity: -38,
+          minSpeed: 18,
+          maxSpeed: 52,
+          minSize: 5,
+          maxSize: 9,
+          grow: 0.55,
+          alpha: 0.42,
+          minLife: 0.45,
+          maxLife: 0.75
+        });
+      }
     }
 
     if (payload.crossedNode) {
@@ -2370,6 +2450,121 @@
     flyParticleDom(fromRect, toRect, 'fs-fx-fly-pill', 360, 54, () => {
       bounceTarget(targetEl);
     });
+    if (p.highlightCounter) {
+      const counterTab = document.getElementById('btnNavCounter');
+      const counterRect = safeRect(counterTab);
+      if (counterRect) {
+        flyParticleDom(fromRect, counterRect, 'fs-fx-fly-pill is-to-counter', 460, 40, () => {
+          const latestTab = document.getElementById('btnNavCounter');
+          if (latestTab) {
+            bounceTarget(latestTab);
+            latestTab.classList.add('is-tut-warm-pulse');
+            scheduleCleanup(() => latestTab.classList.remove('is-tut-warm-pulse'), 2400);
+          }
+        });
+      }
+    }
+  }
+
+  function onFeedHerb(payload) {
+    if (!ensureLayer()) return;
+    const p = payload || {};
+    const toEl = document.getElementById('fsPillAnchor') || document.getElementById('btnFurnaceMouth') || document.getElementById('fsSceneStage');
+    const toRect = p.toRect || safeRect(toEl);
+    const fromRect = p.fromRect || (toRect ? { left: toRect.left + toRect.width * 0.5, top: toRect.bottom + 80, width: 24, height: 24 } : null);
+    flyParticleDom(fromRect, toRect, 'fs-fx-fly-herb', 340, 48, () => {
+      const anchor = getFurnaceAnchor();
+      spawnRing(anchor.x, anchor.y, { r0: 10, r1: 68, life: 0.34, width: 2.5, color: '#f3c364' });
+      spawnEmbers(anchor.x, anchor.y, 7, { colors: ['#ffe79e', '#f5b852', '#fff7dc'], minSpeed: 32, maxSpeed: 96 });
+    });
+  }
+
+  function showMouthRippleDemo(targetEl) {
+    if (!ensureLayer() || !fxDom || isReducedMotion()) return;
+    const el = targetEl || document.getElementById('btnRefine') || document.getElementById('btnFurnaceMouth');
+    const r = safeRect(el);
+    if (!r) return;
+    const cx = r.left + r.width * 0.5;
+    const cy = r.top + r.height * 0.5;
+    for (let i = 0; i < 2; i++) {
+      scheduleCleanup(() => {
+        if (!fxDom) return;
+        const rip = document.createElement('div');
+        rip.className = 'fs-fx-mouth-ripple';
+        rip.style.left = cx + 'px';
+        rip.style.top = cy + 'px';
+        fxDom.appendChild(rip);
+        scheduleCleanup(() => {
+          if (rip.parentNode) rip.parentNode.removeChild(rip);
+        }, 980);
+      }, i * 320);
+    }
+  }
+
+  function clearInnerVoice() {
+    if (!fxDom) return;
+    fxDom.querySelectorAll('.fs-fx-inner-voice').forEach(el => el.remove());
+  }
+
+  function showInnerVoice(text, durationMs = 3800) {
+    if (!text || !ensureLayer() || !fxDom) return;
+    clearInnerVoice();
+    const stage = document.getElementById('fsSceneStage') || document.getElementById('fsMain');
+    const sr = safeRect(stage);
+    const el = document.createElement('div');
+    el.className = 'fs-fx-inner-voice';
+    el.textContent = text;
+    if (sr) {
+      el.style.left = (sr.left + sr.width * 0.5) + 'px';
+      el.style.top = Math.max(66, sr.top + 14) + 'px';
+    }
+    fxDom.appendChild(el);
+    scheduleCleanup(() => {
+      if (el.parentNode) el.classList.add('is-fading');
+    }, Math.max(800, durationMs - 320));
+    scheduleCleanup(() => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, durationMs);
+  }
+
+  function showRentGapBar(payload) {
+    if (!payload || !ensureLayer() || !fxDom) return;
+    fxDom.querySelectorAll('.fs-fx-rent-gap').forEach(el => el.remove());
+    const prev = Math.max(0, Math.round(Number(payload.prevCoins || 0)));
+    const next = Math.max(0, Math.round(Number(payload.nextCoins || 0)));
+    const rent = Math.max(1, Math.round(Number(payload.rentAmount || 150)));
+    const gap = Math.max(0, rent - next);
+    const pctPrev = Math.min(100, Math.round((prev / rent) * 100));
+    const pctNext = Math.min(100, Math.round((next / rent) * 100));
+    const stage = document.getElementById('fsMain');
+    const sr = safeRect(stage);
+    const el = document.createElement('div');
+    el.className = 'fs-fx-rent-gap';
+    if (sr) {
+      el.style.left = (sr.left + sr.width * 0.5) + 'px';
+      el.style.top = Math.max(62, sr.top + 10) + 'px';
+    }
+    el.innerHTML = `
+      <div class="fs-rent-gap-head">
+        <span>三日铺租进度</span>
+        <strong class="fs-num">${prev} → ${next} / ${rent} 文${gap > 0 ? ` · 还差 ${gap} 文` : ' · 已凑齐'}</strong>
+      </div>
+      <div class="fs-rent-gap-track"><i style="width:${pctPrev}%"></i></div>
+    `;
+    fxDom.appendChild(el);
+    // 按铺租条最终位置避让，入场动画从上方滑入。
+    const toast = document.getElementById('fsToast');
+    if (toast) toast.style.setProperty('--rent-toast-top', (el.offsetTop + el.offsetHeight + 12) + 'px');
+    window.requestAnimationFrame(() => {
+      const bar = el.querySelector('.fs-rent-gap-track i');
+      if (bar) bar.style.width = `${pctNext}%`;
+    });
+    scheduleCleanup(() => {
+      if (el.parentNode) el.classList.add('is-fading');
+    }, 2900);
+    scheduleCleanup(() => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 3300);
   }
 
   function animateCoinNumber(earned) {
@@ -2534,6 +2729,11 @@
     onRefine,
     onBatchRefine,
     onCollect,
+    onFeedHerb,
+    showMouthRippleDemo,
+    showInnerVoice,
+    clearInnerVoice,
+    showRentGapBar,
     onSell,
     onRentPaid,
     resetEffects,

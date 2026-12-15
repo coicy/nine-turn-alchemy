@@ -1,0 +1,674 @@
+/* === opening-sequence.css === */
+/* 方案 B：高全压境冷开场（游戏实景内 6 幕演出 · Warm Cinnabar 温暖金石统一风格） */
+
+/* 演出期间锁住顶部页签切换，保留真实 HUD 数值可读与脉冲高亮 */
+body.fs-opening-active #fsTopbar .fs-nav-tabs,
+body.fs-opening-active #fsTopbar .fs-nav-right {
+  pointer-events: none;
+  opacity: 0.42;
+}
+
+body.fs-opening-active #fsTopbar .fs-stat-chip.fs-op-hud-pulse {
+  position: relative;
+  z-index: 125;
+  box-shadow: 0 0 0 2px #c84b31, 0 0 14px rgba(200, 75, 49, 0.45);
+  background: #fff4e3 !important;
+  color: #6b2216 !important;
+  animation: fsOpHudPulse 1.35s ease-in-out infinite;
+}
+
+@keyframes fsOpHudPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+/* 第1幕冷炉熄火态：直接控制真实炼丹炉舞台 */
+body.fs-opening-cold-furnace #fsSceneStage.is-furnace .fs-living-fire,
+body.fs-opening-cold-furnace #fsSceneStage.is-furnace .fs-fire-anchor {
+  opacity: 0 !important;
+  transition: opacity 0.4s ease;
+}
+
+body.fs-opening-cold-furnace #fsSceneStage.is-furnace .fs-stage-bg {
+  filter: saturate(0.76) brightness(0.96) hue-rotate(-6deg);
+  transition: filter 0.55s ease;
+}
+
+/* 第6幕点火开炉态：真炉火亮起 + 暖光增强 */
+body.fs-opening-lit-furnace #fsSceneStage.is-furnace .fs-living-fire,
+body.fs-opening-lit-furnace #fsSceneStage.is-furnace .fs-fire-anchor {
+  opacity: 1 !important;
+  filter: brightness(1.18) saturate(1.18);
+  transition: opacity 0.45s ease, filter 0.45s ease;
+}
+
+body.fs-opening-lit-furnace #fsSceneStage.is-furnace .fs-stage-bg {
+  filter: saturate(1.06) brightness(1.03);
+  transition: filter 0.55s ease;
+}
+
+/* 实景编排层：紧贴真实 #fsTopbar 下方展开，不遮挡顶部真实 HUD */
+#fsOpeningOverlay.fs-opening-overlay.is-inscene {
+  position: fixed;
+  top: var(--fs-op-top, 48px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 120;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fs-op-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.fs-op-stage.is-stamp-shake {
+  animation: fsOpStampShake 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fsOpStampShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-5px, 4px); }
+  45% { transform: translate(5px, -3px); }
+  70% { transform: translate(-2px, 2px); }
+}
+
+/* 上半屏舞台视窗 */
+.fs-op-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* === 炉前实景叠加层（第1、6幕） === */
+.fs-op-furnace-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.38s ease;
+}
+
+.fs-op-stage[data-scene="furnace-cold"] .fs-op-furnace-fx,
+.fs-op-stage[data-scene="furnace-lit"] .fs-op-furnace-fx {
+  opacity: 1;
+}
+
+.fs-op-cold-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 32% 13% at 50% 62%, rgba(26, 28, 32, 0.88) 0%, rgba(36, 40, 46, 0.65) 54%, transparent 100%),
+    linear-gradient(180deg, rgba(64, 84, 96, 0.16) 0%, rgba(42, 56, 66, 0.1) 66%, rgba(239, 230, 212, 0.25) 100%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.fs-op-furnace-fx::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 27%;
+  background: linear-gradient(180deg, rgba(246, 238, 222, 0) 0%, #f5ecda 24%, #efe2c8 100%);
+  pointer-events: none;
+}
+
+.fs-op-stage[data-scene="furnace-cold"] .fs-op-cold-veil {
+  opacity: 1;
+}
+
+.fs-op-warm-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 68%, rgba(242, 145, 52, 0.26) 0%, rgba(242, 145, 52, 0.06) 45%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.fs-op-stage[data-scene="furnace-lit"] .fs-op-warm-glow {
+  opacity: 1;
+  animation: fsOpFirePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes fsOpFirePulse {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+/* 炉肩「旧镇符」小符纸 */
+.fs-op-talisman {
+  position: absolute;
+  left: 58%;
+  top: 48%;
+  transform: rotate(6deg);
+  width: 26px;
+  padding: 5px 2px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f3e0ad 0%, #e4c681 100%);
+  border: 1.5px solid #6b4628;
+  box-shadow: 0 3px 8px rgba(58, 38, 27, 0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 10.5px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: #a62f22;
+}
+
+/* === 前堂双层实景舞台（第2~5幕） === */
+.fs-op-counter-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #ede3d0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.36s ease;
+  overflow: hidden;
+}
+
+.fs-op-stage[data-scene^="counter-"] .fs-op-counter-scene {
+  opacity: 1;
+}
+
+.fs-op-counter-bg,
+.fs-op-counter-fg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.fs-op-counter-bg {
+  z-index: 1;
+  transition: filter 0.35s ease, transform 0.6s ease;
+}
+
+.fs-op-stage[data-scene="counter-stamp"] .fs-op-counter-bg,
+.fs-op-stage[data-scene="counter-ledger"] .fs-op-counter-bg {
+  filter: brightness(0.86) saturate(0.92);
+}
+
+.fs-op-guards-tint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 244, 224, 0.16) 0%, rgba(58, 38, 27, 0.2) 100%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.fs-op-stage[data-scene="counter-enter"] .fs-op-guards-tint,
+.fs-op-stage[data-scene="counter-decree"] .fs-op-guards-tint {
+  opacity: 1;
+}
+
+/* 真实高全立绘：夹在柜台背景与前景木柜之间 */
+.fs-op-gao-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  z-index: 3;
+  width: min(74%, 310px);
+  height: 78%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translateX(-50%) translateY(14px) scale(0.92);
+  opacity: 0;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, filter 0.35s ease;
+}
+
+.fs-op-gao-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 8px 18px rgba(48, 30, 18, 0.24));
+}
+
+.fs-op-stage[data-scene="counter-enter"] .fs-op-gao-wrap {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.fs-op-stage[data-scene="counter-stamp"] .fs-op-gao-wrap {
+  opacity: 0.72;
+  filter: brightness(0.88);
+  transform: translateX(-50%) translateY(0) scale(0.98);
+}
+
+.fs-op-stage[data-scene="counter-decree"] .fs-op-gao-wrap {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-4px) scale(1.07);
+}
+
+.fs-op-stage[data-scene="counter-ledger"] .fs-op-gao-wrap {
+  opacity: 0;
+  transform: translateX(-28%) translateY(6px) scale(0.94);
+}
+
+.fs-op-counter-fg {
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* === 舞台内拟物道具层（征丹名册盖印 / 诏令签 / 三件账签） === */
+.fs-op-prop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 18px 18px;
+}
+
+/* 第3幕：御前征丹名册 */
+.fs-op-register-card {
+  position: relative;
+  width: min(86%, 300px);
+  background: linear-gradient(180deg, #faf2e2 0%, #efe1c4 100%);
+  border: 2px solid #5c3a23;
+  border-radius: 10px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 14px 32px rgba(45, 28, 16, 0.34), inset 0 0 0 3px rgba(182, 72, 48, 0.14);
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fs-op-stage[data-scene="counter-stamp"] .fs-op-register-card {
+  display: flex;
+  animation: fsOpCardIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fsOpCardIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fs-op-register-head {
+  text-align: center;
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #4a2a19;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid rgba(168, 62, 42, 0.35);
+}
+
+.fs-op-register-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.fs-op-register-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: #6b4b34;
+  border-bottom: 1px dashed rgba(110, 76, 48, 0.22);
+  padding-bottom: 4px;
+}
+
+.fs-op-register-row strong {
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 14.5px;
+  color: #361f12;
+}
+
+.fs-op-stamp-badge {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  width: 62px;
+  height: 62px;
+  border-radius: 6px;
+  border: 2.5px solid #b82f22;
+  color: #b82f22;
+  background: rgba(198, 52, 36, 0.08);
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 17px;
+  line-height: 1.15;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transform: rotate(-8deg);
+  box-shadow: inset 0 0 0 1px rgba(184, 47, 34, 0.45);
+  animation: fsOpSealDrop 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+@keyframes fsOpSealDrop {
+  0% { transform: scale(1.9) rotate(-18deg); opacity: 0; }
+  75% { transform: scale(0.95) rotate(-7deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+
+/* 第4幕：高全定限桌面诏令条 */
+.fs-op-decree-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #fbf3e2 0%, #eedebe 100%);
+  border: 1.5px solid #8a4b2a;
+  border-radius: 999px;
+  padding: 6px 14px 6px 8px;
+  box-shadow: 0 6px 18px rgba(45, 28, 16, 0.25);
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5b2517;
+  white-space: nowrap;
+}
+
+.fs-op-stage[data-scene="counter-decree"] .fs-op-decree-pill {
+  display: inline-flex;
+  animation: fsOpCardIn 0.28s ease;
+}
+
+.fs-op-decree-seal {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: #b83324;
+  color: #fff6e8;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 第5幕：柜台三件账签并列 */
+.fs-op-ledger-trio {
+  display: none;
+  width: min(94%, 360px);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  align-self: flex-end;
+  margin-bottom: 10px;
+}
+
+.fs-op-stage[data-scene="counter-ledger"] .fs-op-ledger-trio {
+  display: grid;
+  animation: fsOpCardIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-op-ledger-item {
+  background: linear-gradient(180deg, #faf2e2 0%, #eee0c4 100%);
+  border: 1.5px solid #6b4930;
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(45, 28, 16, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fs-op-ledger-item.is-imperial {
+  border-color: #a83324;
+  background: linear-gradient(180deg, #fcf0e6 0%, #f3d7cb 100%);
+}
+
+.fs-op-ledger-item.is-warn {
+  border-color: #b85c24;
+  background: linear-gradient(180deg, #fcf4e4 0%, #f5dfb9 100%);
+}
+
+.fs-op-ledger-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b452a;
+}
+
+.fs-op-ledger-item.is-imperial .fs-op-ledger-tag {
+  color: #9e291c;
+}
+
+.fs-op-ledger-val {
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #361f12;
+}
+
+.fs-op-ledger-desc {
+  font-size: 10.5px;
+  color: #7c5940;
+}
+
+/* === 舞台顶部轻量条（幕次 + 进度点 + 跳过） === */
+.fs-op-top {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 6px;
+}
+
+.fs-op-act {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: #4a2e1b;
+  background: rgba(250, 242, 226, 0.9);
+  border: 1px solid rgba(110, 74, 46, 0.38);
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(48, 30, 18, 0.14);
+}
+
+.fs-op-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(250, 242, 226, 0.82);
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 74, 46, 0.22);
+}
+
+.fs-op-dot {
+  width: 12px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(96, 66, 44, 0.24);
+  transition: background 0.25s ease, width 0.25s ease;
+}
+
+.fs-op-dot.is-done {
+  background: #b86a2a;
+}
+
+.fs-op-dot.is-now {
+  width: 20px;
+  background: #b83324;
+}
+
+.fs-op-skip {
+  border: 1px solid rgba(110, 74, 46, 0.45);
+  background: rgba(250, 242, 226, 0.92);
+  color: #52331f;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(48, 30, 18, 0.14);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.fs-op-skip:hover,
+.fs-op-skip:focus,
+.fs-op-skip:focus-visible {
+  background: #f3e4c7 !important;
+  border-color: #8c4d24 !important;
+  color: #52331f !important;
+}
+
+.fs-op-skip.is-final {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* === 下半屏本体 Warm-Cinnabar 暖宣纸叙事栏 === */
+.fs-op-bottom {
+  position: relative;
+  z-index: 10;
+  flex: 0 0 auto;
+  min-height: 220px;
+  background: linear-gradient(180deg, #f8f0df 0%, #ede0c6 100%);
+  border-top: 2px solid #8a6443;
+  box-shadow: 0 -8px 24px rgba(52, 34, 20, 0.16);
+  padding: 16px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fs-op-speaker {
+  display: inline-flex;
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6e4526;
+  background: rgba(138, 100, 67, 0.12);
+  border: 1px solid rgba(138, 100, 67, 0.32);
+  border-radius: 6px;
+  padding: 2px 9px;
+  letter-spacing: 0.4px;
+}
+
+.fs-op-speaker.is-imperial {
+  color: #9e2418;
+  background: rgba(184, 51, 36, 0.12);
+  border-color: rgba(184, 51, 36, 0.36);
+}
+
+.fs-op-line {
+  font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+  font-size: 16.5px;
+  line-height: 1.58;
+  font-weight: 600;
+  color: #2f1d12;
+  min-height: 52px;
+}
+
+.fs-op-sub {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #6a4d37;
+}
+
+.fs-op-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(110, 74, 46, 0.16);
+}
+
+.fs-op-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fs-op-chip {
+  font-size: 11px;
+  font-weight: 600;
+  color: #5b3b22;
+  background: rgba(168, 122, 72, 0.14);
+  border: 1px solid rgba(138, 100, 67, 0.34);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.fs-op-chip.is-warn {
+  color: #992619;
+  background: rgba(194, 58, 40, 0.12);
+  border-color: rgba(194, 58, 40, 0.38);
+}
+
+.fs-op-next {
+  flex-shrink: 0;
+  border: 1.5px solid #6e2618;
+  background: linear-gradient(180deg, #b9422b 0%, #8f2c1a 100%);
+  color: #fff6e6;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(120, 38, 22, 0.25);
+  transition: transform 0.14s ease, filter 0.16s ease;
+}
+
+#fsOpeningOverlay .fs-op-next:hover,
+#fsOpeningOverlay .fs-op-next:focus,
+#fsOpeningOverlay .fs-op-next:focus-visible {
+  background: linear-gradient(180deg, #c64a32 0%, #99311e 100%) !important;
+  border-color: #6e2618 !important;
+  color: #fff6e6 !important;
+  filter: brightness(1.04);
+}
+
+#fsOpeningOverlay .fs-op-next:active {
+  background: linear-gradient(180deg, #a83a25 0%, #822515 100%) !important;
+  color: #fff6e6 !important;
+  transform: scale(0.97);
+}
+
+@media (min-width: 720px) {
+  #fsOpeningOverlay.fs-opening-overlay.is-inscene {
+    background: rgba(38, 26, 18, 0.28);
+  }
+  .fs-op-stage {
+    max-width: 560px;
+    border-left: 1px solid rgba(110, 74, 46, 0.28);
+    border-right: 1px solid rgba(110, 74, 46, 0.28);
+    box-shadow: 0 18px 48px rgba(32, 20, 12, 0.28);
+  }
+}
