@@ -1099,6 +1099,7 @@
       lastOutcome: '',
       quenched: false,
       scorchedEdge: false,
+      tutGreedPushes: 0,
       ended: false,
       endReason: ''
     };
@@ -1435,6 +1436,22 @@
     const total = probs.total;
     let outcome = explodeRoll ? 'explode' : roll < w.big / total ? 'big' : roll < (w.big + w.success) / total ? 'success' : roll < (w.big + w.success + w.hold) / total ? 'hold' : 'damage';
 
+    // 首炉教学安全试错编排：1B 过 60 线前防意外炸炉；1C 过线后贪第 1 下出警报，贪第 2 下稳定触发旧镇符熄火护炉。
+    let tutGreedWarned = false;
+    const isTut1BProtected = !!(state.tutorial?.active && state.tutorial.step === '1B' && state.day === 1 && !state.oldTalismanUsed);
+    const isTut1CGreedArc = !!(state.tutorial?.active && state.tutorial.step === '1C' && state.day === 1 && !state.oldTalismanUsed);
+    if (isTut1BProtected && outcome === 'explode') {
+      outcome = 'hold';
+    } else if (isTut1CGreedArc) {
+      pill.tutGreedPushes = (pill.tutGreedPushes || 0) + 1;
+      if (pill.tutGreedPushes === 1) {
+        if (outcome === 'explode' || outcome === 'damage') outcome = 'hold';
+        tutGreedWarned = true;
+      } else if (pill.tutGreedPushes >= 2) {
+        outcome = 'explode';
+      }
+    }
+
     let protectedBy = null;
     if (outcome === 'explode' && probs.protection) {
       protectedBy = probs.protection;
@@ -1723,6 +1740,9 @@
 
       saveState();
       render(hitstop);
+      if (tutGreedWarned && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.showInnerVoice === 'function') {
+        window.SpotJuice.showInnerVoice('炉身发烫、旧镇符直冒青烟——再催怕要炸炉！', 3800);
+      }
       if (showFirstRiteToast) showToast('护炉符亮起：连催 9 次满符可开免炸冲刺');
       if (pill.ended) checkRepToolMilestone();
 
@@ -3137,7 +3157,7 @@
       '1A_feed': '#btnFurnaceMouth',
       '1B': '#btnRefine',
       '1C': '#btnCollect',
-      '1D': '[data-stock-deliver], #btnNavCounter',
+      '1D': '#btnNavCounter',
       '2A': '#btnDay1AdTool',
       '2B': '[data-herb-primer="frost_ice"]',
       '3_end': '#btnEndDayTop'
@@ -3451,6 +3471,8 @@
     const nextNode = (Math.floor(pill.turn / 9) + 1) * 9;
     const yuanPct = Math.min(100, Math.round(((pill.turn % 9) / 9) * 100));
     const collectTutFocus = state.tutorial?.active && state.tutorial.step === '1C';
+    const isTut1B = !!(state.tutorial?.active && state.tutorial.step === '1B');
+    const isTutFirstFurnace = !!(state.tutorial?.active && ['1B', '1C'].includes(state.tutorial.step));
     const pillIsFinal = isFinalQualified(pill);
     const isQuenched = !!pill.quenched;
 
@@ -3467,9 +3489,11 @@
               ${pill.scorchedEdge ? '<span class="fs-proto-seal fs-scorched-tag" title="暴火被旧镇符压住，丹边微焦">焦边</span>' : ''}
             </div>
           </div>
+          ${(!isTut1B || isQuenched) ? `
           <button type="button" class="${(isMaxTurn || isQuenched) ? 'fs-btn-primary' : 'fs-btn-wood'} fs-collect-btn ${isQuenched ? 'is-quenched-collect' : ''} ${collectTutFocus || isQuenched ? 'is-tut-focus' : ''}" id="btnCollect" ${heavyCollectBlocked ? 'disabled aria-disabled="true" title="灵材至少催炼 1 次方可收丹"' : ''}>
             <span>${isQuenched ? '趁余温抢收' : (pill.craftKind ? '收取' : '收 丹')}</span>
           </button>
+          ` : ''}
         </div>
 
         ${heavyCollectBlocked ? '<div class="fs-match-line fs-num" id="heavyCollectHint">灵材至少催炼 1 次方可收丹</div>' : ''}
@@ -3522,7 +3546,7 @@
           <div class="fs-quenched-banner">旧镇符化灰压住暴火 · 炉火已熄，请趁余温收丹</div>
         ` : isMaxTurn ? `
           <div class="fs-hundred-banner">百转已成 · 请即刻收丹</div>
-        ` : (() => {
+        ` : isTutFirstFurnace ? '' : (() => {
           const goodPct = Math.round(((probs.out.success || 0) + (probs.out.big || 0)) * 100);
           const boomPct = shownExplode >= 0.1 ? Math.round(shownExplode * 100) : Number((shownExplode * 100).toFixed(1));
           return `
@@ -3681,6 +3705,7 @@
           return pr ? `<div class="fs-proto-tip"><em class="fs-proto-seal ${pr.cls}">${pr.label}</em><span>${esc(pr.desc)}</span></div>` : '';
         })() : ''}
         ${currentTutorialBadge('primer')}
+        ${(state.tutorial?.active && (state.tutorial.step === '0' || state.tutorial.step === '1A')) ? '' : `
         <div class="fs-stock-foot">
           <button type="button" class="fs-btn-sm ${heldPrimer?.tier === 'free_grass' ? 'is-held' : ''}" id="btnHoldFreeGrass" title="${stage2Plus ? '免费粗草，催炼不攒护炉符' : '每日免费应急草料，药力较低'}" ${grassUsed || isBrewing ? 'disabled' : ''}>
             ${grassUsed ? '今日粗草已用' : '免费粗草 · 0钱'}
@@ -3691,6 +3716,7 @@
             </button>
           ` : ''}
         </div>
+        `}
       `;
     } else {
       const selItem = activeEntry?.item || null;
@@ -3745,10 +3771,15 @@
                 <button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmitCard" style="width:100%;">${state.day < 21 ? '提前献丹通关' : '献丹通关'}</button>
               ` : ''}
               <div class="fs-sel-actions">
-                ${directMatches.map(c => {
+                ${(state.tutorial?.active && state.tutorial.step === '1D' && directMatches.length > 0) ? `
+                  <button type="button" class="fs-choice-btn fs-btn-primary is-tut-focus" id="btnGoCounterTut">
+                    <span class="fs-choice-left"><img class="fs-choice-icon" src="assets/warm-cinnabar/ui/submit-mark.svg" alt="" /><span>去前堂交付${esc(primaryDeliverCust?.name || '来客')}</span></span>
+                    <strong>前往前堂 ›</strong>
+                  </button>
+                ` : directMatches.map(c => {
                   const isPrimary = c.cid === primaryDeliverCid;
                   if (c.kind === 'treasure') {
-                    return `<button type="button" class="fs-choice-btn ${isPrimary ? 'fs-btn-gold' : ''} ${isPrimary && state.tutorial?.step === '1D' ? 'is-tut-focus' : ''}" data-stock-deliver="${c.cid}">
+                    return `<button type="button" class="fs-choice-btn ${isPrimary ? 'fs-btn-gold' : ''}" data-stock-deliver="${c.cid}">
                       <span class="fs-choice-left"><img class="fs-choice-icon" src="assets/warm-cinnabar/ui/submit-mark.svg" alt="" /><span>交付${esc(c.name)}</span></span>
                       <strong>三选一法器</strong>
                     </button>`;
@@ -3756,7 +3787,7 @@
                   if (c.kind === 'final') {
                     return `<button type="button" class="fs-choice-btn fs-btn-gold" data-stock-deliver="${c.cid}"><span>交付长生仙丹</span><strong>献丹通关</strong></button>`;
                   }
-                  return `<button type="button" class="fs-choice-btn ${isPrimary ? 'fs-btn-primary' : ''} ${isPrimary && state.tutorial?.step === '1D' ? 'is-tut-focus' : ''}" data-stock-deliver="${c.cid}">
+                  return `<button type="button" class="fs-choice-btn ${isPrimary ? 'fs-btn-primary' : ''}" data-stock-deliver="${c.cid}">
                     <span class="fs-choice-left"><img class="fs-choice-icon" src="assets/warm-cinnabar/ui/submit-mark.svg" alt="" /><span>交付${esc(c.name)}</span></span>
                     <strong>+${pillMarketQuote(selItem, c)} 钱</strong>
                   </button>`;
@@ -3774,10 +3805,12 @@
         <div class="fs-stock-head">
           <strong class="fs-serif">药匣</strong>
         </div>
+        ${(state.tutorial?.active && (state.tutorial.step === '0' || state.tutorial.step === '1A')) ? '' : `
         <div class="fs-stock-tabs" role="tablist">
           <button type="button" role="tab" aria-selected="${stockTab === 'materials'}" data-stock-tab="materials">${heavyLocked ? '药引' : '药引 / 灵材'}</button>
           <button type="button" role="tab" aria-selected="${stockTab === 'products'}" data-stock-tab="products">展架成丹${productItems.length ? ` (${productItems.length})` : ''}</button>
         </div>
+        `}
         <div class="fs-stock-body">
           ${showMarket ? `<div class="fs-stock-market" id="fsStockMarketBar" title="${esc(state.market.detail || state.market.text)}">今日行情：${esc(state.market.text)}</div>` : ''}
           ${demandSummaryText ? `<button type="button" class="fs-stock-demands-btn" id="btnStockDemandsSummary" title="点击查看今日来客详情"><span class="fs-stock-demands-copy">今日客求：${esc(demandSummaryText)}</span><span class="fs-stock-demands-more">详情 ▸</span></button>` : ''}
@@ -3956,8 +3989,8 @@
     const extremeBroke = isExtremeBrokeState();
     const showStep0 = !!(state.tutorial?.active && state.tutorial.step === '0' && !isBrewing);
     const isQuenched = isBrewing && !!pill.quenched;
-    const showOldTalisman = state.day === 1 && !state.oldTalismanUsed && !showStep0;
-    const talismanHeatCls = isBrewing && !probs.safeRun && riskExplode >= 0.40
+    const showOldTalisman = state.day === 1 && !state.oldTalismanUsed;
+    const talismanHeatCls = isBrewing && ((pill.tutGreedPushes || 0) >= 1 || (!probs.safeRun && riskExplode >= 0.40))
       ? 'is-critical'
       : (isBrewing && !probs.safeRun && riskExplode >= 0.22 ? 'is-heating' : '');
 
@@ -4070,7 +4103,7 @@
             ${isBrewing && !isQuenched ? '<img class="fs-fan-prop" id="fsFanProp" src="assets/warm-cinnabar/props/fan.webp" alt="" draggable="false" aria-hidden="true" />' : ''}
             ${showRiteArc ? renderRiteArcSvg() : ''}
             ${showOldTalisman ? `
-              <div class="fs-old-talisman ${talismanHeatCls}" id="fsOldTalisman" title="炉肩旧镇符：祖父留下的老镇火符，只经得住一次暴火" aria-label="炉肩旧镇符">
+              <div class="fs-old-talisman ${talismanHeatCls}" id="fsOldTalisman" ${showStep0 ? 'style="visibility:hidden;pointer-events:none;"' : ''} title="炉肩旧镇符：祖父留下的老镇火符，只经得住一次暴火" aria-label="炉肩旧镇符">
                 <span class="fs-old-talisman-glyph">旧镇符</span>
               </div>
             ` : ''}
@@ -4081,7 +4114,7 @@
               </button>
               ${heldPrimer ? `<button type="button" class="fs-btn-sm fs-put-back-btn" id="btnCancelHold">放回</button>` : ''}
             ` : `
-              <div class="fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''} ${isQuenched ? 'is-quenched' : ''} ${riskCls} ${highPressure ? 'is-risk-pressure' : ''}" id="fsPillAnchor" data-aura-tier="${auraTier}">
+              <div class="fs-pill-anchor ${pill.ritualSafe > 0 ? 'is-rush' : ''} ${isQuenched ? 'is-quenched' : ''} ${riskCls} ${highPressure ? 'is-risk-pressure' : ''}" id="fsPillAnchor" data-aura-tier="${auraTier}" role="button" tabindex="0" style="cursor:pointer;pointer-events:auto;" aria-label="${isQuenched ? '趁余温抢收' : '点击丹炉催炼'}">
                 <div class="fs-pill-bed">
                   <div class="fs-pill-aura" aria-hidden="true"></div>
                   <div class="fs-pill-pressure-ring" aria-hidden="true"></div>
@@ -4172,24 +4205,7 @@
         }
       }
     });
-    if (isQuenched) {
-      document.getElementById('fsPillAnchor')?.addEventListener('click', () => {
-        if (state.furnace && !state.furnace.ended && state.furnace.quenched) {
-          collectPill();
-        }
-      });
-    }
-    document.getElementById('btnCancelHold')?.addEventListener('click', () => {
-      heldPrimer = null;
-      render();
-    });
-    const refineBtn = document.getElementById('btnRefine');
-    refineBtn?.addEventListener('pointerdown', startHoldRefine);
-    refineBtn?.addEventListener('pointerleave', event => {
-      if (event.currentTarget && !event.currentTarget.isConnected) return;
-      stopHoldRefine();
-    });
-    refineBtn?.addEventListener('click', () => {
+    const handleRefineClick = () => {
       if (holdRefineDidAuto) {
         holdRefineDidAuto = false;
         return;
@@ -4203,7 +4219,38 @@
       } else {
         triggerRefineWithWindup({ isHold: false });
       }
+    };
+    const pillAnchorEl = document.getElementById('fsPillAnchor');
+    if (pillAnchorEl) {
+      pillAnchorEl.onclick = () => {
+        if (!state.furnace || state.furnace.ended) return;
+        if (state.furnace.quenched) {
+          collectPill();
+          return;
+        }
+        handleRefineClick();
+      };
+    }
+    document.getElementById('btnGoCounterTut')?.addEventListener('click', () => {
+      clearToast();
+      openMenu = null;
+      heldPrimer = null;
+      selectedToolId = null;
+      playTone('ui_click');
+      state.view = 'counter';
+      render();
     });
+    document.getElementById('btnCancelHold')?.addEventListener('click', () => {
+      heldPrimer = null;
+      render();
+    });
+    const refineBtn = document.getElementById('btnRefine');
+    refineBtn?.addEventListener('pointerdown', startHoldRefine);
+    refineBtn?.addEventListener('pointerleave', event => {
+      if (event.currentTarget && !event.currentTarget.isConnected) return;
+      stopHoldRefine();
+    });
+    refineBtn?.addEventListener('click', handleRefineClick);
     document.getElementById('btnWagerRefine')?.addEventListener('click', refineStep);
     document.getElementById('btnCollect')?.addEventListener('click', collectPill);
     document.getElementById('btnToggleOdds')?.addEventListener('click', () => {
@@ -4846,15 +4893,21 @@
       el.innerHTML = `
         <h2>确认重开新局？</h2>
         <div class="fs-subtext">清空当前第 ${state.day} 天进度，重新开局。</div>
+        <label class="fs-subtext" style="display:flex;align-items:center;gap:6px;margin:8px 0 12px;cursor:pointer;">
+          <input type="checkbox" id="chkResetSkipTut" />
+          <span>跳过开场与首日引导</span>
+        </label>
         <div class="fs-choice-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button type="button" class="fs-btn-primary" id="btnConfirmReset">确认重开</button>
           <button type="button" id="btnCancelReset">取消返回</button>
         </div>
       `;
       document.getElementById('btnConfirmReset')?.addEventListener('click', () => {
+        const skip = Boolean(document.getElementById('chkResetSkipTut')?.checked);
         clearToast();
         resetJuiceEffects();
-        state = newGameState(true);
+        state = newGameState(skip);
+        firstMouthRippleShown = false;
         stockTab = 'materials';
         heldPrimer = null;
         selectedRackIndex = -1;
@@ -5319,6 +5372,7 @@
       if (selectedSlotState === 'empty') {
         const skip = Boolean(skipTutCheckbox?.checked);
         state = newGameState(skip);
+        firstMouthRippleShown = false;
         stockTab = 'materials';
         audioInputs.forEach(input => { state[input.dataset.audio] = input.checked; });
         // 未勾选跳过引导的新局从 Step 0 播放六格冷开场分镜。
@@ -5329,12 +5383,12 @@
         selectedGuestId = null;
         lastCollectedFinalBanner = null;
         saveState();
-        render();
       }
       syncJuiceAudioPrefs();
       playTone('ui_click');
       entry.hidden = true;
       game.inert = false;
+      render();
       const firstAction = document.querySelector('#fsOpeningOverlay:not([hidden]) button:not([disabled])')
         || document.querySelector('#fsModalBackdrop:not([hidden]) button:not([disabled])')
         || document.querySelector('#fsMain button.is-tut-focus:not([disabled])')
