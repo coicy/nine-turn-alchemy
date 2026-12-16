@@ -185,7 +185,7 @@ body.fs-opening-lit-furnace #fsSceneStage.is-furnace .fs-stage-bg {
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: #ede3d0;
+  background: #efede6;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.36s ease;
@@ -298,7 +298,7 @@ body.fs-opening-lit-furnace #fsSceneStage.is-furnace .fs-stage-bg {
   width: min(86%, 300px);
   background: linear-gradient(180deg, #faf2e2 0%, #efe1c4 100%);
   border: 2px solid #5c3a23;
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 16px 18px 18px;
   box-shadow: 0 14px 32px rgba(45, 28, 16, 0.34), inset 0 0 0 3px rgba(182, 72, 48, 0.14);
   display: none;
@@ -434,7 +434,7 @@ body.fs-opening-lit-furnace #fsSceneStage.is-furnace .fs-stage-bg {
 .fs-op-ledger-item {
   background: linear-gradient(180deg, #faf2e2 0%, #eee0c4 100%);
   border: 1.5px solid #6b4930;
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 10px 6px;
   text-align: center;
   box-shadow: 0 6px 16px rgba(45, 28, 16, 0.24);
@@ -640,7 +640,7 @@ body.fs-opening-lit-furnace #fsSceneStage.is-furnace .fs-stage-bg {
   font-size: 13.5px;
   font-weight: 700;
   padding: 8px 20px;
-  border-radius: 10px;
+  border-radius: 3px;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(120, 38, 22, 0.25);
   transition: transform 0.14s ease, filter 0.16s ease;

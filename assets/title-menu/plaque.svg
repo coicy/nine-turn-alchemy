@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 114" preserveAspectRatio="none">
   <defs>
     <linearGradient id="lacquer" x2="0" y2="1">
-      <stop stop-color="#bd5030"/><stop offset=".45" stop-color="#ac331e"/><stop offset="1" stop-color="#7d2014"/>
+      <stop stop-color="#b25338"/><stop offset="1" stop-color="#8b3622"/>
     </linearGradient>
     <linearGradient id="brass" x2=".14" y2="1">
-      <stop stop-color="#fff2ac"/><stop offset=".35" stop-color="#dc8f38"/><stop offset=".7" stop-color="#ffdb80"/><stop offset="1" stop-color="#a75620"/>
+      <stop stop-color="#ebd5a4"/><stop offset="1" stop-color="#b88948"/>
     </linearGradient>
     <path id="plate" d="M64 6 H386 Q403 6 408 24 Q423 24 428 35 Q446 40 446 57 Q446 75 428 80 Q423 91 408 91 Q403 108 386 108 H64 Q47 108 42 91 Q27 91 22 80 Q4 75 4 57 Q4 40 22 35 Q27 24 42 24 Q47 6 64 6Z"/>
     <path id="cloud" d="M14 59 C13 77 44 83 48 63 C51 44 27 43 29 58 Q30 65 37 61 M39 39 Q54 40 58 26 L74 26 M47 80 Q56 80 61 89 H78"/>

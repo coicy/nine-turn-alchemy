@@ -71,15 +71,15 @@
   position: absolute;
   transform: translate(-50%, -50%);
   padding: 6px 16px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 224, 134, 0.88);
-  background: linear-gradient(180deg, rgba(64, 30, 14, 0.92) 0%, rgba(38, 17, 7, 0.94) 100%);
-  color: #ffe79e;
+  border-radius: 3px;
+  border: 1.5px solid #a04d35;
+  background: linear-gradient(180deg, rgba(250, 248, 243, 0.97), rgba(240, 236, 226, 0.96));
+  color: #432b1e;
   font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  box-shadow: 0 6px 18px rgba(20, 8, 2, 0.48), 0 0 18px rgba(255, 200, 88, 0.35);
+  box-shadow: 0 4px 12px rgba(67, 43, 30, 0.14);
   white-space: nowrap;
   pointer-events: none;
   animation: fsFxBannerPop 1.48s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
@@ -142,14 +142,15 @@
   flex-wrap: wrap;
   gap: 5px;
   padding: 4px 10px 4px 6px;
-  border-radius: 14px;
-  border: 1px solid rgba(218, 170, 86, 0.85);
-  background: linear-gradient(180deg, rgba(58, 30, 15, 0.94) 0%, rgba(36, 17, 8, 0.94) 100%);
-  color: #fdf0d2;
+  border-radius: 3px;
+  border: 1px solid #958c7e;
+  border-left: 3px solid #a67126;
+  background: rgba(248, 246, 240, 0.96);
+  color: #432b1e;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
-  box-shadow: 0 4px 12px rgba(18, 8, 2, 0.42);
+  box-shadow: 0 4px 12px rgba(67, 43, 30, 0.14);
   white-space: normal;
   max-width: 100%;
   animation: fsFxBadgeIn 0.22s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
@@ -159,9 +160,9 @@
   font-style: normal;
   font-size: 11px;
   font-weight: 800;
-  color: #ffe384;
-  background: rgba(217, 149, 42, 0.24);
-  border: 1px solid rgba(255, 224, 130, 0.32);
+  color: #432b1e;
+  background: rgba(166, 113, 38, 0.14);
+  border: 1px solid rgba(166, 113, 38, 0.36);
   padding: 1px 6px;
   border-radius: 999px;
 }
@@ -620,17 +621,17 @@
 }
 
 .fs-quenched-hearth-note {
-  color: #e6d5b8;
-  background: rgba(34, 22, 14, 0.76);
-  border: 1px solid rgba(212, 174, 114, 0.38);
+  color: #432b1e;
+  background: rgba(248, 246, 240, 0.95);
+  border: 1px solid #958c7e;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 3px;
 }
 
 .fs-quenched-banner {
   margin-top: 6px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: 3px;
   background: linear-gradient(180deg, rgba(168, 72, 34, 0.14) 0%, rgba(120, 48, 22, 0.18) 100%);
   border: 1px solid rgba(182, 88, 42, 0.42);
   color: #7c2e16;
@@ -731,11 +732,11 @@
   transform: translateX(-50%);
   max-width: min(86vw, 310px);
   padding: 7px 14px;
-  border-radius: 999px;
-  background: rgba(42, 26, 16, 0.82);
-  border: 1px solid rgba(235, 198, 132, 0.45);
+  border-radius: 3px;
+  background: rgba(248, 246, 240, 0.96);
+  border: 1px solid #958c7e;
   box-shadow: 0 6px 18px rgba(24, 12, 6, 0.28);
-  color: #fbf2de;
+  color: #432b1e;
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -766,7 +767,7 @@ body:has(.fs-fx-rent-gap) .fs-toast {
   transform: translateX(-50%);
   width: min(88vw, 320px);
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 3px;
   background: linear-gradient(180deg, rgba(251, 244, 228, 0.97) 0%, rgba(242, 229, 204, 0.97) 100%);
   border: 1px solid rgba(176, 124, 62, 0.55);
   box-shadow: 0 8px 22px rgba(48, 28, 12, 0.22);
@@ -864,7 +865,7 @@ body:has(.fs-fx-rent-gap) .fs-toast {
 }
 
 .fs-tut-potency-bar.is-reached .fs-tut-potency-flag {
-  color: #ffffff;
+  color: #fff6e3;
   background: #357e56;
   border-color: #9ae0b8;
   box-shadow: 0 0 10px rgba(72, 180, 118, 0.65);

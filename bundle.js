@@ -2080,9 +2080,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         ctx.save();
         ctx.globalAlpha = Math.max(0, fade * 0.92);
         const grad = ctx.createLinearGradient(tailPt.x, tailPt.y, headPt.x, headPt.y);
-        grad.addColorStop(0, isJade ? 'rgba(98, 196, 162, 0.04)' : 'rgba(232, 174, 72, 0.04)');
-        grad.addColorStop(0.65, isJade ? 'rgba(130, 224, 192, 0.76)' : 'rgba(248, 206, 108, 0.78)');
-        grad.addColorStop(1, isJade ? 'rgba(228, 255, 245, 0.98)' : 'rgba(255, 246, 210, 0.98)');
+        grad.addColorStop(0, isJade ? 'rgba(75, 115, 89, 0.04)' : 'rgba(232, 174, 72, 0.04)');
+        grad.addColorStop(0.65, isJade ? 'rgba(126, 168, 146, 0.76)' : 'rgba(248, 206, 108, 0.78)');
+        grad.addColorStop(1, isJade ? 'rgba(224, 234, 217, 0.98)' : 'rgba(255, 246, 210, 0.98)');
         ctx.strokeStyle = grad;
         ctx.lineWidth = isJade ? 2.1 : 2.3;
         ctx.lineCap = 'round';
@@ -2094,11 +2094,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         ctx.stroke();
 
         // 高亮前导光点
-        ctx.fillStyle = isJade ? 'rgba(154, 240, 208, 0.42)' : 'rgba(255, 214, 118, 0.44)';
+        ctx.fillStyle = isJade ? 'rgba(126, 168, 146, 0.42)' : 'rgba(255, 214, 118, 0.44)';
         ctx.beginPath();
         ctx.arc(headPt.x, headPt.y, 5.2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = isJade ? '#ecfff8' : '#fff9df';
+        ctx.fillStyle = isJade ? '#e0ead9' : '#fff9df';
         ctx.beginPath();
         ctx.arc(headPt.x, headPt.y, 2.3, 0, Math.PI * 2);
         ctx.fill();
@@ -2885,7 +2885,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           startLoop();
 
           scheduleCleanup(() => {
-            const ringColor = tone === 'jade' ? '#7fd6b8' : '#f4c864';
+            const ringColor = tone === 'jade' ? '#7ea892' : '#f4c864';
             if (targetKind === 'power') {
               pulsePowerTargetGlow();
               spawnRing(tx, ty, { r0: 4, r1: 22, life: 0.2, width: 2.2, color: ringColor, alpha: 0.74 });

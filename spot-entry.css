@@ -6,7 +6,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #553422;
+  background: #efede6;
   --shop: url("assets/title-menu/title-desktop.webp");
 }
 .spot-entry[hidden], .spot-entry [hidden] { display: none; }
@@ -146,7 +146,7 @@
 .spot-menu i {
   width: .86cqw;
   aspect-ratio: 1;
-  background: linear-gradient(135deg,#fff1a1,#c27727);
+  background: linear-gradient(135deg,#ebd5a4,#a67126);
   border: 1px solid #c38131;
   transform: rotate(45deg);
 }
@@ -204,4 +204,4 @@
 #spotSlots > button:not([hidden]) {display: block; width: 100%; margin-top: 8px}
 #spotSlots [aria-pressed="true"] {border-color: var(--cinnabar); box-shadow: inset 3px 0 var(--cinnabar)}
 #spotEntryClearSlot {color: var(--cinnabar-dark); background: #faeada}
-#spotEntryClearSlot.is-confirming {background: var(--cinnabar-bot); color: white}
+#spotEntryClearSlot.is-confirming {background: var(--cinnabar-bot); color: #fff6e3}
