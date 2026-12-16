@@ -8740,6 +8740,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         clearToast();
         resetJuiceEffects();
         state = newGameState(true);
+        stockTab = 'materials';
         heldPrimer = null;
         selectedRackIndex = -1;
         selectedCounterPillIdx = -1;
@@ -8879,6 +8880,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       clearToast();
       resetJuiceEffects();
       state = newGameState(true);
+      stockTab = 'materials';
       heldPrimer = null;
       selectedRackIndex = -1;
       selectedCounterPillIdx = -1;
@@ -9043,6 +9045,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       lastRefineAppreciationMs = 0;
       clearToast();
       state = newGameState(skip);
+      stockTab = 'materials';
       closeModal();
       openMenu = null;
       heldPrimer = null;
@@ -9201,6 +9204,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (selectedSlotState === 'empty') {
         const skip = Boolean(skipTutCheckbox?.checked);
         state = newGameState(skip);
+        stockTab = 'materials';
         audioInputs.forEach(input => { state[input.dataset.audio] = input.checked; });
         // 未勾选跳过引导的新局从 Step 0 播放六格冷开场分镜。
         heldPrimer = null;
