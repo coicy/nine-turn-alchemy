@@ -1392,6 +1392,16 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         playToneNode(ac, { type: 'triangle', freq: 142, freqEnd: 62, dur: 0.22, gain: 0.088, time: now });
         playNoiseNode(ac, { filterType: 'bandpass', freq: 520, freqEnd: 240, q: 1.5, dur: 0.16, gain: 0.036, time: now + 0.02 });
         playToneNode(ac, { type: 'sine', freq: 392, dur: 0.24, attack: 0.005, gain: 0.022, time: now + 0.04 });
+      } else if (kind === 'door') {
+        // 木门吱呀推开 + 轻木栓声
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 420, freqMid: 680, freqEnd: 310, midRatio: 0.45, q: 3.2, dur: 0.24, attack: 0.02, gain: 0.038, time: now });
+        playToneNode(ac, { type: 'triangle', freq: 196, freqEnd: 262, dur: 0.19, attack: 0.015, gain: 0.032, time: now + 0.01 });
+        playToneNode(ac, { type: 'sine', freq: 118, freqEnd: 82, dur: 0.08, attack: 0.003, gain: 0.045, time: now + 0.18 });
+      } else if (kind === 'ignite') {
+        // 打火石迸火星 + 灶口旺火腾起
+        playNoiseNode(ac, { filterType: 'highpass', freq: 2600, freqEnd: 1200, q: 1.6, dur: 0.045, attack: 0.002, gain: 0.055, time: now });
+        playNoiseNode(ac, { filterType: 'lowpass', freq: 180, freqMid: 620, freqEnd: 240, midRatio: 0.38, q: 1.1, dur: 0.34, attack: 0.03, gain: 0.072, time: now + 0.03 });
+        playToneNode(ac, { type: 'triangle', freq: 130, freqEnd: 210, dur: 0.22, attack: 0.02, gain: 0.04, time: now + 0.04 });
       } else if (kind === 'fan_whoosh') {
         const mod = WHOOSH_FREQ_MOD[whooshModIdx % WHOOSH_FREQ_MOD.length];
         whooshModIdx = (whooshModIdx + 1) % WHOOSH_FREQ_MOD.length;
@@ -3563,73 +3573,61 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 ;
 /* === opening-sequence.js === */
 /* === opening-sequence.js === */
-/* 方案 B：高全压境冷开场（游戏实景内 6 幕演出） */
+/* 路子 B：四拍轻互动冷开场（推门迎客 → 亲手落印 → 冷铺算账 → 亲手起火，零「继续」按钮） */
 (function (root) {
   'use strict';
 
   const SHOTS = [
     {
-      act: '第一幕 · 冷晨空坊',
-      scene: 'furnace-cold',
+      act: '第一拍 · 冷晨开张',
+      scene: 'counter-morning',
       speaker: '独白 · 新掌柜',
       imperial: false,
-      hudFocus: ['coin', 'rent'],
-      line: '刚盘下这间空荡小丹坊，满打满算，只剩一口旧炉和八十文铜钱。',
-      sub: '炉肩还贴着前任留下的旧镇符，柜角压着三天后要结的铺租契书。',
+      hudFocus: ['coin'],
+      actionLabel: '推门迎客',
+      line: '刚盘下这间空荡小丹坊，只剩一口旧炉和八十文铜钱。今日头一天开张——',
+      sub: '炉肩贴着前任留下的旧镇符，柜角压着三天后要结的一百五十文铺租契书。',
       chips: [{ text: '本金 80 文' }, { text: '3 日后铺租 150 文', warn: true }]
     },
     {
-      act: '第二幕 · 高全压境',
-      scene: 'counter-enter',
-      speaker: '司礼监内侍 · 高全',
-      imperial: true,
-      hudFocus: [],
-      line: '清晨坊门一推，朱衣内官踏门而入，门外还立着佩刀侍卫。',
-      sub: '“新接手的掌柜？正好，省得杂家白跑一趟。”',
-      chips: []
-    },
-    {
-      act: '第二幕 · 高全压境',
+      act: '第二拍 · 高全落印',
       scene: 'counter-stamp',
-      speaker: '御前征丹册',
-      imperial: true,
-      stamp: true,
-      hudFocus: [],
-      line: '朱红袍袖一落，鲜红方印拍在名册上，小铺名号正式入了宫档。',
-      sub: '签字落印，从此退无可退。',
-      chips: [{ text: '征丹入册', warn: true }]
-    },
-    {
-      act: '第二幕 · 高全压境',
-      scene: 'counter-decree',
       speaker: '司礼监内侍 · 高全',
       imperial: true,
-      hudFocus: ['rent'],
-      line: '“二十一日后，陛下要见长生仙丹。按期交差，还是连人带铺充公，掌柜自己掂量。”',
-      sub: '长生丹世上本就不存在，但皇帝的征丹诏令和期限都是真的。',
+      stampAction: true,
+      hudFocus: [],
+      actionLabel: '落印画押',
+      line: '“新掌柜？二十一日后，陛下要见长生仙丹——画押，还是现在封铺？”',
+      sub: '推门进来的不是街坊，是朱衣内官。御前征丹名册已拍在柜台。',
       chips: [{ text: '21 天献长生丹', warn: true }]
     },
     {
-      act: '第三幕 · 算账点火',
+      act: '第三拍 · 冷铺算账',
       scene: 'counter-ledger',
       speaker: '独白 · 新掌柜',
       imperial: false,
-      hudFocus: ['rent', 'coin'],
-      line: '人走了，铺子更冷。二十一天后的仙丹还没影，三天后那一百五十文铺租先要命。',
-      sub: '手头八十文连第一期铺租都不够，先活过前三天再说。',
-      chips: [{ text: '现有 80 文' }, { text: '3 日租 150 文', warn: true }, { text: '21 天死限', warn: true }]
+      hudFocus: ['coin', 'rent'],
+      actionLabel: '回后堂开炉',
+      line: '长生丹世上本就不存在，可二十一日的死限和三天后一百五十文铺租都是真的。',
+      sub: '人走了，铺子更冷。手头八十文连首期铺租都不够，先活过前三天再说。',
+      chips: [{ text: '现有 80 文' }, { text: '还差 70 文', warn: true }]
     },
     {
-      act: '第三幕 · 算账点火',
-      scene: 'furnace-lit',
+      act: '第四拍 · 亲手起火',
+      scene: 'furnace-cold',
       speaker: '独白 · 新掌柜',
       imperial: false,
+      igniteAction: true,
       hudFocus: [],
+      actionLabel: '点灶口起火',
       line: '先点火开炉。炼出第一枚丹卖给街坊，把活路一文一文挣出来。',
-      sub: '灶下金橙旺火腾起，炉身已热。',
-      chips: [{ text: '点火开炉' }]
+      sub: '点一下灶口把炉火点着，炼丹时也可直接点丹炉催火。',
+      chips: [{ text: '炉肩有旧镇符' }, { text: '点灶口起火' }]
     }
   ];
+
+  // 模块级拍次状态，防止开场期间外层 render() 重置进度
+  let activeIdx = 0;
 
   function escHtml(s) {
     return String(s || '')
@@ -3639,27 +3637,34 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       .replace(/"/g, '&quot;');
   }
 
+  function reset() {
+    activeIdx = 0;
+  }
+
   function renderHtml() {
-    const first = SHOTS[0];
+    const idx = Math.max(0, Math.min(SHOTS.length - 1, activeIdx));
+    const cur = SHOTS[idx];
     return `
       <div class="fs-opening-overlay is-inscene" id="fsOpeningOverlay" role="dialog" aria-label="新局开场实景演出">
-        <div class="fs-op-stage" id="fsOpStage" data-shot="0" data-scene="${escHtml(first.scene)}">
+        <div class="fs-op-stage" id="fsOpStage" data-shot="${idx}" data-scene="${escHtml(cur.scene)}">
 
-          <!-- 上半屏实景舞台视窗：炉前幕透出真实炼丹炉，前堂幕叠放本体双层柜台与高全立绘 -->
+          <!-- 上半屏实景舞台视窗：第4拍透出真实炼丹炉与真旧镇符，前3拍叠放本体双层柜台与高全立绘 -->
           <div class="fs-op-viewport" id="fsOpViewport">
 
-            <!-- 炉前实景贴件（第1、6幕：贴在真实铜炉上的旧镇符与冷暖氛围层） -->
-            <div class="fs-op-furnace-fx" aria-hidden="true">
-              <div class="fs-op-cold-veil"></div>
-              <div class="fs-op-warm-glow"></div>
-              <div class="fs-op-talisman" title="旧镇符">
-                <span>旧</span><span>镇</span><span>符</span>
-              </div>
+            <!-- 炉前实景氛围与灶口点火热区（第4拍，直接透出真实 #fsOldTalisman） -->
+            <div class="fs-op-furnace-fx">
+              <div class="fs-op-cold-tint" aria-hidden="true"></div>
+              <div class="fs-op-warm-glow" aria-hidden="true"></div>
+              <button type="button" class="fs-op-firebox-btn" id="btnOpeningFirebox" aria-label="点灶口起火">
+                <span class="fs-op-hotspot-ring" aria-hidden="true"></span>
+                <span class="fs-op-hotspot-label">点灶口起火</span>
+              </button>
             </div>
 
-            <!-- 前堂实景舞台（第2~5幕：完全复用本体前堂双层柜台 + 真实高全立绘） -->
+            <!-- 前堂实景舞台（第1~3拍：复用本体前堂双层柜台 + 真实高全立绘） -->
             <div class="fs-op-counter-scene" aria-hidden="true">
               <img class="fs-op-counter-bg" src="assets/scene-entry/warm-cinnabar/counter-desktop-open.webp" alt="" draggable="false" />
+              <div class="fs-op-morning-tint"></div>
               <div class="fs-op-guards-tint"></div>
               <div class="fs-op-gao-wrap">
                 <img class="fs-op-gao-img" src="assets/warm-cinnabar/gao-quan.webp" alt="司礼监内侍高全" draggable="false" />
@@ -3667,25 +3672,32 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               <img class="fs-op-counter-fg" src="assets/scene-entry/warm-cinnabar/counter-desktop-front.webp" alt="" draggable="false" />
             </div>
 
-            <!-- 第3幕：御前征丹册 + 朱红落印特写卡片 -->
-            <div class="fs-op-prop-layer" aria-hidden="true">
-              <div class="fs-op-register-card">
+            <!-- 舞台内互动道具层（第1拍推门热区 / 第2拍名册落印热区 / 第3拍三账签） -->
+            <div class="fs-op-prop-layer">
+              <!-- 第1拍：冷晨牌匾 + 推门迎客热区 -->
+              <div class="fs-op-morning-prop">
+                <div class="fs-op-plaque">九转丹坊</div>
+                <button type="button" class="fs-op-door-btn" id="btnOpeningDoor" aria-label="推门迎客">
+                  <span class="fs-op-hotspot-ring" aria-hidden="true"></span>
+                  <span class="fs-op-hotspot-label">推门迎客</span>
+                </button>
+              </div>
+
+              <!-- 第2拍：御前征丹名册 + 点击落印热区 -->
+              <div class="fs-op-register-card" id="fsOpRegisterCard">
                 <div class="fs-op-register-head">御前征丹名册</div>
                 <div class="fs-op-register-body">
                   <div class="fs-op-register-row"><span>字号</span><strong>九转丹坊</strong></div>
                   <div class="fs-op-register-row"><span>限期</span><strong>二十一日</strong></div>
                   <div class="fs-op-register-row"><span>所征</span><strong>长生仙丹</strong></div>
                 </div>
-                <div class="fs-op-stamp-badge">御前<br/>征丹</div>
+                <button type="button" class="fs-op-stamp-slot" id="btnOpeningStamp" aria-label="点击落印画押">
+                  <span class="fs-op-stamp-prompt">点击落印</span>
+                  <span class="fs-op-stamp-badge" aria-hidden="true">御前<br/>征丹</span>
+                </button>
               </div>
 
-              <!-- 第4幕：柜台前景小卷轴提示 -->
-              <div class="fs-op-decree-pill">
-                <span class="fs-op-decree-seal">敕</span>
-                <span>二十一日后 · 验长生仙丹</span>
-              </div>
-
-              <!-- 第5幕：三件账签并置（对齐顶部真实 HUD） -->
+              <!-- 第3拍：三件账签并置（对齐顶部真实 HUD） -->
               <div class="fs-op-ledger-trio">
                 <div class="fs-op-ledger-item is-imperial">
                   <div class="fs-op-ledger-tag">御前征丹令</div>
@@ -3705,42 +3717,32 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               </div>
             </div>
 
-            <!-- 舞台顶部轻量条：幕次 + 进度点 + 跳过 -->
+            <!-- 舞台顶部轻量条：拍次 + 进度点 + 跳过 -->
             <div class="fs-op-top">
-              <span class="fs-op-act" id="fsOpAct">${escHtml(first.act)}</span>
+              <span class="fs-op-act" id="fsOpAct">${escHtml(cur.act)}</span>
               <div class="fs-op-dots" id="fsOpDots" aria-hidden="true">
-                ${SHOTS.map((_, i) => `<span class="fs-op-dot ${i === 0 ? 'is-now' : ''}"></span>`).join('')}
+                ${SHOTS.map((_, i) => `<span class="fs-op-dot ${i < idx ? 'is-done' : i === idx ? 'is-now' : ''}"></span>`).join('')}
               </div>
               <button type="button" class="fs-op-skip" id="btnOpeningStart">跳过</button>
             </div>
           </div>
 
-          <!-- 下半屏本体 Warm-Cinnabar 暖宣纸叙事栏（盖住底部药匣，不遮挡真实丹炉与高全） -->
-          <div class="fs-op-bottom">
-            <div class="fs-op-speaker" id="fsOpSpeaker">${escHtml(first.speaker)}</div>
-            <div class="fs-op-line" id="fsOpLine">${escHtml(first.line)}</div>
-            <div class="fs-op-sub" id="fsOpSub">${escHtml(first.sub)}</div>
-            <div class="fs-op-footer">
-              <div class="fs-op-facts" id="fsOpFacts"></div>
-              <button type="button" class="fs-op-next" id="btnOpeningNext">继续</button>
+          <!-- 下半屏哑光宣纸叙事栏（移动端严丝合缝盖住药匣，桌面第4拍对齐左侧真炉居中） -->
+          <div class="fs-op-bottom" id="fsOpBottom">
+            <div class="fs-op-bottom-inner">
+              <div class="fs-op-speaker ${cur.imperial ? 'is-imperial' : ''}" id="fsOpSpeaker">${escHtml(cur.speaker)}</div>
+              <div class="fs-op-line" id="fsOpLine">${escHtml(cur.line)}</div>
+              <div class="fs-op-sub" id="fsOpSub">${escHtml(cur.sub)}</div>
+              <div class="fs-op-footer">
+                <div class="fs-op-facts" id="fsOpFacts"></div>
+                <button type="button" class="fs-op-next" id="btnOpeningNext">${escHtml(cur.actionLabel)}</button>
+              </div>
             </div>
           </div>
 
         </div>
       </div>
     `;
-  }
-
-  function syncTopbarOffset(overlayEl) {
-    const topbar = document.getElementById('fsTopbar');
-    if (topbar && overlayEl) {
-      const rect = topbar.getBoundingClientRect();
-      if (rect.height > 0 && rect.bottom > 0 && rect.bottom < 140) {
-        overlayEl.style.setProperty('--fs-op-top', `${Math.round(rect.bottom)}px`);
-        return;
-      }
-    }
-    overlayEl?.style.setProperty('--fs-op-top', '0px');
   }
 
   function applyHudHighlight(focusList) {
@@ -3753,27 +3755,77 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     });
   }
 
-  function syncTalismanPosition(overlayEl) {
+  function syncStageLayout(overlayEl, isFurnaceBeat) {
     if (!overlayEl) return;
-    const opTalisman = overlayEl.querySelector('.fs-op-talisman');
-    const stage = overlayEl.querySelector('#fsOpStage');
-    const realTalisman = document.getElementById('fsOldTalisman');
-    if (!opTalisman || !stage || !realTalisman) return;
-    const stageRect = stage.getBoundingClientRect();
-    const talRect = realTalisman.getBoundingClientRect();
-    if (stageRect.width > 0 && talRect.width > 0) {
-      opTalisman.style.left = `${Math.round(talRect.left - stageRect.left)}px`;
-      opTalisman.style.top = `${Math.round(talRect.top - stageRect.top)}px`;
+    const topbar = document.getElementById('fsTopbar');
+    let topOffset = 0;
+    if (topbar) {
+      const tRect = topbar.getBoundingClientRect();
+      if (tRect.height > 0 && tRect.bottom > 0 && tRect.bottom < 160) {
+        topOffset = Math.round(tRect.bottom);
+      }
+    }
+    overlayEl.style.setProperty('--fs-op-top', `${topOffset}px`);
+
+    const sceneStage = document.getElementById('fsSceneStage');
+    const stageRect = sceneStage ? sceneStage.getBoundingClientRect() : null;
+    const isDesktop = window.innerWidth >= 720;
+
+    overlayEl.classList.toggle('is-furnace-beat', !!isFurnaceBeat);
+    document.body.classList.toggle('fs-opening-furnace-beat', !!isFurnaceBeat);
+
+    if (isDesktop && isFurnaceBeat && stageRect && stageRect.width > 120) {
+      overlayEl.style.left = `${Math.round(stageRect.left)}px`;
+      overlayEl.style.width = `${Math.round(stageRect.width)}px`;
+      overlayEl.style.right = 'auto';
+      overlayEl.style.removeProperty('--fs-op-scene-h');
+    } else {
+      overlayEl.style.left = '0px';
+      overlayEl.style.right = '0px';
+      overlayEl.style.width = '';
+      if (!isDesktop && stageRect && stageRect.height > 120) {
+        // 移动端严格让视窗底边贴合真实 #fsSceneStage 底边，零露底、零啃炉
+        const sceneH = Math.max(180, Math.round(stageRect.bottom - topOffset));
+        overlayEl.style.setProperty('--fs-op-scene-h', `${sceneH}px`);
+      } else {
+        overlayEl.style.removeProperty('--fs-op-scene-h');
+      }
+    }
+
+    // 同步第4拍灶口热区到真实 #fsFireAnchor
+    const fireboxBtn = overlayEl.querySelector('#btnOpeningFirebox');
+    const viewportEl = overlayEl.querySelector('#fsOpViewport');
+    const fireAnchor = document.getElementById('fsFireAnchor');
+    if (fireboxBtn && viewportEl) {
+      const vpRect = viewportEl.getBoundingClientRect();
+      const faRect = fireAnchor ? fireAnchor.getBoundingClientRect() : null;
+      if (vpRect.width > 0 && vpRect.height > 0 && faRect && faRect.width > 0 && faRect.height > 0) {
+        const cx = faRect.left + faRect.width / 2 - vpRect.left;
+        const cy = faRect.top + faRect.height / 2 - vpRect.top;
+        const clampedX = Math.max(72, Math.min(vpRect.width - 72, Math.round(cx)));
+        const clampedY = Math.max(64, Math.min(vpRect.height - 34, Math.round(cy)));
+        fireboxBtn.style.left = `${clampedX}px`;
+        fireboxBtn.style.top = `${clampedY}px`;
+      } else {
+        fireboxBtn.style.left = '50%';
+        fireboxBtn.style.top = '74%';
+      }
     }
   }
 
   function clearBodyFlags() {
-    document.body.classList.remove('fs-opening-active', 'fs-opening-cold-furnace', 'fs-opening-lit-furnace');
+    document.body.classList.remove(
+      'fs-opening-active',
+      'fs-opening-cold-furnace',
+      'fs-opening-lit-furnace',
+      'fs-opening-furnace-beat'
+    );
     applyHudHighlight([]);
   }
 
-  function mount(overlayEl, onFinish) {
+  function mount(overlayEl, onFinish, opts) {
     if (!overlayEl) return null;
+    const playTone = opts && typeof opts.playTone === 'function' ? opts.playTone : () => {};
     const stage = overlayEl.querySelector('#fsOpStage');
     const actEl = overlayEl.querySelector('#fsOpAct');
     const dotsEl = overlayEl.querySelector('#fsOpDots');
@@ -3783,51 +3835,73 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const factsEl = overlayEl.querySelector('#fsOpFacts');
     const nextBtn = overlayEl.querySelector('#btnOpeningNext');
     const skipBtn = overlayEl.querySelector('#btnOpeningStart');
+    const doorBtn = overlayEl.querySelector('#btnOpeningDoor');
+    const stampBtn = overlayEl.querySelector('#btnOpeningStamp');
+    const registerCard = overlayEl.querySelector('#fsOpRegisterCard');
+    const fireboxBtn = overlayEl.querySelector('#btnOpeningFirebox');
 
-    let idx = 0;
     let done = false;
+    let transitioning = false;
+    let transTimer = 0;
 
     document.body.classList.add('fs-opening-active');
-    syncTopbarOffset(overlayEl);
-    syncTalismanPosition(overlayEl);
-    window.requestAnimationFrame(() => syncTalismanPosition(overlayEl));
+
+    function isFurnaceScene(sceneName) {
+      return sceneName === 'furnace-cold' || sceneName === 'furnace-lit';
+    }
 
     function onResize() {
       if (!overlayEl.isConnected) {
-        window.removeEventListener('resize', onResize);
+        cleanupListeners();
         return;
       }
-      syncTopbarOffset(overlayEl);
-      syncTalismanPosition(overlayEl);
+      const curScene = stage?.dataset.scene || SHOTS[activeIdx]?.scene || '';
+      syncStageLayout(overlayEl, isFurnaceScene(curScene));
     }
 
-    function finish() {
-      if (done) return;
-      done = true;
+    function cleanupListeners() {
+      if (transTimer) {
+        clearTimeout(transTimer);
+        transTimer = 0;
+      }
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onResize);
+    }
+
+    function finish(isSkip) {
+      if (done) return;
+      done = true;
+      transitioning = false;
+      cleanupListeners();
+      activeIdx = 0;
       clearBodyFlags();
-      if (typeof onFinish === 'function') onFinish();
+      if (typeof onFinish === 'function') onFinish({ skipped: !!isSkip });
+    }
+
+    function setInteractiveDisabled(disabled) {
+      if (nextBtn) nextBtn.disabled = disabled;
+      if (stampBtn) stampBtn.disabled = disabled;
+      if (fireboxBtn) fireboxBtn.disabled = disabled;
+      if (doorBtn) doorBtn.disabled = disabled;
     }
 
     function applyShot(nextIdx) {
-      idx = Math.max(0, Math.min(SHOTS.length - 1, nextIdx));
-      const shot = SHOTS[idx];
-      const isLast = idx === SHOTS.length - 1;
+      activeIdx = Math.max(0, Math.min(SHOTS.length - 1, nextIdx));
+      const shot = SHOTS[activeIdx];
+      const isFurnace = isFurnaceScene(shot.scene);
 
       document.body.classList.toggle('fs-opening-cold-furnace', shot.scene === 'furnace-cold');
       document.body.classList.toggle('fs-opening-lit-furnace', shot.scene === 'furnace-lit');
       applyHudHighlight(shot.hudFocus);
 
       if (stage) {
-        stage.dataset.shot = String(idx);
+        stage.dataset.shot = String(activeIdx);
         stage.dataset.scene = shot.scene;
         stage.classList.remove('is-stamp-shake');
-        if (shot.stamp) {
-          void stage.offsetWidth;
-          stage.classList.add('is-stamp-shake');
-        }
       }
+      registerCard?.classList.remove('is-stamped');
+      setInteractiveDisabled(false);
+
       if (actEl) actEl.textContent = shot.act;
       if (speakerEl) {
         speakerEl.textContent = shot.speaker;
@@ -3843,29 +3917,80 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (dotsEl) {
         const dots = dotsEl.querySelectorAll('.fs-op-dot');
         dots.forEach((d, i) => {
-          d.classList.toggle('is-done', i < idx);
-          d.classList.toggle('is-now', i === idx);
+          d.classList.toggle('is-done', i < activeIdx);
+          d.classList.toggle('is-now', i === activeIdx);
         });
       }
-      if (nextBtn) nextBtn.textContent = isLast ? '点火开炉' : '继续';
+      if (nextBtn) nextBtn.textContent = shot.actionLabel;
       if (skipBtn) {
-        skipBtn.textContent = isLast ? '开炉营业' : '跳过';
-        skipBtn.classList.toggle('is-final', isLast);
+        skipBtn.textContent = '跳过';
+        skipBtn.classList.remove('is-final');
       }
+
+      syncStageLayout(overlayEl, isFurnace);
+      window.requestAnimationFrame(() => syncStageLayout(overlayEl, isFurnace));
+    }
+
+    function triggerStamp() {
+      if (done || transitioning) return;
+      transitioning = true;
+      setInteractiveDisabled(true);
+      registerCard?.classList.add('is-stamped');
+      if (stage) {
+        stage.classList.remove('is-stamp-shake');
+        void stage.offsetWidth;
+        stage.classList.add('is-stamp-shake');
+      }
+      if (nextBtn) nextBtn.textContent = '已落印';
+      playTone('stamp');
+      transTimer = setTimeout(() => {
+        transTimer = 0;
+        transitioning = false;
+        if (!done) applyShot(2);
+      }, 720);
+    }
+
+    function triggerIgnite() {
+      if (done || transitioning) return;
+      transitioning = true;
+      setInteractiveDisabled(true);
+      document.body.classList.remove('fs-opening-cold-furnace');
+      document.body.classList.add('fs-opening-lit-furnace');
+      if (stage) stage.dataset.scene = 'furnace-lit';
+      if (nextBtn) nextBtn.textContent = '炉火已燃';
+      playTone('ignite');
+      transTimer = setTimeout(() => {
+        transTimer = 0;
+        transitioning = false;
+        finish(false);
+      }, 680);
     }
 
     function advance() {
-      if (idx >= SHOTS.length - 1) {
-        finish();
+      if (done || transitioning) return;
+      const shot = SHOTS[activeIdx];
+      if (!shot) {
+        finish(false);
+        return;
+      }
+      if (shot.scene === 'counter-morning') {
+        playTone('door');
+        applyShot(1);
+      } else if (shot.stampAction) {
+        triggerStamp();
+      } else if (shot.igniteAction) {
+        triggerIgnite();
+      } else if (activeIdx >= SHOTS.length - 1) {
+        finish(false);
       } else {
-        applyShot(idx + 1);
+        playTone('ui_click');
+        applyShot(activeIdx + 1);
       }
     }
 
     function onKeyDown(e) {
       if (!overlayEl.isConnected) {
-        document.removeEventListener('keydown', onKeyDown);
-        window.removeEventListener('resize', onResize);
+        cleanupListeners();
         clearBodyFlags();
         return;
       }
@@ -3874,27 +3999,44 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         advance();
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        finish();
+        finish(true);
       }
     }
 
     skipBtn?.addEventListener('click', e => {
       e.stopPropagation();
-      finish();
+      finish(true);
     });
     nextBtn?.addEventListener('click', e => {
       e.stopPropagation();
       advance();
     });
+    doorBtn?.addEventListener('click', e => {
+      e.stopPropagation();
+      advance();
+    });
+    stampBtn?.addEventListener('click', e => {
+      e.stopPropagation();
+      triggerStamp();
+    });
+    fireboxBtn?.addEventListener('click', e => {
+      e.stopPropagation();
+      triggerIgnite();
+    });
     stage?.addEventListener('click', () => advance());
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('resize', onResize);
 
-    applyShot(0);
-    return { finish, advance };
+    // 监听真炉背景图异步加载，确保热区与底边同步不漂移
+    document.querySelectorAll('#fsSceneStage .fs-stage-bg').forEach(img => {
+      if (!img.complete) img.addEventListener('load', onResize, { once: true });
+    });
+
+    applyShot(activeIdx);
+    return { finish, advance, reset };
   }
 
-  const api = { SHOTS, renderHtml, mount };
+  const api = { SHOTS, renderHtml, mount, reset };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OpeningSequence = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4457,6 +4599,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   }
 
   function newGameState(skipTutorial = false) {
+    if (typeof window !== 'undefined' && window.OpeningSequence && typeof window.OpeningSequence.reset === 'function') {
+      window.OpeningSequence.reset();
+    }
     const tutorialActive = !skipTutorial;
     const market = createDailyMarket(1, tutorialActive);
     const milestoneArcs = {
@@ -4591,7 +4736,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         if (raw.ambienceEnabled === undefined) raw.ambienceEnabled = true;
         if (raw.bgmEnabled === undefined) raw.bgmEnabled = true;
         if (!raw.primerTab) raw.primerTab = 'pill';
-        if (raw.day1AdToolClaimed === undefined) raw.day1AdToolClaimed = raw.day > 1;
+        if (raw.day1AdToolClaimed === undefined) raw.day1AdToolClaimed = raw.day > 2;
         if (raw.oldTalismanUsed === undefined) raw.oldTalismanUsed = raw.day > 1;
         if (raw.furnace && typeof raw.furnace === 'object') {
           if (raw.furnace.quenched === undefined) raw.furnace.quenched = false;
@@ -5014,7 +5159,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     lastSelectedHerbRect = null;
     if (state.tutorial.active) {
       if (state.tutorial.step === '0' || state.tutorial.step === '1A') state.tutorial.step = '1B';
-      else if (state.tutorial.step === '2A') {
+      else if (state.tutorial.step === '1D' || state.stats.sold >= 1) {
+        state.tutorial.active = false;
+        state.tutorial.step = 'done';
+        state.tutorialDone = true;
+      } else if (state.tutorial.step === '2A') {
         state.tutorial.step = '2B';
       }
     }
@@ -5340,7 +5489,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     // 首炉教学安全试错编排：1B 过 60 线前防意外炸炉；1C 过线后贪第 1 下出警报，贪第 2 下稳定触发旧镇符熄火护炉。
     let tutGreedWarned = false;
-    const isTut1BProtected = !!(state.tutorial?.active && state.tutorial.step === '1B' && state.day === 1 && !state.oldTalismanUsed);
+    const isTut1BProtected = !!(state.tutorial?.active && state.tutorial.step === '1B' && state.day === 1 && !state.oldTalismanUsed && pillPotency(pill) < 60);
     const isTut1CGreedArc = !!(state.tutorial?.active && state.tutorial.step === '1C' && state.day === 1 && !state.oldTalismanUsed);
     if (isTut1BProtected && outcome === 'explode') {
       outcome = 'hold';
@@ -6080,11 +6229,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     if (state.tutorial.active) {
       if (['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step)) {
-        state.tutorial.step = state.day1AdToolClaimed ? '2B' : '2A';
-        state.selectedPrimer = 'frost_ice';
+        state.tutorial.active = false;
+        state.tutorial.step = 'done';
+        state.tutorialDone = true;
       } else if (state.tutorial.step === '2A') {
         state.tutorial.step = '2B';
-        state.selectedPrimer = 'frost_ice';
       } else if (state.tutorial.step === '2B' && state.stats.sold >= 2) {
         state.tutorial.step = '3';
       }
@@ -6185,7 +6334,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   }
 
   function claimDay1AdTool(isRetry = false) {
-    if (state.finished || state.day !== 1 || state.day1AdToolClaimed || state.pendingReward || (adClaimPending && !isRetry)) {
+    if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward || (adClaimPending && !isRetry)) {
       return false;
     }
     adClaimPending = true;
@@ -6196,14 +6345,14 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           return;
         }
         adClaimPending = false;
-        showToast('首日赠宝未完成，可稍后再试或直接开炉');
+        showToast('赠宝广告未完成，可稍后再试或直接开炉');
         render();
         return;
       }
       adClaimPending = false;
-      if (state.finished || state.day !== 1 || state.day1AdToolClaimed || state.pendingReward) return;
+      if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward) return;
       state.day1AdToolClaimed = true;
-      openToolPickModal('首日赠宝 · 赠取法器', '首日赠宝，从三件法器中择一常驻丹炉', DAY1_STARTER_POOL);
+      openToolPickModal('稳过铺租 · 赠取法器', '第 3 天需交 150 文铺租，从三件法器中择一常驻丹炉', DAY1_STARTER_POOL);
       render();
     });
   }
@@ -6565,17 +6714,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       imperialCountdownNotice = `剩余 3 日全力冲刺长生仙丹（需单枚 ${FINAL_TURN_REQ} 转且药力 ≥ ${FINAL_POTENCY_REQ}），第 21 天由京使验丹。`;
     }
 
+    if (settledDay === 1) {
+      ensureTutorialTreasureGuest();
+    }
     if (state.tutorial.active) {
-      if (settledDay === 1) {
-        state.tutorial.step = '4';
-        ensureTutorialTreasureGuest();
-      } else if (settledDay === 2) {
-        state.tutorial.step = '6';
-      } else if (settledDay >= 3) {
-        state.tutorial.active = false;
-        state.tutorial.step = 'done';
-        state.tutorialDone = true;
-      }
+      state.tutorial.active = false;
+      state.tutorial.step = 'done';
+      state.tutorialDone = true;
     }
 
     checkFeatureUnlockHints();
@@ -7075,16 +7220,26 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       '3_end': '今日客求都应完了，可以敲铃打烊。'
     };
 
-    tutTimer3s = setTimeout(() => {
-      tutTimer3s = 0;
-      if (computeCurrentTutKey() !== key) return;
+    const is1AKey = key === '1A_pick' || key === '1A_feed';
+    if (is1AKey) {
       const sel = targetMap[key];
       const el = sel ? document.querySelector(sel) : null;
       if (el) el.classList.add('is-tut-nudge-glow');
-      if ((key === '1B' || key === '1A_feed') && window.SpotJuice && typeof window.SpotJuice.showMouthRippleDemo === 'function') {
+      if (key === '1A_feed' && window.SpotJuice && typeof window.SpotJuice.showMouthRippleDemo === 'function') {
         window.SpotJuice.showMouthRippleDemo(el);
       }
-    }, 3000);
+    } else {
+      tutTimer3s = setTimeout(() => {
+        tutTimer3s = 0;
+        if (computeCurrentTutKey() !== key) return;
+        const sel = targetMap[key];
+        const el = sel ? document.querySelector(sel) : null;
+        if (el) el.classList.add('is-tut-nudge-glow');
+        if (key === '1B' && window.SpotJuice && typeof window.SpotJuice.showMouthRippleDemo === 'function') {
+          window.SpotJuice.showMouthRippleDemo(el);
+        }
+      }, 3000);
+    }
 
     tutTimer6s = setTimeout(() => {
       tutTimer6s = 0;
@@ -7093,7 +7248,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (line && window.SpotJuice && typeof window.SpotJuice.showInnerVoice === 'function') {
         window.SpotJuice.showInnerVoice(line, 4000);
       }
-    }, 6000);
+    }, is1AKey ? 5000 : 6000);
   }
 
   function renderTopbar() {
@@ -7121,7 +7276,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       (state.tutorial.step === '4' && activeCustomers.some(c => c.kind === 'treasure')) ||
       (state.tutorial.step === '6' && activeCustomers.some(c => c.kind === 'milestone'))
     );
-    const hideTopbarDistractions = !!(state.tutorial?.active && ['0', '1A', '1B', '1C'].includes(state.tutorial.step));
+    const hideTopbarDistractions = !!(state.tutorial?.active && ['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step));
 
     topbar.innerHTML = `
       <div class="fs-nav-group fs-nav-tabs" role="tablist" aria-label="主界面切换">
@@ -7409,6 +7564,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
                 <span class="fs-tut-potency-flag" style="left:${flagLeft}%">${potency >= 60 ? '60 · 成丹' : '60'}</span>
               </div>
             </div>
+            ${state.tutorial.step === '1C' && potency >= 60 ? '<div class="fs-tut-overheat-note" id="fsTutOverheatNote">现下可收；再催价更高，但怕过火</div>' : ''}
           `;
         })() : ''}
         ${pillIsFinal ? '<div class="fs-final-ready-line">长生仙丹已达标！收丹后即可献丹通关</div>' : ''}
@@ -7509,7 +7665,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const isBroke = state.coins < regCost;
     const heavyFlatLeft = Math.max(0, 2 - (state.heavyStartsToday || 0));
     const heavySurchargePct = 30 * Math.max(0, (state.heavyStartsToday || 0) - 1);
-    const showDay1Gift = state.day === 1 && !state.day1AdToolClaimed && !state.finished && stage2Plus;
+    const showDay1Gift = state.day === 2 && !state.day1AdToolClaimed && !state.finished;
     const activeDemands = state.customers.filter(c => !c.fulfilled && !c.breached && c.kind !== 'notice');
     const demandSummaryText = (() => {
       if (!showMarket || activeDemands.length === 0) return '';
@@ -7729,8 +7885,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
             </div>
           ` : ''}
           ${showDay1Gift ? `
-            <button type="button" class="fs-btn-gold fs-btn-sm ${state.tutorial?.active && state.tutorial.step === '2A' ? 'is-tut-focus' : ''}" id="btnDay1AdTool" style="width:100%;">
-              首日赠宝 · 三选一
+            <button type="button" class="fs-btn-gold fs-btn-sm" id="btnDay1AdTool" style="width:100%;">
+              稳过铺租 · 免费赠法器（三选一）
             </button>
           ` : ''}
           ${bodyHtml}
@@ -8005,7 +8161,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
             ${isBrewing && !isQuenched ? '<img class="fs-fan-prop" id="fsFanProp" src="assets/warm-cinnabar/props/fan.webp" alt="" draggable="false" aria-hidden="true" />' : ''}
             ${showRiteArc ? renderRiteArcSvg() : ''}
             ${showOldTalisman ? `
-              <div class="fs-old-talisman ${talismanHeatCls}" id="fsOldTalisman" ${showStep0 ? 'style="visibility:hidden;pointer-events:none;"' : ''} title="炉肩旧镇符：祖父留下的老镇火符，只经得住一次暴火" aria-label="炉肩旧镇符">
+              <div class="fs-old-talisman ${talismanHeatCls}" id="fsOldTalisman" ${showStep0 ? 'style="pointer-events:none;"' : ''} title="炉肩旧镇符：祖父留下的老镇火符，只经得住一次暴火" aria-label="炉肩旧镇符">
                 <span class="fs-old-talisman-glyph">旧镇符</span>
               </div>
             ` : ''}
@@ -8081,7 +8237,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         state.tutorial.step = '1A';
         saveState();
         render();
-      });
+      }, { playTone });
     } else {
       document.getElementById('btnOpeningStart')?.addEventListener('click', () => {
         state.tutorial.step = '1A';
@@ -8667,7 +8823,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <h2>确认今日打烊？</h2>
         ${modal.missingDay1Gift ? `
           <div class="fs-receipt-box fs-urgent-box">
-            <strong>首日赠宝尚未领取，打烊后将过期</strong>
+            <strong>第 3 天需交 150 文铺租 · 可免费领一件常驻法器稳过前三天</strong>
           </div>
         ` : ''}
         ${modal.hints.length > 0 ? `
@@ -8676,10 +8832,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           </div>
         ` : ''}
         <div class="fs-choice-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          ${modal.missingDay1Gift ? '<button type="button" class="fs-btn-gold" id="btnClaimDay1FromConfirm" style="grid-column:1 / -1;">立刻去领首日赠宝</button>' : ''}
+          ${modal.missingDay1Gift ? '<button type="button" class="fs-btn-gold" id="btnClaimDay1FromConfirm" style="grid-column:1 / -1;">免费领赠宝法器（三选一）</button>' : ''}
           ${canEarlyFinal ? '<button type="button" class="fs-btn-gold" id="btnEarlyFinalSubmit" style="grid-column:1 / -1;">提前献丹通关</button>' : ''}
           <button type="button" class="fs-btn-primary" id="btnCancelEndDay">返回继续营业</button>
-          <button type="button" id="btnConfirmEndDay">${modal.missingDay1Gift ? '放弃并打烊' : '确认打烊'}</button>
+          <button type="button" id="btnConfirmEndDay">${modal.missingDay1Gift ? '先打烊，明日再看' : '确认打烊'}</button>
         </div>
       `;
       document.getElementById('btnClaimDay1FromConfirm')?.addEventListener('click', () => {

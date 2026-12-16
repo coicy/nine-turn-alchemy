@@ -621,7 +621,7 @@ check('首日激励广告：默认模拟回退正常发奖且每日限领一次'
   assert.equal(game.claimAd(), false);
 });
 
-check('首日激励广告：自定义 Promise 桥接拒绝时不锁定，成功后可正常发奖，第 2 天不可领', async () => {
+check('首日/次日激励广告：自定义 Promise 桥接拒绝时不锁定，成功后可正常发奖，第 2 天可领、第 3 天不可领', async () => {
   const origBridge = runtime.window.AlchemyAdBridge;
   try {
     let allow = false;
@@ -641,6 +641,11 @@ check('首日激励广告：自定义 Promise 桥接拒绝时不锁定，成功�
 
     const stateDay2 = game.reset();
     stateDay2.day = 2;
+    await game.claimAd();
+    assert.equal(stateDay2.day1AdToolClaimed, true);
+
+    const stateDay3 = game.reset();
+    stateDay3.day = 3;
     assert.equal(game.claimAd(), false);
   } finally {
     runtime.window.AlchemyAdBridge = origBridge;

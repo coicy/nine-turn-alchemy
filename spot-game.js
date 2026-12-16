@@ -555,6 +555,9 @@
   }
 
   function newGameState(skipTutorial = false) {
+    if (typeof window !== 'undefined' && window.OpeningSequence && typeof window.OpeningSequence.reset === 'function') {
+      window.OpeningSequence.reset();
+    }
     const tutorialActive = !skipTutorial;
     const market = createDailyMarket(1, tutorialActive);
     const milestoneArcs = {
@@ -689,7 +692,7 @@
         if (raw.ambienceEnabled === undefined) raw.ambienceEnabled = true;
         if (raw.bgmEnabled === undefined) raw.bgmEnabled = true;
         if (!raw.primerTab) raw.primerTab = 'pill';
-        if (raw.day1AdToolClaimed === undefined) raw.day1AdToolClaimed = raw.day > 1;
+        if (raw.day1AdToolClaimed === undefined) raw.day1AdToolClaimed = raw.day > 2;
         if (raw.oldTalismanUsed === undefined) raw.oldTalismanUsed = raw.day > 1;
         if (raw.furnace && typeof raw.furnace === 'object') {
           if (raw.furnace.quenched === undefined) raw.furnace.quenched = false;
@@ -1112,7 +1115,11 @@
     lastSelectedHerbRect = null;
     if (state.tutorial.active) {
       if (state.tutorial.step === '0' || state.tutorial.step === '1A') state.tutorial.step = '1B';
-      else if (state.tutorial.step === '2A') {
+      else if (state.tutorial.step === '1D' || state.stats.sold >= 1) {
+        state.tutorial.active = false;
+        state.tutorial.step = 'done';
+        state.tutorialDone = true;
+      } else if (state.tutorial.step === '2A') {
         state.tutorial.step = '2B';
       }
     }
@@ -1438,7 +1445,7 @@
 
     // 首炉教学安全试错编排：1B 过 60 线前防意外炸炉；1C 过线后贪第 1 下出警报，贪第 2 下稳定触发旧镇符熄火护炉。
     let tutGreedWarned = false;
-    const isTut1BProtected = !!(state.tutorial?.active && state.tutorial.step === '1B' && state.day === 1 && !state.oldTalismanUsed);
+    const isTut1BProtected = !!(state.tutorial?.active && state.tutorial.step === '1B' && state.day === 1 && !state.oldTalismanUsed && pillPotency(pill) < 60);
     const isTut1CGreedArc = !!(state.tutorial?.active && state.tutorial.step === '1C' && state.day === 1 && !state.oldTalismanUsed);
     if (isTut1BProtected && outcome === 'explode') {
       outcome = 'hold';
@@ -2178,11 +2185,11 @@
 
     if (state.tutorial.active) {
       if (['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step)) {
-        state.tutorial.step = state.day1AdToolClaimed ? '2B' : '2A';
-        state.selectedPrimer = 'frost_ice';
+        state.tutorial.active = false;
+        state.tutorial.step = 'done';
+        state.tutorialDone = true;
       } else if (state.tutorial.step === '2A') {
         state.tutorial.step = '2B';
-        state.selectedPrimer = 'frost_ice';
       } else if (state.tutorial.step === '2B' && state.stats.sold >= 2) {
         state.tutorial.step = '3';
       }
@@ -2283,7 +2290,7 @@
   }
 
   function claimDay1AdTool(isRetry = false) {
-    if (state.finished || state.day !== 1 || state.day1AdToolClaimed || state.pendingReward || (adClaimPending && !isRetry)) {
+    if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward || (adClaimPending && !isRetry)) {
       return false;
     }
     adClaimPending = true;
@@ -2294,14 +2301,14 @@
           return;
         }
         adClaimPending = false;
-        showToast('首日赠宝未完成，可稍后再试或直接开炉');
+        showToast('赠宝广告未完成，可稍后再试或直接开炉');
         render();
         return;
       }
       adClaimPending = false;
-      if (state.finished || state.day !== 1 || state.day1AdToolClaimed || state.pendingReward) return;
+      if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward) return;
       state.day1AdToolClaimed = true;
-      openToolPickModal('首日赠宝 · 赠取法器', '首日赠宝，从三件法器中择一常驻丹炉', DAY1_STARTER_POOL);
+      openToolPickModal('稳过铺租 · 赠取法器', '第 3 天需交 150 文铺租，从三件法器中择一常驻丹炉', DAY1_STARTER_POOL);
       render();
     });
   }
@@ -2663,17 +2670,13 @@
       imperialCountdownNotice = `剩余 3 日全力冲刺长生仙丹（需单枚 ${FINAL_TURN_REQ} 转且药力 ≥ ${FINAL_POTENCY_REQ}），第 21 天由京使验丹。`;
     }
 
+    if (settledDay === 1) {
+      ensureTutorialTreasureGuest();
+    }
     if (state.tutorial.active) {
-      if (settledDay === 1) {
-        state.tutorial.step = '4';
-        ensureTutorialTreasureGuest();
-      } else if (settledDay === 2) {
-        state.tutorial.step = '6';
-      } else if (settledDay >= 3) {
-        state.tutorial.active = false;
-        state.tutorial.step = 'done';
-        state.tutorialDone = true;
-      }
+      state.tutorial.active = false;
+      state.tutorial.step = 'done';
+      state.tutorialDone = true;
     }
 
     checkFeatureUnlockHints();
@@ -3173,16 +3176,26 @@
       '3_end': '今日客求都应完了，可以敲铃打烊。'
     };
 
-    tutTimer3s = setTimeout(() => {
-      tutTimer3s = 0;
-      if (computeCurrentTutKey() !== key) return;
+    const is1AKey = key === '1A_pick' || key === '1A_feed';
+    if (is1AKey) {
       const sel = targetMap[key];
       const el = sel ? document.querySelector(sel) : null;
       if (el) el.classList.add('is-tut-nudge-glow');
-      if ((key === '1B' || key === '1A_feed') && window.SpotJuice && typeof window.SpotJuice.showMouthRippleDemo === 'function') {
+      if (key === '1A_feed' && window.SpotJuice && typeof window.SpotJuice.showMouthRippleDemo === 'function') {
         window.SpotJuice.showMouthRippleDemo(el);
       }
-    }, 3000);
+    } else {
+      tutTimer3s = setTimeout(() => {
+        tutTimer3s = 0;
+        if (computeCurrentTutKey() !== key) return;
+        const sel = targetMap[key];
+        const el = sel ? document.querySelector(sel) : null;
+        if (el) el.classList.add('is-tut-nudge-glow');
+        if (key === '1B' && window.SpotJuice && typeof window.SpotJuice.showMouthRippleDemo === 'function') {
+          window.SpotJuice.showMouthRippleDemo(el);
+        }
+      }, 3000);
+    }
 
     tutTimer6s = setTimeout(() => {
       tutTimer6s = 0;
@@ -3191,7 +3204,7 @@
       if (line && window.SpotJuice && typeof window.SpotJuice.showInnerVoice === 'function') {
         window.SpotJuice.showInnerVoice(line, 4000);
       }
-    }, 6000);
+    }, is1AKey ? 5000 : 6000);
   }
 
   function renderTopbar() {
@@ -3219,7 +3232,7 @@
       (state.tutorial.step === '4' && activeCustomers.some(c => c.kind === 'treasure')) ||
       (state.tutorial.step === '6' && activeCustomers.some(c => c.kind === 'milestone'))
     );
-    const hideTopbarDistractions = !!(state.tutorial?.active && ['0', '1A', '1B', '1C'].includes(state.tutorial.step));
+    const hideTopbarDistractions = !!(state.tutorial?.active && ['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step));
 
     topbar.innerHTML = `
       <div class="fs-nav-group fs-nav-tabs" role="tablist" aria-label="主界面切换">
@@ -3507,6 +3520,7 @@
                 <span class="fs-tut-potency-flag" style="left:${flagLeft}%">${potency >= 60 ? '60 · 成丹' : '60'}</span>
               </div>
             </div>
+            ${state.tutorial.step === '1C' && potency >= 60 ? '<div class="fs-tut-overheat-note" id="fsTutOverheatNote">现下可收；再催价更高，但怕过火</div>' : ''}
           `;
         })() : ''}
         ${pillIsFinal ? '<div class="fs-final-ready-line">长生仙丹已达标！收丹后即可献丹通关</div>' : ''}
@@ -3607,7 +3621,7 @@
     const isBroke = state.coins < regCost;
     const heavyFlatLeft = Math.max(0, 2 - (state.heavyStartsToday || 0));
     const heavySurchargePct = 30 * Math.max(0, (state.heavyStartsToday || 0) - 1);
-    const showDay1Gift = state.day === 1 && !state.day1AdToolClaimed && !state.finished && stage2Plus;
+    const showDay1Gift = state.day === 2 && !state.day1AdToolClaimed && !state.finished;
     const activeDemands = state.customers.filter(c => !c.fulfilled && !c.breached && c.kind !== 'notice');
     const demandSummaryText = (() => {
       if (!showMarket || activeDemands.length === 0) return '';
@@ -3827,8 +3841,8 @@
             </div>
           ` : ''}
           ${showDay1Gift ? `
-            <button type="button" class="fs-btn-gold fs-btn-sm ${state.tutorial?.active && state.tutorial.step === '2A' ? 'is-tut-focus' : ''}" id="btnDay1AdTool" style="width:100%;">
-              首日赠宝 · 三选一
+            <button type="button" class="fs-btn-gold fs-btn-sm" id="btnDay1AdTool" style="width:100%;">
+              稳过铺租 · 免费赠法器（三选一）
             </button>
           ` : ''}
           ${bodyHtml}
@@ -4103,7 +4117,7 @@
             ${isBrewing && !isQuenched ? '<img class="fs-fan-prop" id="fsFanProp" src="assets/warm-cinnabar/props/fan.webp" alt="" draggable="false" aria-hidden="true" />' : ''}
             ${showRiteArc ? renderRiteArcSvg() : ''}
             ${showOldTalisman ? `
-              <div class="fs-old-talisman ${talismanHeatCls}" id="fsOldTalisman" ${showStep0 ? 'style="visibility:hidden;pointer-events:none;"' : ''} title="炉肩旧镇符：祖父留下的老镇火符，只经得住一次暴火" aria-label="炉肩旧镇符">
+              <div class="fs-old-talisman ${talismanHeatCls}" id="fsOldTalisman" ${showStep0 ? 'style="pointer-events:none;"' : ''} title="炉肩旧镇符：祖父留下的老镇火符，只经得住一次暴火" aria-label="炉肩旧镇符">
                 <span class="fs-old-talisman-glyph">旧镇符</span>
               </div>
             ` : ''}
@@ -4179,7 +4193,7 @@
         state.tutorial.step = '1A';
         saveState();
         render();
-      });
+      }, { playTone });
     } else {
       document.getElementById('btnOpeningStart')?.addEventListener('click', () => {
         state.tutorial.step = '1A';
@@ -4765,7 +4779,7 @@
         <h2>确认今日打烊？</h2>
         ${modal.missingDay1Gift ? `
           <div class="fs-receipt-box fs-urgent-box">
-            <strong>首日赠宝尚未领取，打烊后将过期</strong>
+            <strong>第 3 天需交 150 文铺租 · 可免费领一件常驻法器稳过前三天</strong>
           </div>
         ` : ''}
         ${modal.hints.length > 0 ? `
@@ -4774,10 +4788,10 @@
           </div>
         ` : ''}
         <div class="fs-choice-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          ${modal.missingDay1Gift ? '<button type="button" class="fs-btn-gold" id="btnClaimDay1FromConfirm" style="grid-column:1 / -1;">立刻去领首日赠宝</button>' : ''}
+          ${modal.missingDay1Gift ? '<button type="button" class="fs-btn-gold" id="btnClaimDay1FromConfirm" style="grid-column:1 / -1;">免费领赠宝法器（三选一）</button>' : ''}
           ${canEarlyFinal ? '<button type="button" class="fs-btn-gold" id="btnEarlyFinalSubmit" style="grid-column:1 / -1;">提前献丹通关</button>' : ''}
           <button type="button" class="fs-btn-primary" id="btnCancelEndDay">返回继续营业</button>
-          <button type="button" id="btnConfirmEndDay">${modal.missingDay1Gift ? '放弃并打烊' : '确认打烊'}</button>
+          <button type="button" id="btnConfirmEndDay">${modal.missingDay1Gift ? '先打烊，明日再看' : '确认打烊'}</button>
         </div>
       `;
       document.getElementById('btnClaimDay1FromConfirm')?.addEventListener('click', () => {

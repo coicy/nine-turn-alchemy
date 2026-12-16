@@ -58,8 +58,8 @@ async function run() {
         localStorage.setItem('nta_fast_sim_v1', 'old-save-sentinel');
         window.AlchemyFastSim.reset(true);
       });
-      await page.locator('#btnDay1AdTool').waitFor({ state: 'visible' });
-      assert.equal(await page.locator('#btnDay1AdTool').isVisible(), true);
+      // 第 1 天炉前不立刻弹赠宝广告（已后移至第 1 天打烊后 / 第 2 天开局）
+      assert.equal(await page.locator('#btnDay1AdTool').count(), 0);
       const emptyHearthText = await page.locator('#fsMain').innerText();
       assert.ok(!emptyHearthText.includes('灰烬匣余火 0'), '第 1 天未拥有灰烬匣时不应显示灰烬匣余火 0');
       assert.ok(!emptyHearthText.includes('重0(3起+30%)'), '第 1 天未解锁重料时不应显示重0(3起+30%)');
@@ -145,9 +145,11 @@ async function run() {
     assert.deepEqual(errors, []);
     console.log('PASS 第18天告知、第21天同丹双门槛、交付与局末摘要导出');
 
-    // V222 首日观礼领宝按钮闭环
+    // V226 赠宝广告后移至第 2 天开局（三选一及刷新保持）
     await page.evaluate(() => {
       window.AlchemyFastSim.reset(true);
+      window.AlchemyFastSim.endDay(true);
+      window.AlchemyFastSim.closeModal();
     });
     await page.locator('#btnDay1AdTool').waitFor({ state: 'visible' });
     await page.locator('#btnDay1AdTool').click();
@@ -162,7 +164,7 @@ async function run() {
     if (entryFile === 'index.html') await page.locator('#spotEntryStart').click();
     assert.equal(await page.locator('#btnDay1AdTool').count(), 0);
     assert.equal(await page.evaluate(() => window.AlchemyFastSim.getState().equipped[0]), adPicks[0]);
-    console.log('PASS V222 首日观礼领宝按钮 3选1 及刷新保持');
+    console.log('PASS V226 第 2 天赠宝按钮 3选1 及刷新保持');
 
     // V222 安全步连催与敕火连打按钮闭环
     await page.evaluate(() => {
@@ -544,7 +546,8 @@ async function run() {
       await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-furnace.png') });
       const ov = await tp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       assert.ok(ov <= 1, `${vp.name} 引导炉前界面不应溢出: ${ov}`);
-      // Step 1A -> 1B -> 1C -> 1D -> 2A -> 2B -> 3 -> Day 2 (焦半仙) -> Day 3 (花满堂)
+      // 路子 B：Step 1A -> 1B -> 1C -> 1D（售出即永久退出教程） -> 第 2 天（赠宝广告 + 换宝客） -> 第 3 天（花满堂）
+      assert.equal(await tp.locator('#btnEndDayTop').count(), 0, '1A 期间顶部不应显示打烊按钮');
       await tp.locator('[data-herb-primer="warm_wood"]').click();
       await tp.locator('#btnFurnaceMouth').click();
       assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1B');
@@ -564,18 +567,19 @@ async function run() {
         await tp.waitForTimeout(700);
       }
       assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1C');
+      await tp.locator('#fsTutOverheatNote').waitFor({ state: 'visible' });
       await tp.locator('#btnCollect').click();
       assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1D');
+      assert.equal(await tp.locator('#btnEndDayTop').count(), 0, '1D 首丹未售出前顶部不应显示打烊按钮');
       await tp.locator('#btnNavCounter').click();
       assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1D');
       await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-counter.png') });
       await tp.locator('.fs-counter-note-btn[data-guest-pick="cust-1-0"]').click();
       await tp.locator('[data-guest-sell-rack]').click();
-      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2A');
-      await tp.locator('#btnNavFurnace').click();
-      await tp.locator('#btnDay1AdTool').click();
-      await tp.locator('[data-pick-tool]').first().click();
-      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2B');
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.active), false);
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), 'done');
+      assert.equal(await tp.locator('#btnDay1AdTool').count(), 0, '首丹售出后不应立刻弹出 2A 广告');
+      await tp.locator('#btnEndDayTop').waitFor({ state: 'visible' });
       await tp.evaluate(() => {
         const st = window.AlchemyFastSim.getState();
         st.rack.push(
@@ -594,18 +598,26 @@ async function run() {
       await tp.locator('#btnEndDayTop.is-bell-ready').waitFor({ state: 'visible' });
       await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-tut-bell-ready.png') });
       await tp.locator('#btnEndDayTop').click();
-      if (await tp.locator('#btnConfirmEndDay').count()) await tp.locator('#btnConfirmEndDay').click();
+      await tp.locator('#btnClaimDay1FromConfirm').waitFor({ state: 'visible' });
+      await tp.locator('#btnConfirmEndDay').click();
       await tp.locator('#btnCloseSettlement').click();
       assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().day), 2);
-      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '4');
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().tutorial.active), false);
       assert.ok(await tp.locator('[data-guest-pick^="treasure-2"]').count());
       await tp.screenshot({ path: path.join(evidence, vp.name + '-v225-day2-treasure.png') });
+      // 第 2 天炉前可见延迟推出的赠宝入口
+      await tp.locator('#btnNavFurnace').click();
+      await tp.locator('#btnDay1AdTool').waitFor({ state: 'visible' });
+      await tp.locator('#btnDay1AdTool').click();
+      await tp.locator('[data-pick-tool]').first().click();
+      assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().day1AdToolClaimed), true);
       await tp.evaluate(() => {
         const st = window.AlchemyFastSim.getState();
         st.rack.push({ name: '四转丸', nature: null, turn: 4, grossValue: 100 });
         st.coins = 500;
         window.AlchemyFastSim.endDay(true);
         window.AlchemyFastSim.closeModal();
+        window.AlchemyFastSim.setView('counter');
       });
       assert.equal(await tp.evaluate(() => window.AlchemyFastSim.getState().day), 3);
       assert.ok(await tp.locator('[data-guest-pick="milestone-3"]').count());
@@ -624,42 +636,70 @@ async function run() {
       await mp.goto(url);
       if (entryFile === 'index.html') await mp.locator('#spotEntryStart').click();
 
-      // 用例 1：实景 6 幕开场完整推进 & 跳过直达 Step 1A
+      // 用例 1：路子 B 四拍轻互动冷开场完整推进（零「继续」按钮、落印/点火过渡、真旧镇符无假替身、零露底） & 跳过直达 Step 1A
       await mp.evaluate(() => window.AlchemyFastSim.reset(false));
       await mp.locator('#fsOpeningOverlay').waitFor({ state: 'visible' });
       assert.ok(await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '9:16 开场不应水平溢出');
-      for (let shot = 0; shot < 5; shot++) {
-        assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), String(shot));
-        await mp.locator('#btnOpeningNext').click();
-      }
-      assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), '5');
-      assert.equal(await mp.evaluate(() => document.body.classList.contains('fs-opening-lit-furnace')), true);
+      assert.equal(await mp.locator('.fs-op-talisman').count(), 0, 'DOM 中不应存在假镇符替身 .fs-op-talisman');
+      // 拍 1：推门迎客
+      assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), '0');
+      assert.equal((await mp.locator('#btnOpeningNext').innerText()).trim(), '推门迎客');
+      await mp.locator('#btnOpeningDoor').click();
+      // 拍 2：高全落印（点热区后 720ms 自动切拍 3，期间防连点）
+      assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), '1');
+      assert.equal((await mp.locator('#btnOpeningNext').innerText()).trim(), '落印画押');
+      await mp.locator('#btnOpeningStamp').click();
+      await mp.waitForTimeout(820);
+      // 拍 3：冷铺算账
+      assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), '2');
+      assert.equal((await mp.locator('#btnOpeningNext').innerText()).trim(), '回后堂开炉');
       await mp.locator('#btnOpeningNext').click();
+      // 拍 4：亲手起火（真炉底边与叙事栏上沿误差 <= 2px，真旧镇符可见）
+      assert.equal(await mp.locator('#fsOpStage').getAttribute('data-shot'), '3');
+      assert.equal((await mp.locator('#btnOpeningNext').innerText()).trim(), '点灶口起火');
+      assert.equal(await mp.locator('#fsOldTalisman').isVisible(), true, '第 4 拍应直接透出真实 #fsOldTalisman');
+      const mobileAlignDiff = await mp.evaluate(() => {
+        const s = document.getElementById('fsSceneStage').getBoundingClientRect();
+        const b = document.getElementById('fsOpBottom').getBoundingClientRect();
+        return Math.abs(b.top - s.bottom);
+      });
+      assert.ok(mobileAlignDiff <= 2, `移动端拍 4 真炉底边与叙事栏上沿误差应 <= 2px，实际: ${mobileAlignDiff}`);
+      await mp.locator('#btnOpeningFirebox').click();
+      assert.equal(await mp.evaluate(() => document.body.classList.contains('fs-opening-lit-furnace')), true);
+      await mp.waitForTimeout(780);
       assert.equal(await mp.locator('#fsOpeningOverlay').count(), 0);
       assert.equal(await mp.evaluate(() => document.body.classList.contains('fs-opening-active')), false);
       assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1A');
       assert.equal(await mp.locator('.fs-tut-pill').count(), 0, 'Step 1A 0 秒不应常驻 .fs-tut-pill');
+      assert.equal(await mp.locator('[data-herb-primer="warm_wood"].is-tut-nudge-glow').count(), 1, 'Step 1A 0 秒热木主引应立即呼吸微光');
       await mp.evaluate(() => window.AlchemyFastSim.reset(false));
       await mp.locator('#fsOpeningOverlay').waitFor({ state: 'visible' });
       await mp.locator('#btnOpeningStart').click();
       assert.equal(await mp.locator('#fsOpeningOverlay').count(), 0);
       assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '1A');
-      console.log('PASS 9:16 实景 6 幕开场完整推进与跳过直达 Step 1A');
+      console.log('PASS 9:16 路子 B 四拍轻互动开场完整推进与跳过直达 Step 1A');
 
-      // 用例 2：首日旧镇符护炉触发后 pill.quenched === true、#btnRefine 移除且无法再催炼、抢收卖出闭环及老档迁移
+      // 用例 2：首日 1C 贪火第 1 下预警、第 2 下触发旧镇符护炉 -> pill.quenched === true、#btnRefine 移除且无法再催炼、抢收卖出闭环
       await mp.locator('[data-herb-primer="warm_wood"]').click();
       await mp.locator('#btnFurnaceMouth').click();
       assert.equal(await mp.locator('#fsOldTalisman').isVisible(), true);
       await mp.evaluate(() => {
         const st = window.AlchemyFastSim.getState();
+        st.tutorial.step = '1C';
         st.furnace.turn = 8;
         st.furnace.safeBuffer = 0;
         st.furnace.ritualSafe = 0;
         st.furnace.value = 12; // 首单低药力退火也必须可交付
         Math.random = () => 0.0001;
       });
+      // 第 1 下贪火：预警但不炸
       await mp.locator('#btnRefine').click();
-      await mp.waitForTimeout(280);
+      await mp.waitForTimeout(380);
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().oldTalismanUsed), false);
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().furnace.tutGreedPushes), 1);
+      // 第 2 下贪火：稳定触发旧镇符熄火护炉
+      await mp.locator('#btnRefine').click();
+      await mp.waitForTimeout(380);
       const quenchedSnap = await mp.evaluate(() => {
         const st = window.AlchemyFastSim.getState();
         const beforeCount = st.furnace ? st.furnace.refineCount : -1;
@@ -681,7 +721,8 @@ async function run() {
       await mp.locator('#btnNavCounter').click();
       await mp.locator('.fs-counter-note-btn[data-guest-pick="cust-1-0"]').click();
       await mp.locator('[data-guest-sell-rack]').click();
-      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2A');
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.active), false);
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), 'done');
       assert.ok(await mp.locator('#btnEndDayTop').evaluate(el => el.getBoundingClientRect().height >= 40));
       await mp.waitForTimeout(300);
       const gap = await mp.evaluate(() => document.querySelector('#fsToast').getBoundingClientRect().top
@@ -689,7 +730,15 @@ async function run() {
       assert.ok(gap >= 10, '铺租条与成交提示间距不足：' + gap);
       console.log('PASS 9:16 首日旧镇符护炉、SAVED_QUENCHED 退火锁与抢收卖出闭环');
 
-      // 用例 3：Step 2A 看广告（Mock 失败自动重试一次）三选一、跳过直开第二炉、以及第 1 天未领打烊提醒
+      // 用例 3：赠宝广告后移至第 1 天打烊后 / 第 2 天开局（Mock 失败自动重试一次、可跳过）
+      await mp.locator('#btnNavFurnace').click();
+      assert.equal(await mp.locator('#btnDay1AdTool').count(), 0, '第 1 天卖完首丹后不应在炉前立刻弹广告');
+      await mp.locator('#btnEndDayTop').click();
+      await mp.locator('#btnClaimDay1FromConfirm').waitFor({ state: 'visible' });
+      assert.ok((await mp.locator('#btnConfirmEndDay').innerText()).includes('明日再看'));
+      await mp.locator('#btnConfirmEndDay').click();
+      await mp.locator('#btnCloseSettlement').click();
+      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().day), 2);
       await mp.locator('#btnNavFurnace').click();
       await mp.evaluate(() => {
         window.__adAttemptCount = 0;
@@ -700,36 +749,13 @@ async function run() {
           }
         };
       });
+      await mp.locator('#btnDay1AdTool').waitFor({ state: 'visible' });
       await mp.locator('#btnDay1AdTool').click();
       assert.equal(await mp.evaluate(() => window.__adAttemptCount), 2, '广告首次失败应自动重试一次');
       assert.equal(await mp.locator('[data-pick-tool]').count(), 3);
       await mp.locator('[data-pick-tool]').first().click();
       assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().day1AdToolClaimed), true);
-      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2B');
-
-      // 场景 B & C：回到 Step 2A 未领状态，先验证直接选新主引跳过进入 Step 2B，再验证未领赠宝点打烊提醒
-      await mp.evaluate(() => {
-        window.AlchemyFastSim.reset(true);
-        const st = window.AlchemyFastSim.getState();
-        st.tutorial.active = true;
-        st.tutorial.step = '2A';
-        st.day1AdToolClaimed = false;
-        st.coins = 120;
-        window.AlchemyFastSim.setView('furnace');
-      });
-      await mp.locator('[data-herb-primer]').nth(1).click();
-      await mp.locator('#btnFurnaceMouth').click();
-      assert.equal(await mp.evaluate(() => window.AlchemyFastSim.getState().tutorial.step), '2B');
-      assert.equal(await mp.evaluate(() => !!window.AlchemyFastSim.getState().furnace), true);
-      await mp.locator('#btnCollect').click();
-      await mp.evaluate(() => {
-        window.AlchemyFastSim.getState().tutorial.step = '3';
-        window.AlchemyFastSim.setView('furnace');
-      });
-      await mp.locator('#btnEndDayTop').click();
-      await mp.locator('#btnClaimDay1FromConfirm').waitFor({ state: 'visible' });
-      assert.ok((await mp.locator('#btnConfirmEndDay').innerText()).includes('放弃并打烊'));
-      await mp.locator('#btnConfirmEndDay').click();
+      assert.equal(await mp.locator('#btnDay1AdTool').count(), 0);
 
       // 老档迁移兼容（无 oldTalismanUsed 字段且 day > 1）
       await mp.evaluate(() => {

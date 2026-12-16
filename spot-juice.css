@@ -871,6 +871,17 @@ body:has(.fs-fx-rent-gap) .fs-toast {
   box-shadow: 0 0 10px rgba(72, 180, 118, 0.65);
 }
 
+.fs-tut-overheat-note {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #7d4822;
+  background: rgba(208, 148, 52, 0.12);
+  border-left: 2px solid #c87b2e;
+  padding: 3px 7px;
+  border-radius: 3px;
+}
+
 .is-tut-nudge-glow {
   box-shadow: 0 0 0 2px rgba(244, 190, 82, 0.85), 0 0 16px rgba(244, 178, 64, 0.52) !important;
   animation: fsTutNudgePulse 1.15s ease-in-out infinite;

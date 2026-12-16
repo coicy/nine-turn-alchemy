@@ -572,6 +572,16 @@
         playToneNode(ac, { type: 'triangle', freq: 142, freqEnd: 62, dur: 0.22, gain: 0.088, time: now });
         playNoiseNode(ac, { filterType: 'bandpass', freq: 520, freqEnd: 240, q: 1.5, dur: 0.16, gain: 0.036, time: now + 0.02 });
         playToneNode(ac, { type: 'sine', freq: 392, dur: 0.24, attack: 0.005, gain: 0.022, time: now + 0.04 });
+      } else if (kind === 'door') {
+        // 木门吱呀推开 + 轻木栓声
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 420, freqMid: 680, freqEnd: 310, midRatio: 0.45, q: 3.2, dur: 0.24, attack: 0.02, gain: 0.038, time: now });
+        playToneNode(ac, { type: 'triangle', freq: 196, freqEnd: 262, dur: 0.19, attack: 0.015, gain: 0.032, time: now + 0.01 });
+        playToneNode(ac, { type: 'sine', freq: 118, freqEnd: 82, dur: 0.08, attack: 0.003, gain: 0.045, time: now + 0.18 });
+      } else if (kind === 'ignite') {
+        // 打火石迸火星 + 灶口旺火腾起
+        playNoiseNode(ac, { filterType: 'highpass', freq: 2600, freqEnd: 1200, q: 1.6, dur: 0.045, attack: 0.002, gain: 0.055, time: now });
+        playNoiseNode(ac, { filterType: 'lowpass', freq: 180, freqMid: 620, freqEnd: 240, midRatio: 0.38, q: 1.1, dur: 0.34, attack: 0.03, gain: 0.072, time: now + 0.03 });
+        playToneNode(ac, { type: 'triangle', freq: 130, freqEnd: 210, dur: 0.22, attack: 0.02, gain: 0.04, time: now + 0.04 });
       } else if (kind === 'fan_whoosh') {
         const mod = WHOOSH_FREQ_MOD[whooshModIdx % WHOOSH_FREQ_MOD.length];
         whooshModIdx = (whooshModIdx + 1) % WHOOSH_FREQ_MOD.length;
