@@ -793,12 +793,32 @@
     return newGameState(false);
   }
 
+  let storageWarned = false;
+
+  function requestCloudSaveSync(force = false) {
+    try {
+      const platform = window.AlchemySavePlatform;
+      if (platform && typeof platform.requestCloudSync === 'function') {
+        return platform.requestCloudSync(activeSaveSlot, state, { force });
+      }
+    } catch (_) {}
+    return Promise.resolve({ ok: false, reason: 'unavailable' });
+  }
+
   function saveState() {
     try {
-      localStorage.setItem(saveSlotKey(), JSON.stringify(state));
+      state.savedAt = Date.now();
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(saveSlotKey(), serialized);
+      try {
+        window.AlchemySavePlatform?.writeLocalMirror?.(activeSaveSlot, serialized);
+      } catch (_) {}
       return true;
     } catch (_) {
-      showToast('存档未能保存，请检查浏览器存储空间或权限');
+      if (!storageWarned) {
+        storageWarned = true;
+        showToast('存档未能保存，请检查浏览器存储空间或权限');
+      }
       return false;
     }
   }
@@ -975,21 +995,25 @@
   function startPill(tier = state.selectedTier, useCredit = false) {
     if (state.finished) return false;
     if (state.furnace && !state.furnace.ended) {
+      playTone('ui_deny');
       showToast('炉中尚有丹药，请先收丹或炼完本炉');
       return false;
     }
     const primer = getPrimerDef(state.selectedPrimer);
     if (tier === 'heavy' && !primer.isCraft) {
       if (state.day < 4) {
+        playTone('ui_deny');
         showToast('第 4 天起方开放灵材');
         return false;
       }
       if (state.rep <= 2) {
+        playTone('ui_deny');
         showToast('声望过低，药商暂停供应灵材');
         return false;
       }
     }
     if (tier === 'free_grass' && state.freeGrassUsedDay === state.day) {
+      playTone('ui_deny');
       showToast('今日免费粗草已用完，请买主引或赊账');
       return false;
     }
@@ -998,6 +1022,7 @@
     let creditUsed = false;
     if (useCredit) {
       if (state.rep <= 1) {
+        playTone('ui_deny');
         showToast('声望仅剩 1，不可再赊');
         return false;
       }
@@ -1007,6 +1032,7 @@
       creditUsed = true;
     } else {
       if (state.coins < cost) {
+        playTone('ui_deny');
         if (!state.tutorial.seenBrokeTip) {
           state.tutorial.seenBrokeTip = true;
           showToast('铜钱不足！可用每日免费粗草或扣 1 声望赊药材');
@@ -1531,10 +1557,10 @@
       if (isBig) {
         pill.valueFactor *= 1.11;
         hitstop = 'is-hitstop-big';
-        if (!opts.silentRender) playTone('big', { turn: pill.turn });
+        if (!opts.silentRender) playTone('big', { turn: pill.turn, riskExplode: rawExplode });
         triggerGuestBubble('big');
       } else {
-        if (!opts.silentRender) playTone('step', { turn: pill.turn });
+        if (!opts.silentRender) playTone('step', { turn: pill.turn, riskExplode: rawExplode });
       }
       if (pill.proto === 'fierce') pill.valueFactor *= 1.03;
       if (hasTool('fissure_cone') && pill.riskPeak >= 0.3 && (pill.toolUses.fissure || 0) < 7) {
@@ -1899,6 +1925,7 @@
     state.seenRitualRush = true;
     pill.ritualSafe = state.upgrades.furnaceSpeed >= 1 ? 7 : 5;
     if (state.tutorial.active) state.tutorial.p3Rushed = true;
+    playTone('rush_start');
     runSafeStepsBatch('rush');
     return true;
   }
@@ -2113,6 +2140,7 @@
       if (state.runMetrics && !state.runMetrics.finishedAt) state.runMetrics.finishedAt = Date.now();
       playTone('ending_win');
       saveState();
+      requestCloudSaveSync(false);
       closeModal();
       render();
       return;
@@ -2256,56 +2284,61 @@
 
   function requestRewardedAd(placement, onResult) {
     let settled = false;
-    const finish = rewarded => {
+    const finish = (rewarded, rawResult = null) => {
       if (settled) return;
       settled = true;
-      onResult(Boolean(rewarded));
+      const resultObj = (rawResult && typeof rawResult === 'object')
+        ? rawResult
+        : { rewarded: Boolean(rewarded) };
+      onResult(Boolean(rewarded), resultObj);
     };
     const bridge = window.AlchemyAdBridge;
     if (!bridge || typeof bridge.showRewardedAd !== 'function') {
-      finish(true);
-      return Promise.resolve({ rewarded: true, mock: true });
+      const mockRes = { rewarded: true, mock: true };
+      finish(true, mockRes);
+      return Promise.resolve(mockRes);
     }
     try {
-      const ret = bridge.showRewardedAd(placement, result => finish(isAdRewarded(result)));
+      const ret = bridge.showRewardedAd(placement, result => finish(isAdRewarded(result), result));
       if (ret && typeof ret.then === 'function') {
         return ret.then(
           result => {
             const ok = isAdRewarded(result);
-            finish(ok);
+            finish(ok, result);
             return result;
           },
           () => {
-            finish(false);
-            return { rewarded: false };
+            const failRes = { rewarded: false, reason: 'unavailable' };
+            finish(false, failRes);
+            return failRes;
           }
         );
       }
-      if (ret !== undefined) finish(isAdRewarded(ret));
+      if (ret !== undefined) finish(isAdRewarded(ret), ret);
       return Promise.resolve(ret);
     } catch (_) {
-      finish(false);
-      return Promise.resolve({ rewarded: false });
+      const failRes = { rewarded: false, reason: 'unavailable' };
+      finish(false, failRes);
+      return Promise.resolve(failRes);
     }
   }
 
-  function claimDay1AdTool(isRetry = false) {
-    if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward || (adClaimPending && !isRetry)) {
+  function claimDay1AdTool() {
+    if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward || adClaimPending) {
       return false;
     }
     adClaimPending = true;
-    return requestRewardedAd('day1_starter_tool', rewarded => {
+    return requestRewardedAd('day1_starter_tool', (rewarded, result) => {
+      adClaimPending = false;
       if (!rewarded) {
-        if (!isRetry) {
-          claimDay1AdTool(true);
-          return;
+        if (result && result.reason === 'closed_early') {
+          showToast('未完整观看，未获得奖励');
+        } else {
+          showToast('广告暂不可用，可稍后再试或直接开炉');
         }
-        adClaimPending = false;
-        showToast('赠宝广告未完成，可稍后再试或直接开炉');
         render();
         return;
       }
-      adClaimPending = false;
       if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward) return;
       state.day1AdToolClaimed = true;
       openToolPickModal('稳过铺租 · 赠取法器', '第 3 天需交 150 文铺租，从三件法器中择一常驻丹炉', DAY1_STARTER_POOL);
@@ -2324,6 +2357,7 @@
     if (state.runMetrics && !state.runMetrics.finishedAt) state.runMetrics.finishedAt = Date.now();
     playTone('ending_win');
     saveState();
+    requestCloudSaveSync(false);
     closeModal();
     render();
     return true;
@@ -2356,6 +2390,7 @@
     }
     modal = { type: 'tool-pick', title, subtitle, picks, pendingReplaceTool: null };
     state.pendingReward = { title, subtitle, picks: picks.map(t => t.id) };
+    playTone('artifact_offer');
     saveState();
     renderModal();
   }
@@ -2461,6 +2496,7 @@
   function endDay(forceSettle = false) {
     if (state.finished) return;
     if (state.furnace && !state.furnace.ended) {
+      playTone('ui_deny');
       showToast('炉中尚有未收丹药，请先收丹');
       return;
     }
@@ -2514,6 +2550,7 @@
 
     let rentNotice = '';
     let rentTone = 'good';
+    let rentPaidStamp = false;
     if (state.day === 21) {
       state.finished = true;
       state.finishOutcome = 'lose';
@@ -2521,6 +2558,7 @@
       if (state.runMetrics && !state.runMetrics.finishedAt) state.runMetrics.finishedAt = Date.now();
       playTone('ending_lose');
       saveState();
+      requestCloudSaveSync(false);
       render();
       return;
     }
@@ -2528,6 +2566,7 @@
       if (state.coins >= rent.amount) {
         payCoins(rent.amount);
         rentNotice = `第 ${state.day} 天铺租已缴清（-${rent.amount} 文）`;
+        rentPaidStamp = true;
         if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRentPaid === 'function') {
           window.SpotJuice.onRentPaid(rent.amount);
         }
@@ -2541,6 +2580,7 @@
           if (state.runMetrics && !state.runMetrics.finishedAt) state.runMetrics.finishedAt = Date.now();
           playTone('ending_lose');
           saveState();
+          requestCloudSaveSync(false);
           render();
           return;
         }
@@ -2556,6 +2596,7 @@
           if (state.runMetrics && !state.runMetrics.finishedAt) state.runMetrics.finishedAt = Date.now();
           playTone('ending_lose');
           saveState();
+          requestCloudSaveSync(false);
           render();
           return;
         }
@@ -2650,6 +2691,9 @@
         recorded: false
       });
     }
+    if (!rentPaidStamp && state.day !== 12 && state.day !== 18) {
+      playTone('day_turn');
+    }
 
     let day2TreasureTip = '';
     if (settledDay === 2 && !Object.values(state.treasureMet || {}).some(Boolean)) {
@@ -2701,6 +2745,7 @@
     };
     state.lastFeedback = { text: '', tone: '', until: 0 };
     saveState();
+    requestCloudSaveSync(false);
     clearToast();
     modal = { type: 'settlement', summary: state.lastDaySummary };
     render();
@@ -2711,26 +2756,39 @@
     if (kind === 'slot') {
       if (state.slots >= 6) return;
       const cost = SLOT_EXPANSION_COSTS[state.slots];
-      if (state.coins < cost) return;
+      if (state.coins < cost) {
+        playTone('ui_deny');
+        return;
+      }
       payCoins(cost);
       state.slots++;
       showToast(`法器槽位扩至 ${state.slots} 格`);
     } else if (kind === 'speed') {
-      if (state.upgrades.furnaceSpeed >= 1 || state.coins < 260) return;
+      if (state.upgrades.furnaceSpeed >= 1) return;
+      if (state.coins < 260) {
+        playTone('ui_deny');
+        return;
+      }
       payCoins(260);
       state.upgrades.furnaceSpeed = 1;
       showToast('已升阶「极速丹炉」：加快催炼速度，开启免炸冲刺时安全步数增至 7 步');
     } else if (kind === 'plaque') {
       if (state.upgrades.plaque >= 2) return;
       const cost = state.upgrades.plaque === 0 ? 220 : 520;
-      if (state.coins < cost) return;
+      if (state.coins < cost) {
+        playTone('ui_deny');
+        return;
+      }
       payCoins(cost);
       state.upgrades.plaque++;
       showToast(state.upgrades.plaque === 1 ? '门面升阶：每日客流增至 4 客' : '金字招牌：豪客更常到访');
     } else if (kind === 'channel') {
       if (state.upgrades.channel >= 3) return;
       const cost = [160, 320, 480][state.upgrades.channel];
-      if (state.coins < cost) return;
+      if (state.coins < cost) {
+        playTone('ui_deny');
+        return;
+      }
       payCoins(cost);
       state.upgrades.channel++;
       const msg = [
@@ -2741,7 +2799,7 @@
       ][state.upgrades.channel];
       showToast(msg);
     }
-    playTone('ui_click');
+    playTone('upgrade');
     saveState();
     render();
     renderModal();
@@ -5315,8 +5373,92 @@
       }
     }
 
+    function isValidSaveData(data) {
+      return !!(data && data.version >= 1 && data.version <= 4 && Number.isInteger(data.day) && Array.isArray(data.customers));
+    }
+
+    function encodeSaveCode(jsonText) {
+      let base64 = '';
+      try {
+        if (typeof TextEncoder !== 'undefined') {
+          const bytes = new TextEncoder().encode(jsonText);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          base64 = btoa(bin);
+        } else {
+          base64 = btoa(unescape(encodeURIComponent(jsonText)));
+        }
+      } catch (_) {
+        base64 = '';
+      }
+      return base64 ? `NTA1:${base64}` : '';
+    }
+
+    function decodeSaveCode(code) {
+      const raw = String(code || '').trim();
+      if (!raw.startsWith('NTA1:')) return null;
+      const b64 = raw.slice(5).trim();
+      if (!b64) return null;
+      try {
+        const bin = atob(b64);
+        let jsonText = '';
+        if (typeof TextDecoder !== 'undefined') {
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          jsonText = new TextDecoder().decode(bytes);
+        } else {
+          jsonText = decodeURIComponent(escape(bin));
+        }
+        const parsed = JSON.parse(jsonText);
+        return isValidSaveData(parsed) ? { data: parsed, jsonText } : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function showSettingsHint(text) {
+      const hintEl = document.getElementById('spotSettingsHint');
+      if (!hintEl) {
+        showToast(text);
+        return;
+      }
+      hintEl.hidden = false;
+      hintEl.textContent = text;
+    }
+
+    function applySlotData(slot, data) {
+      try {
+        localStorage.setItem(saveSlotKey(slot), JSON.stringify(data));
+      } catch (_) {}
+      if (slot === activeSaveSlot) {
+        closeModal();
+        state = loadState();
+        syncJuiceAudioPrefs();
+        heldPrimer = null;
+        selectedRackIndex = -1;
+        selectedCounterPillIdx = -1;
+        selectedToolId = null;
+        selectedGuestId = null;
+        lastCollectedFinalBanner = null;
+        render();
+      }
+      updateEntry();
+    }
+
+    function readLocalSlotObject(slot) {
+      try {
+        const saved = localStorage.getItem(saveSlotKey(slot));
+        if (!saved) return null;
+        const parsed = JSON.parse(saved);
+        return isValidSaveData(parsed) ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function wipeCurrentSlot() {
       try { localStorage.removeItem(saveSlotKey(activeSaveSlot)); } catch (_) {}
+      try { window.AlchemySavePlatform?.removeLocalMirror?.(activeSaveSlot); } catch (_) {}
       closeModal();
       state = newGameState(false);
       heldPrimer = null;
@@ -5330,6 +5472,156 @@
     }
 
     updateEntry();
+
+    const savePlatform = window.AlchemySavePlatform;
+    const cloudSyncBtn = document.getElementById('spotCloudSyncBtn');
+    const exportCodeBtn = document.getElementById('spotExportSaveCodeBtn');
+    const importCodeBtn = document.getElementById('spotImportSaveCodeBtn');
+    const importWrap = document.getElementById('spotImportSaveWrap');
+    const importInput = document.getElementById('spotImportSaveInput');
+    const importConfirmBtn = document.getElementById('spotImportSaveConfirmBtn');
+    const importCancelBtn = document.getElementById('spotImportSaveCancelBtn');
+    const conflictDialog = document.getElementById('spotCloudConflict');
+    const conflictDesc = document.getElementById('spotCloudConflictDesc');
+    const useCloudBtn = document.getElementById('spotUseCloudBtn');
+    const keepLocalBtn = document.getElementById('spotKeepLocalBtn');
+
+    if (cloudSyncBtn) {
+      cloudSyncBtn.hidden = !(savePlatform && typeof savePlatform.hasTapCloud === 'function' && savePlatform.hasTapCloud());
+      cloudSyncBtn.addEventListener('click', () => {
+        if (!(savePlatform && savePlatform.hasTapCloud && savePlatform.hasTapCloud())) {
+          showSettingsHint('仅 TapTap 端支持云存档同步');
+          return;
+        }
+        if (selectedSlotState !== 'valid') {
+          showSettingsHint('当前槽位暂无可同步进度');
+          return;
+        }
+        requestCloudSaveSync(true).then(res => {
+          if (res && res.ok) {
+            showSettingsHint('云存档同步完成');
+          } else if (res && res.reason === 'throttled') {
+            showSettingsHint(`云存档同步冷却中，请稍后再试（约 ${res.waitSec || 60} 秒）`);
+          } else {
+            showSettingsHint('云存档同步失败，请稍后重试');
+          }
+        });
+      });
+    }
+
+    exportCodeBtn?.addEventListener('click', () => {
+      const saved = localStorage.getItem(saveSlotKey(activeSaveSlot)) || (selectedSlotState === 'valid' ? JSON.stringify(state) : '');
+      if (!saved) {
+        showSettingsHint('当前槽位为空，暂无可复制存档码');
+        return;
+      }
+      const code = encodeSaveCode(saved);
+      if (!code) {
+        showSettingsHint('存档码生成失败');
+        return;
+      }
+      const fallbackCopy = () => {
+        try {
+          window.prompt('请手动复制以下存档码：', code);
+          showSettingsHint('已打开存档码，请手动复制');
+        } catch (_) {
+          showSettingsHint('当前环境不支持自动复制');
+        }
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(code).then(
+          () => showSettingsHint(`已复制存档 ${activeSaveSlot} 的存档码`),
+          fallbackCopy
+        );
+      } else {
+        fallbackCopy();
+      }
+    });
+
+    importCodeBtn?.addEventListener('click', () => {
+      if (!importWrap) return;
+      importWrap.hidden = !importWrap.hidden;
+      if (!importWrap.hidden && importInput) {
+        importInput.value = '';
+        importInput.focus();
+      }
+    });
+
+    importCancelBtn?.addEventListener('click', () => {
+      if (importWrap) importWrap.hidden = true;
+    });
+
+    importConfirmBtn?.addEventListener('click', () => {
+      const decoded = decodeSaveCode(importInput ? importInput.value : '');
+      if (!decoded) {
+        showSettingsHint('存档码无效或已损坏，未覆盖当前存档');
+        return;
+      }
+      applySlotData(activeSaveSlot, decoded.data);
+      try { savePlatform?.writeLocalMirror?.(activeSaveSlot, decoded.jsonText); } catch (_) {}
+      if (importWrap) importWrap.hidden = true;
+      showSettingsHint(`已导入至存档 ${activeSaveSlot}（第 ${decoded.data.day} 天）`);
+    });
+
+    // 启动标题页异步回填本地镜像并核对云端存档
+    if (savePlatform) {
+      const localCheck = !localStorage.getItem(saveSlotKey(activeSaveSlot)) && typeof savePlatform.readLocalMirror === 'function'
+        ? savePlatform.readLocalMirror(activeSaveSlot).then(mirrorText => {
+            if (!mirrorText) return;
+            try {
+              const parsed = JSON.parse(mirrorText);
+              if (isValidSaveData(parsed)) {
+                localStorage.setItem(saveSlotKey(activeSaveSlot), mirrorText);
+                state = loadState();
+                updateEntry();
+              }
+            } catch (_) {}
+          })
+        : Promise.resolve();
+
+      localCheck.then(() => {
+        if (typeof savePlatform.hasTapCloud !== 'function' || !savePlatform.hasTapCloud()) return;
+        savePlatform.reconcileCloudSlots(readLocalSlotObject).then(actions => {
+          if (!Array.isArray(actions) || !actions.length) return;
+          const conflicts = [];
+          for (const item of actions) {
+            if (item.action === 'auto_restore') {
+              applySlotData(item.slot, item.cloudData);
+            } else if (item.action === 'conflict') {
+              conflicts.push(item);
+            }
+          }
+          const showNextConflict = () => {
+            const c = conflicts.shift();
+            if (!c || !conflictDialog) return;
+            const cloudDay = Number.isInteger(c.cloudData.day) ? c.cloudData.day : 1;
+            const localDay = Number.isInteger(c.localData.day) ? c.localData.day : 1;
+            if (conflictDesc) {
+              conflictDesc.textContent = `存档 ${c.slot} 的云端进度（第 ${cloudDay} 天）与本机进度（第 ${localDay} 天）差异较大，请选择保留哪一份。`;
+            }
+            if (useCloudBtn) {
+              useCloudBtn.textContent = `恢复云端进度（第 ${cloudDay} 天）`;
+              useCloudBtn.onclick = () => {
+                applySlotData(c.slot, c.cloudData);
+                conflictDialog.close();
+                showNextConflict();
+              };
+            }
+            if (keepLocalBtn) {
+              keepLocalBtn.textContent = `保留本机进度（第 ${localDay} 天）`;
+              keepLocalBtn.onclick = () => {
+                conflictDialog.close();
+                showNextConflict();
+              };
+            }
+            try {
+              if (!conflictDialog.open) conflictDialog.showModal();
+            } catch (_) {}
+          };
+          showNextConflict();
+        });
+      });
+    }
     slotButton.addEventListener('click', () => slotPanel.showModal());
     document.getElementById('spotSettingsButton').addEventListener('click', () => settings.showModal());
     for (const panel of [slotPanel, settings]) {

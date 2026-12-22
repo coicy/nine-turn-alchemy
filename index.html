@@ -42,6 +42,27 @@
         <label>炉火环境音<input type="checkbox" data-audio="ambienceEnabled"></label>
         <label>游戏音效<input type="checkbox" data-audio="soundEnabled"></label>
         <label id="spotSkipTutWrap" hidden>跳过新手引导<input type="checkbox" id="spotSkipTutorial"></label>
+        <div class="spot-settings-actions">
+          <button type="button" id="spotCloudSyncBtn" hidden>同步云存档</button>
+          <button type="button" id="spotExportSaveCodeBtn">复制存档码</button>
+          <button type="button" id="spotImportSaveCodeBtn">导入存档码</button>
+        </div>
+        <div class="spot-settings-import" id="spotImportSaveWrap" hidden>
+          <textarea id="spotImportSaveInput" rows="3" placeholder="在此粘贴 NTA1: 开头的存档码"></textarea>
+          <div class="spot-settings-import-row">
+            <button type="button" id="spotImportSaveConfirmBtn">确认导入</button>
+            <button type="button" id="spotImportSaveCancelBtn">取消</button>
+          </div>
+        </div>
+        <p class="spot-settings-hint" id="spotSettingsHint" role="status" aria-live="polite" hidden></p>
+      </dialog>
+      <dialog id="spotCloudConflict" aria-labelledby="cloudConflictHeading">
+        <header><h2 id="cloudConflictHeading">发现云端存档</h2></header>
+        <p class="spot-conflict-desc" id="spotCloudConflictDesc"></p>
+        <div class="spot-settings-actions">
+          <button type="button" id="spotUseCloudBtn"></button>
+          <button type="button" id="spotKeepLocalBtn"></button>
+        </div>
       </dialog>
     </section>
     <div id="fastSimApp" class="fs-shell">

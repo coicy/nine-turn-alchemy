@@ -15,6 +15,7 @@
     "spot-growth-frames.js",
     "spot-juice.js",
     "opening-sequence.js",
+    "tap-platform.js",
     "spot-game.js"
   ]
 }

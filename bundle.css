@@ -4879,6 +4879,75 @@ body:has(.fs-fx-rent-gap) .fs-toast {
 #spotSlots [aria-pressed="true"] {border-color: var(--cinnabar); box-shadow: inset 3px 0 var(--cinnabar)}
 #spotEntryClearSlot {color: var(--cinnabar-dark); background: #faeada}
 #spotEntryClearSlot.is-confirming {background: var(--cinnabar-bot); color: #fff6e3}
+.spot-settings-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #a777443f;
+}
+.spot-settings-actions button,
+.spot-settings-import-row button {
+  width: 100%;
+  min-height: 42px;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--ink);
+  background: #f7ebd2;
+  border: 1px solid #a7774466;
+  cursor: pointer;
+}
+.spot-settings-actions button:hover,
+.spot-settings-import-row button:hover {
+  background: #efe0bd;
+}
+#spotCloudSyncBtn,
+#spotUseCloudBtn,
+#spotImportSaveConfirmBtn {
+  background: var(--cinnabar-bot);
+  border-color: var(--cinnabar-dark);
+  color: #fff6e3;
+}
+#spotCloudSyncBtn:hover,
+#spotUseCloudBtn:hover,
+#spotImportSaveConfirmBtn:hover {
+  filter: brightness(1.06);
+}
+.spot-settings-import {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.spot-settings-import textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--ink);
+  background: #fff9ec;
+  border: 1px solid #a7774466;
+  resize: vertical;
+}
+.spot-settings-import-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.spot-settings-hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--cinnabar-dark);
+}
+.spot-conflict-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
 
 /* === opening-sequence.css === */
 /* === opening-sequence.css === */
