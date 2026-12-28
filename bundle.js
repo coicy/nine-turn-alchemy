@@ -5178,6 +5178,25 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   ];
   const FURNACE_TYPE_IDS = new Set(FURNACE_TYPE_DEFS.map(f => f.id));
 
+  const EXAM_RANK_MAX = 8;
+  const EXAM_RANK_DEFS = [
+    { rank: 0, name: '常规考', summary: '基准规则，无额外考级压迫' },
+    { rank: 1, name: '严租考', summary: '全部 6 期铺租 +15%' },
+    { rank: 2, name: '紧料考', summary: '重料第 2 炉起加价 +40%' },
+    { rank: 3, name: '高标考', summary: '终考门槛提至 68 转或 225,000 药力' },
+    { rank: 4, name: '燥火考', summary: '25 转起常规催炼炸炉率 ×1.10' },
+    { rank: 5, name: '择性考', summary: '终考指定单一药性（玄铁器炉改为须交丹器）' },
+    { rank: 6, name: '行市考', summary: '普通成交命中今日行情 +10%，未命中 -10%' },
+    { rank: 7, name: '御器考', summary: '终考提至 72 转或 280,000 药力；法器进价 +15%' },
+    { rank: 8, name: '九转宗师考', summary: '铺租总涨幅 +25%（覆盖 1 阶 +15%）；终考 75 转或 320,000 药力，带伤痕须 350,000 药力' }
+  ];
+
+  function clampExamRank(rank, max = EXAM_RANK_MAX) {
+    const n = Number(rank);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(max, Math.floor(n)));
+  }
+
   function defaultMetaState() {
     const upgrades = {};
     for (const d of META_UPGRADE_DEFS) upgrades[d.id] = 0;
@@ -5190,7 +5209,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       unlockedTools: [],
       unlockedFurnaces: ['standard'],
       selectedFurnaceId: 'standard',
-      furnaceWins: {}
+      furnaceWins: {},
+      maxUnlockedRank: 0,
+      selectedRank: 0,
+      furnaceMaxRank: {}
     };
   }
 
@@ -5227,6 +5249,24 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
             }
           }
           base.furnaceWins = wins;
+        }
+        if (raw.maxUnlockedRank !== undefined && raw.maxUnlockedRank !== null && Number.isFinite(Number(raw.maxUnlockedRank))) {
+          base.maxUnlockedRank = clampExamRank(raw.maxUnlockedRank, EXAM_RANK_MAX);
+        } else if (getTotalFurnaceWins(base) >= 1) {
+          base.maxUnlockedRank = 1;
+        }
+        if (raw.selectedRank !== undefined && raw.selectedRank !== null && Number.isFinite(Number(raw.selectedRank))) {
+          base.selectedRank = clampExamRank(raw.selectedRank, base.maxUnlockedRank);
+        }
+        if (raw.furnaceMaxRank && typeof raw.furnaceMaxRank === 'object') {
+          const maxRanks = {};
+          for (const [k, v] of Object.entries(raw.furnaceMaxRank)) {
+            const n = Number(v);
+            if (FURNACE_TYPE_IDS.has(k) && Number.isFinite(n) && n >= 0) {
+              maxRanks[k] = clampExamRank(n, EXAM_RANK_MAX);
+            }
+          }
+          base.furnaceMaxRank = maxRanks;
         }
       }
     } catch (_) {}
@@ -5301,6 +5341,28 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return Object.values(wins).reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0), 0);
   }
 
+  function getExamRankDef(rank) {
+    const r = clampExamRank(rank, EXAM_RANK_MAX);
+    return EXAM_RANK_DEFS.find(d => d.rank === r) || EXAM_RANK_DEFS[0];
+  }
+
+  function selectMetaRank(rank) {
+    const num = Number(rank);
+    if (!Number.isFinite(num)) return false;
+    const r = Math.floor(num);
+    const meta = loadMetaState();
+    if (r < 0 || r > meta.maxUnlockedRank) return false;
+    meta.selectedRank = r;
+    saveMetaState(meta);
+    return true;
+  }
+
+  function getActiveExamRankEffects(rank) {
+    const r = clampExamRank(rank, EXAM_RANK_MAX);
+    if (r <= 0) return [];
+    return EXAM_RANK_DEFS.slice(1, r + 1).map(d => ({ ...d }));
+  }
+
   function getCounterToolSlots(st = state) {
     return st?.furnaceType === 'merchant' ? 3 : 2;
   }
@@ -5348,15 +5410,26 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const totalRevenue = Math.max(0, state.stats?.totalRevenue || 0);
     const days = Math.max(1, state.day || 1);
     const winBonus = state.finishOutcome === 'win' ? 120 : 0;
-    const earned = Math.max(10, Math.floor(maxTurn * 2) + Math.floor(totalRevenue / 500) + days * 5 + winBonus);
+    const baseEarned = Math.max(10, Math.floor(maxTurn * 2) + Math.floor(totalRevenue / 500) + days * 5 + winBonus);
+    const rank = clampExamRank(state.examRank || 0);
+    const earned = Math.round(baseEarned * (1 + 0.10 * rank));
     const meta = loadMetaState();
     meta.legacyPoints += earned;
     meta.totalEarned += earned;
     meta.runsCompleted += 1;
+    let newlyUnlockedRank = null;
     if (state.finishOutcome === 'win') {
       const fid = FURNACE_TYPE_IDS.has(state.furnaceType) ? state.furnaceType : 'standard';
       meta.furnaceWins = meta.furnaceWins && typeof meta.furnaceWins === 'object' ? meta.furnaceWins : {};
       meta.furnaceWins[fid] = (meta.furnaceWins[fid] || 0) + 1;
+      meta.furnaceMaxRank = meta.furnaceMaxRank && typeof meta.furnaceMaxRank === 'object' ? meta.furnaceMaxRank : {};
+      const prevMax = Number.isFinite(meta.furnaceMaxRank[fid]) ? meta.furnaceMaxRank[fid] : -1;
+      meta.furnaceMaxRank[fid] = Math.max(prevMax, rank);
+      if (rank >= meta.maxUnlockedRank && meta.maxUnlockedRank < EXAM_RANK_MAX) {
+        meta.maxUnlockedRank = Math.min(EXAM_RANK_MAX, rank + 1);
+        newlyUnlockedRank = meta.maxUnlockedRank;
+        state.newlyUnlockedRank = newlyUnlockedRank;
+      }
     }
     saveMetaState(meta);
     const totalWins = getTotalFurnaceWins(meta);
@@ -5364,6 +5437,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (totalWins >= 1 || (state.stats?.totalRevenue || 0) >= 15000) unlockMetaFurnace('merchant');
     if (totalWins >= 2 || (state.finishOutcome === 'win' && Boolean(state.finishWithCraft))) unlockMetaFurnace('artificer');
     if (totalWins >= 3 || (state.finishOutcome === 'win' && (state.rushCount || 0) >= 3)) unlockMetaFurnace('talisman');
+    if (newlyUnlockedRank !== null) {
+      showToast(`进阶解锁：已开启 ${newlyUnlockedRank} 阶考级`);
+    }
     state.legacyAwarded = true;
     state.legacyEarnedThisRun = earned;
     return { earned, total: meta.legacyPoints };
@@ -5624,7 +5700,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     } catch (_) {}
   }
 
-  function nextRentInfo(day) {
+  function nextRentInfo(day, st = state) {
     if (day > 18) {
       return { targetDay: null, daysLeft: null, amount: 0, noMoreRent: true };
     }
@@ -5632,7 +5708,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (!targetDay) {
       return { targetDay: null, daysLeft: null, amount: 0, noMoreRent: true };
     }
-    const amount = RENT_SCHEDULE[targetDay] || 0;
+    const targetState = (st && typeof st === 'object') ? st : state;
+    const rank = clampExamRank(targetState?.examRank || 0);
+    const mult = rank >= 8 ? 1.25 : rank >= 1 ? 1.15 : 1;
+    const amount = Math.round((RENT_SCHEDULE[targetDay] || 0) * mult);
     return { targetDay, daysLeft: targetDay - day, amount, noMoreRent: false };
   }
 
@@ -5640,9 +5719,20 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return ({ warm: '热性', cool: '寒性', neutral: '平性' })[nature] || '';
   }
 
+  function formatFinalRequirementText(req) {
+    const parts = [`单枚 ${req.minTurn} 转以上，或单枚药力达 ${req.minPotency} 以上`];
+    if (req.requireCraft) parts.push('须为丹器');
+    else if (req.requiredNature) parts.push(`须为${natureName(req.requiredNature)}丹药`);
+    if (req.cleanOrPotency) parts.push(`若带伤痕须达 ${req.cleanOrPotency} 药力`);
+    return parts.join('；');
+  }
+
   function formatCustomerDetail(c) {
     if (!c) return '';
-    if (c.kind === 'final') return `终考交付：需单枚 ${c.minTurn} 转以上，或单枚药力达 ${c.minValue} 以上的长生仙丹。`;
+    if (c.kind === 'final') {
+      const req = getFinalRequirements(state);
+      return `终考交付：需${formatFinalRequirementText(req)}的长生仙丹。`;
+    }
     if (c.kind === 'treasure') {
       if (c.isToolShop) return '高价法器行商：明码标价售卖 3 件常驻法器，可现钱全款购买，或任选 1 颗成品丹按全额市价抵价。';
       return `换宝客：交付 ${c.minTurn} 转及以上丹药，可三选一换取常驻法器。`;
@@ -6039,12 +6129,20 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         fulfilled: false
       });
     }
-    if (day === 21) list.unshift({
-      cid: 'imperial-final', name: '宫廷使者', portrait: COMMON_CUSTOMERS[0].portrait,
-      noteStyle: COMMON_CUSTOMERS[0].note, kind: 'final',
-      tag: `长生仙丹 · ${FINAL_TURN_REQ}转以上 或 药力${FINAL_POTENCY_REQ}以上`, nature: null,
-      minValue: FINAL_POTENCY_REQ, minTurn: FINAL_TURN_REQ, bonusRate: 0, fulfilled: false
-    });
+    if (day === 21) {
+      const finalReq = getFinalRequirements(extraOpts?.examState || state);
+      const extraTags = [];
+      if (finalReq.requireCraft) extraTags.push('须丹器');
+      else if (finalReq.requiredNature) extraTags.push(`须${natureName(finalReq.requiredNature)}`);
+      if (finalReq.cleanOrPotency) extraTags.push(`带伤痕须${finalReq.cleanOrPotency}药力`);
+      list.unshift({
+        cid: 'imperial-final', name: '宫廷使者', portrait: COMMON_CUSTOMERS[0].portrait,
+        noteStyle: COMMON_CUSTOMERS[0].note, kind: 'final',
+        tag: `长生仙丹 · ${finalReq.minTurn}转以上 或 药力${finalReq.minPotency}以上${extraTags.length ? `（${extraTags.join('·')}）` : ''}`,
+        nature: finalReq.requiredNature || null,
+        minValue: finalReq.minPotency, minTurn: finalReq.minTurn, bonusRate: 0, fulfilled: false
+      });
+    }
     const hasVipToken = extraOpts?.hasVipToken !== undefined
       ? !!extraOpts.hasVipToken
       : Boolean(state && hasTool('vip_token'));
@@ -6085,7 +6183,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return sortCustomerQueue(list);
   }
 
-  function newGameState(skipTutorial = false, furnaceType = null) {
+  function newGameState(skipTutorial = false, furnaceType = null, examRank = null) {
     if (typeof window !== 'undefined' && window.OpeningSequence && typeof window.OpeningSequence.reset === 'function') {
       window.OpeningSequence.reset();
     }
@@ -6096,6 +6194,16 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     } else if (typeof meta.selectedFurnaceId === 'string' && meta.unlockedFurnaces.includes(meta.selectedFurnaceId)) {
       resolvedFurnaceType = meta.selectedFurnaceId;
     }
+    let resolvedExamRank = 0;
+    if (examRank != null && examRank !== '' && Number.isFinite(Number(examRank))) {
+      resolvedExamRank = clampExamRank(examRank, EXAM_RANK_MAX);
+    } else {
+      resolvedExamRank = clampExamRank(meta.selectedRank, meta.maxUnlockedRank);
+    }
+    const finalRequireCraft = resolvedExamRank >= 5 && resolvedFurnaceType === 'artificer';
+    const finalRequiredNature = (resolvedExamRank >= 5 && !finalRequireCraft)
+      ? (Math.random() < 0.5 ? 'warm' : 'cool')
+      : null;
     const tutorialActive = !skipTutorial;
     const market = createDailyMarket(1, tutorialActive);
     const tomorrowMarket = createDailyMarket(2, false);
@@ -6110,6 +6218,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return {
       version: 4,
       furnaceType: resolvedFurnaceType,
+      examRank: resolvedExamRank,
+      finalRequiredNature,
+      finalRequireCraft,
+      newlyUnlockedRank: null,
       newlyUnlockedFurnaces: [],
       finishWithCraft: false,
       view: 'furnace',
@@ -6268,6 +6380,20 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         if (raw.legacyAwarded === undefined) raw.legacyAwarded = !!raw.finished;
         if (!Number.isFinite(raw.legacyEarnedThisRun)) raw.legacyEarnedThisRun = 0;
         raw.furnaceType = (typeof raw.furnaceType === 'string' && FURNACE_TYPE_IDS.has(raw.furnaceType)) ? raw.furnaceType : 'standard';
+        raw.examRank = clampExamRank(raw.examRank, EXAM_RANK_MAX);
+        if (raw.finalRequireCraft === undefined) {
+          raw.finalRequireCraft = raw.examRank >= 5 && raw.furnaceType === 'artificer';
+        } else {
+          raw.finalRequireCraft = Boolean(raw.finalRequireCraft);
+        }
+        if (raw.examRank >= 5 && !raw.finalRequireCraft) {
+          raw.finalRequiredNature = (raw.finalRequiredNature === 'warm' || raw.finalRequiredNature === 'cool')
+            ? raw.finalRequiredNature
+            : 'warm';
+        } else {
+          raw.finalRequiredNature = null;
+        }
+        if (raw.newlyUnlockedRank === undefined) raw.newlyUnlockedRank = null;
         if (!Array.isArray(raw.newlyUnlockedFurnaces)) raw.newlyUnlockedFurnaces = [];
         if (raw.finishWithCraft === undefined) raw.finishWithCraft = false;
         const legacyTopRitual = Number.isFinite(raw.ritualCharge) ? Math.min(getRitualChargeMax(raw), Math.max(0, Math.floor(raw.ritualCharge))) : 0;
@@ -6745,8 +6871,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const base = Math.round(primer.baseCost * repDisc * chDisc * scaleDisc);
     let cost = tier === 'heavy' ? Math.round(base * 4.2) : base;
     if (tier === 'heavy') {
-      const extraHeavy = Math.max(0, (state.heavyStartsToday || 0) - 1);
-      if (extraHeavy > 0) cost = Math.round(cost * (1 + 0.30 * extraHeavy));
+      const rank = clampExamRank(state.examRank || 0);
+      const extraHeavy = rank >= 2
+        ? Math.max(0, state.heavyStartsToday || 0)
+        : Math.max(0, (state.heavyStartsToday || 0) - 1);
+      const surchargeRate = rank >= 2 ? 0.40 : 0.30;
+      if (extraHeavy > 0) cost = Math.round(cost * (1 + surchargeRate * extraHeavy));
     }
     const discount = tier === 'heavy' ? state.heavyDiscount : state.regularDiscount;
     return Math.max(1, cost - (discount || 0));
@@ -6758,8 +6888,38 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return Math.round((pill.value || 0) + (pill.yuanBonus || 0));
   }
 
-  function isFinalQualified(pill) {
-    return !!(pill && ((pill.turn || 1) >= FINAL_TURN_REQ || pillPotency(pill) >= FINAL_POTENCY_REQ));
+  function getFinalRequirements(st = state) {
+    const targetState = (st && typeof st === 'object') ? st : state;
+    const rank = clampExamRank(targetState?.examRank || 0);
+    let minTurn = FINAL_TURN_REQ;
+    let minPotency = FINAL_POTENCY_REQ;
+    let cleanOrPotency = null;
+    if (rank >= 8) {
+      minTurn = 75;
+      minPotency = 320000;
+      cleanOrPotency = 350000;
+    } else if (rank >= 7) {
+      minTurn = 72;
+      minPotency = 280000;
+    } else if (rank >= 3) {
+      minTurn = 68;
+      minPotency = 225000;
+    }
+    const requireCraft = rank >= 5 && targetState?.furnaceType === 'artificer';
+    const requiredNature = (rank >= 5 && !requireCraft) ? (targetState?.finalRequiredNature || 'warm') : null;
+    return { minTurn, minPotency, requiredNature, requireCraft, cleanOrPotency };
+  }
+
+  function isFinalQualified(pill, st = state) {
+    if (!pill) return false;
+    const targetState = (st && typeof st === 'object') ? st : state;
+    const req = getFinalRequirements(targetState);
+    if (req.requireCraft && !pill.craftKind) return false;
+    if (req.requiredNature && pill.nature !== req.requiredNature) return false;
+    if (req.cleanOrPotency && (pill.scars || 0) > 0) {
+      return pillPotency(pill) >= req.cleanOrPotency;
+    }
+    return (pill.turn || 1) >= req.minTurn || pillPotency(pill) >= req.minPotency;
   }
 
   function computeProbs(pill) {
@@ -6783,6 +6943,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (hasTool('talisman_bell') && (pill.ritualCharge || 0) > 0) explode *= Math.max(0.1, 1 - 0.02 * Math.min(getRitualChargeMax(state), pill.ritualCharge || 0));
     if (state.furnaceType === 'fierce') explode *= 1.25;
     if (state.furnaceType === 'talisman' && !(pill.ritualSafe > 0)) explode *= 1.12;
+    if (clampExamRank(state.examRank || 0) >= 4 && (pill.turn || 1) >= 25) explode *= 1.10;
     if (pill.sparkShield) explode *= 0.50;
     if ((pill.scarBladePenaltySteps || 0) > 0 && (pill.scarBladePenaltyLayers || 0) > 0) {
       explode *= 1 + 0.02 * Math.min(4, pill.scarBladePenaltyLayers);
@@ -6850,9 +7011,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     const scarBonus = pill.proto === 'crack' && (pill.scars || 0) > 0 ? 0.12 * pill.scars : 0;
     const rawMarketBonus = marketMatched ? (state.market?.bonus || 0) * (state.furnaceType === 'merchant' ? 1.5 : 1) : 0;
-    const marketBonus = (ordinarySale && hasTool('market_bell'))
+    let marketBonus = (ordinarySale && hasTool('market_bell'))
       ? (marketMatched ? rawMarketBonus * 2 : 0.05)
       : rawMarketBonus;
+    const examRank = clampExamRank(state.examRank || 0);
+    if (ordinarySale && examRank >= 6 && marketMatched) {
+      marketBonus += 0.10;
+    }
     const custBonus = customer ? (customer.bonusRate ?? Math.max(0, (customer.bonusMult || 1) - 1)) : (pill.rackBidBonus || 0);
     const addBonus = toolBonus + scarBonus + marketBonus + custBonus;
     const baseRepMult = repTierInfo(state.rep).mult;
@@ -6860,6 +7025,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     let total = Math.round(effectiveGross * (1 + addBonus) * repMult);
     if (state.furnaceType === 'artificer' && !pill.craftKind) {
+      total = Math.round(total * 0.90);
+    }
+    if (ordinarySale && examRank >= 6 && !marketMatched && customer.kind !== 'milestone') {
       total = Math.round(total * 0.90);
     }
     if (ordinarySale) {
@@ -7025,7 +7193,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       : Math.round((tier === 'free_grass' ? 14 : 24 * primerPotencyMult) * talismanMult * metaPotMult);
     if (state.runMetrics) {
       state.runMetrics.furnaceStarts = (state.runMetrics.furnaceStarts || 0) + 1;
-      if (tier === 'heavy' && (state.heavyStartsToday || 0) >= 2) {
+      const surchargeThreshold = clampExamRank(state.examRank || 0) >= 2 ? 1 : 2;
+      if (tier === 'heavy' && (state.heavyStartsToday || 0) >= surchargeThreshold) {
         state.runMetrics.heavySurchargeCount = (state.runMetrics.heavySurchargeCount || 0) + 1;
       }
     }
@@ -8493,7 +8662,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const bought = Math.max(0, state?.toolsBoughtCount || 0);
     const escalation = 1 + 0.35 * bought;
     const discountMult = 1 - 0.05 * getMetaLevel('tool_discount');
-    let price = Math.max(100, Math.round((base * escalation * discountMult) / 100) * 100);
+    const rankMult = clampExamRank(state?.examRank || 0) >= 7 ? 1.15 : 1;
+    let price = Math.max(100, Math.round((base * escalation * discountMult * rankMult) / 100) * 100);
     if (state && hasTool('abacus_jade')) {
       price = Math.max(1, Math.floor(price * 0.88));
     }
@@ -9400,10 +9570,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     }
 
     let imperialNotice = '';
+    const finalReq = getFinalRequirements(state);
+    const finalReqText = formatFinalRequirementText(finalReq);
     if (state.day === 12) {
       state.imperialPrepSeen = true;
       imperialNotice = NOTICE_TEXT_EMPEROR;
-      const detailNote = `${NOTICE_TEXT_EMPEROR}（终考门槛：第 21 天单枚 ${FINAL_TURN_REQ} 转以上，或单枚药力达 ${FINAL_POTENCY_REQ} 以上）`;
+      const detailNote = `${NOTICE_TEXT_EMPEROR}（终考门槛：第 21 天${finalReqText}）`;
       state.banners.push({
         id: 'imperial-prep-12',
         speaker: '丹会执事',
@@ -9414,7 +9586,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       });
       playTone('inspector_warn');
     } else if (state.day === 18) {
-      imperialNotice = `宫使传下明话：第21天末位御使亲收长生仙丹，须单枚达 ${FINAL_TURN_REQ} 转以上，或单枚药力达 ${FINAL_POTENCY_REQ} 以上，满足其一即可交旨。`;
+      imperialNotice = `宫使传下明话：第21天末位御使亲收长生仙丹，须${finalReqText}，满足即可交旨。`;
       state.banners.push({
         id: 'imperial-notice-18',
         speaker: '宫廷传讯',
@@ -9456,7 +9628,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     let imperialCountdownNotice = '';
     if (settledDay === 18) {
-      imperialCountdownNotice = `第 19–21 天免租冲仙丹 · 距献丹截止剩 3 天（单枚 ${FINAL_TURN_REQ} 转以上，或单枚药力达 ${FINAL_POTENCY_REQ} 以上），第 21 天由京使验丹。`;
+      imperialCountdownNotice = `第 19–21 天免租冲仙丹 · 距献丹截止剩 3 天（${finalReqText}），第 21 天由京使验丹。`;
     }
 
     if (settledDay === 1) {
@@ -10070,6 +10242,17 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     );
     const hideTopbarDistractions = !!(state.tutorial?.active && ['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step));
     const activeFurnaceDef = state.furnaceType && state.furnaceType !== 'standard' ? getFurnaceDef(state.furnaceType) : null;
+    const activeExamRank = clampExamRank(state.examRank || 0);
+    const showRuleBadge = Boolean(activeFurnaceDef || activeExamRank > 0);
+    const ruleBadgeLabel = activeFurnaceDef && activeExamRank > 0
+      ? `${activeFurnaceDef.name}·${activeExamRank}阶`
+      : activeFurnaceDef
+        ? activeFurnaceDef.name
+        : `考级·${activeExamRank}阶`;
+    const ruleBadgeTitle = [
+      activeFurnaceDef ? `${activeFurnaceDef.name}｜利：${activeFurnaceDef.pros}｜弊：${activeFurnaceDef.cons}` : '',
+      activeExamRank > 0 ? `${activeExamRank}阶 ${getExamRankDef(activeExamRank).name}（点击查看本局规则）` : ''
+    ].filter(Boolean).join('\n');
 
     topbar.innerHTML = `
       <div class="fs-nav-group fs-nav-tabs" role="tablist" aria-label="主界面切换">
@@ -10081,7 +10264,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         </button>
       </div>
       <div class="fs-top-stats">
-        ${activeFurnaceDef ? `<button type="button" class="fs-stat-chip fs-furnace-badge" id="btnFurnaceBadge" title="${esc(`${activeFurnaceDef.name}｜利：${activeFurnaceDef.pros}｜弊：${activeFurnaceDef.cons}`)}">${esc(activeFurnaceDef.name)}</button>` : ''}
+        ${showRuleBadge ? `<button type="button" class="fs-stat-chip fs-furnace-badge" id="btnFurnaceBadge" title="${esc(ruleBadgeTitle)}">${esc(ruleBadgeLabel)}</button>` : ''}
         <span class="fs-stat-chip is-day-rent ${rentUrgent ? 'is-rent-today' : ''}" title="当前天数与交租/验丹倒计时">${stageChipText}</span>
         <span class="fs-stat-chip is-coin" title="现有铜钱"><i class="fs-stat-ico ico-coin" aria-hidden="true"></i><strong data-coin-value>${state.coins}</strong>文${state.debtCoins ? `<em class="fs-debt-tag">欠${state.debtCoins}</em>` : ''}</span>
         <span class="fs-stat-chip is-rep" title="丹坊名望（只升不降，提升售价、灵材折扣与豪客到访）"><i class="fs-stat-ico ico-rep" aria-hidden="true"></i>名望<strong>${state.rep}/10</strong></span>
@@ -10686,9 +10869,19 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           if (pillIsFinal) return '';
           let targetGapLine = '';
           if (state.day >= 19) {
-            const turnDiff = Math.max(0, FINAL_TURN_REQ - (pill.turn || 1));
-            const potDiff = Math.max(0, FINAL_POTENCY_REQ - pillPotency(pill));
-            targetGapLine = `距长生仙丹（任一达标）：差 ${turnDiff} 转 或 药力差 ${potDiff}`;
+            const req = getFinalRequirements(state);
+            if (req.requireCraft && !pill.craftKind) {
+              targetGapLine = '终考须交丹器（当前炉内为普通丹药）';
+            } else if (req.requiredNature && pill.nature !== req.requiredNature) {
+              targetGapLine = `终考须交${natureName(req.requiredNature)}丹药（当前为${natureName(pill.nature) || '平性'}）`;
+            } else if (req.cleanOrPotency && (pill.scars || 0) > 0) {
+              const cleanDiff = Math.max(0, req.cleanOrPotency - pillPotency(pill));
+              targetGapLine = `带伤痕须宗师药力达标：药力差 ${cleanDiff}`;
+            } else {
+              const turnDiff = Math.max(0, req.minTurn - (pill.turn || 1));
+              const potDiff = Math.max(0, req.minPotency - pillPotency(pill));
+              targetGapLine = `距长生仙丹（任一达标）：差 ${turnDiff} 转 或 药力差 ${potDiff}`;
+            }
           }
           if (!targetGapLine) {
             const ms = state.customers.find(c => !c.fulfilled && !c.breached && c.kind === 'milestone' && (!c.nature || c.nature === pill.nature) && (pill.turn || 1) < (c.minTurn || 1));
@@ -10764,8 +10957,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const regCost = effectivePrimerPrice(selected, 'regular');
     const grassUsed = state.freeGrassUsedDay === state.day;
     const isBroke = state.coins < regCost;
-    const heavyFlatLeft = Math.max(0, 2 - (state.heavyStartsToday || 0));
-    const heavySurchargePct = 30 * Math.max(0, (state.heavyStartsToday || 0) - 1);
+    const rankForHeavy = clampExamRank(state.examRank || 0);
+    const heavyFlatLeft = Math.max(0, (rankForHeavy >= 2 ? 1 : 2) - (state.heavyStartsToday || 0));
+    const heavySurchargePct = rankForHeavy >= 2
+      ? 40 * Math.max(0, state.heavyStartsToday || 0)
+      : 30 * Math.max(0, (state.heavyStartsToday || 0) - 1);
     const showDay1Gift = state.day === 2 && !state.day1AdToolClaimed && !state.finished;
     const activeDemands = state.customers.filter(c => !c.fulfilled && !c.breached && c.kind !== 'notice');
     const demandSummaryText = (() => {
@@ -12274,14 +12470,26 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     if (modal.type === 'furnace-info') {
       const fDef = getFurnaceDef(state.furnaceType);
+      const examRank = clampExamRank(state.examRank || 0);
+      const rankDef = getExamRankDef(examRank);
+      const rankEffects = getActiveExamRankEffects(examRank);
+      const finalReq = getFinalRequirements(state);
       el.innerHTML = `
         <div class="fs-dock-head">
-          <h2>${esc(fDef.name)} <em class="fs-note-seal">${esc(fDef.tag)}</em></h2>
+          <h2>本局规则 · ${esc(fDef.name)}${examRank > 0 ? ` · ${examRank}阶` : ''}</h2>
           <button type="button" class="fs-btn-sm" id="btnCloseFurnaceInfo">合上 ×</button>
         </div>
         <div class="fs-receipt-box" style="margin-top:10px;text-align:left;line-height:1.6;">
-          <div><strong>正面特性：</strong>${esc(fDef.pros)}</div>
-          <div style="margin-top:6px;"><strong>对应代价：</strong>${esc(fDef.cons)}</div>
+          <div><strong>丹炉：</strong>${esc(fDef.name)} <em class="fs-note-seal">${esc(fDef.tag)}</em></div>
+          <div style="margin-top:4px;"><strong>正面特性：</strong>${esc(fDef.pros)}</div>
+          <div style="margin-top:4px;"><strong>对应代价：</strong>${esc(fDef.cons)}</div>
+        </div>
+        <div class="fs-receipt-box fs-rank-info-box" style="margin-top:8px;text-align:left;line-height:1.6;">
+          <div><strong>当前考级：</strong>${examRank} 阶 · ${esc(rankDef.name)}${examRank > 0 ? `（传承点 +${examRank * 10}%）` : ''}</div>
+          ${rankEffects.length > 0
+            ? `<ul class="fs-rank-effect-list">${rankEffects.map(eff => `<li><strong>${eff.rank}阶 ${esc(eff.name)}：</strong>${esc(eff.summary)}</li>`).join('')}</ul>`
+            : '<div style="margin-top:4px;">无额外考级压迫。</div>'}
+          <div style="margin-top:6px;"><strong>终考要求：</strong>${esc(formatFinalRequirementText(finalReq))}</div>
         </div>
         <div class="fs-choice-list" style="margin-top:10px;">
           <button type="button" id="btnCloseFurnaceInfoBottom">知道了</button>
@@ -12298,6 +12506,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       const slotCost = state.slots < slotCap ? SLOT_EXPANSION_COSTS[state.slots] : null;
       const slotLocked6 = getMetaLevel('slot6_unlock') < 1 && state.slots >= slotCap;
       const nextUnlockCap = slotCap + 1;
+      const nextUnlockCostText = (SLOT_EXPANSION_COSTS[slotCap] || 12000).toLocaleString('en-US');
       const speedCost = state.upgrades.furnaceSpeed < 1 ? 260 : null;
       const plaqueCost = state.upgrades.plaque < 2 ? (state.upgrades.plaque === 0 ? 220 : 520) : null;
       const channelCost = state.upgrades.channel < 3 ? [160, 320, 480][state.upgrades.channel] : null;
@@ -12322,7 +12531,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <div class="fs-choice-list">
           <div class="fs-upgrade-group-title">一 · 丹炉与法器槽</div>
           <div class="fs-upgrade-row">
-            <div><strong class="fs-num">常驻法器槽（${state.slots}/${slotCap}）</strong><small>${slotLocked6 ? `可在「丹坊传承」中解锁第 ${nextUnlockCap} 槽扩建许可（局内售价 12,000 文）` : '多放一件法器在炉旁生效，无需来回换装'}</small></div>
+            <div><strong class="fs-num">常驻法器槽（${state.slots}/${slotCap}）</strong><small>${slotLocked6 ? `可在「丹坊传承」中解锁第 ${nextUnlockCap} 槽扩建许可（局内售价 ${nextUnlockCostText} 文）` : '多放一件法器在炉旁生效，无需来回换装'}</small></div>
             <button type="button" class="fs-upgrade-btn fs-num ${slotCost !== null && state.coins >= slotCost ? 'fs-btn-gold' : ''}" data-up="slot" ${slotCost === null || state.coins < slotCost ? 'disabled' : ''}>${slotCost === null ? (slotLocked6 ? `传承解锁${nextUnlockCap}槽` : `已满${slotCap}槽`) : `${slotCost} 文`}</button>
           </div>
           <div class="fs-upgrade-row">
@@ -13001,6 +13210,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const hasEntry = !!document.getElementById('spotEntry');
     const unlockedNow = Array.isArray(state.newlyUnlockedFurnaces) ? state.newlyUnlockedFurnaces : [];
     const unlockedNames = unlockedNow.map(id => getFurnaceDef(id).name);
+    const runRank = clampExamRank(state.examRank || 0);
+    const unlockedRankNow = Number.isFinite(state.newlyUnlockedRank) && state.newlyUnlockedRank > 0 ? state.newlyUnlockedRank : null;
 
     main.innerHTML = `
       <div class="fs-modal fs-finish-card" style="margin:28px auto;text-align:center;">
@@ -13009,8 +13220,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <div class="fs-receipt-box fs-num">
           存活 <strong>第 ${state.day}/21 天</strong> · 最高转数 <strong>${maxTurn} 转</strong> · 累计售丹 <strong>${state.stats.sold} 枚</strong>
           <br>常驻法器 <strong>${state.equipped.length}/${state.slots} 件</strong> · 最终名望 <strong>${state.rep}/10</strong> · 结余铜钱 <strong>${state.coins} 文</strong>
-          <br>本局获得传承点 <strong>+${legacyInfo.earned}</strong> · 当前总传承点 <strong>${legacyInfo.total}</strong>
+          <br>本局获得传承点 <strong>+${legacyInfo.earned}</strong>${runRank > 0 ? `（${runRank}阶 +${runRank * 10}%）` : ''} · 当前总传承点 <strong>${legacyInfo.total}</strong>
         </div>
+        ${unlockedRankNow !== null ? `<div class="fs-furnace-unlock-banner fs-rank-unlock-banner">进阶解锁：已开启 <strong>${unlockedRankNow} 阶考级</strong>（${esc(getExamRankDef(unlockedRankNow).name)}）</div>` : ''}
         ${unlockedNames.length > 0 ? `<div class="fs-furnace-unlock-banner">解锁新丹炉：<strong>${esc(unlockedNames.join('、'))}</strong> · 下局开炉可选用</div>` : ''}
         ${state.equipped.length > 0 ? `<p class="fs-subtext">携炉法器：${state.equipped.map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、')}${getReserveTools().length > 0 ? ` · 备匣：${getReserveTools().map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、')}` : ''}</p>` : ''}
         ${epilogues.length > 0 ? `
@@ -13207,6 +13419,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     repTierInfo,
     getMeta: loadMetaState,
     getFurnaceDefs: () => FURNACE_TYPE_DEFS.map(d => ({ ...d })),
+    getExamRankDefs: () => EXAM_RANK_DEFS.map(d => ({ ...d })),
+    selectMetaRank,
+    getFinalRequirements,
+    nextRentInfo,
+    isFinalQualified,
     isFurnaceUnlocked,
     unlockMetaFurnace,
     selectMetaFurnace,
@@ -13229,13 +13446,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       selectedToolId = null;
       render();
     },
-    reset: (skip = true, furnaceType = 'standard') => {
+    reset: (skip = true, furnaceType = 'standard', examRank = 0) => {
       cancelPendingRefine();
       stopHoldRefine();
       resetJuiceEffects();
       lastRefineAppreciationMs = 0;
       clearToast();
-      state = newGameState(skip, furnaceType);
+      state = newGameState(skip, furnaceType, examRank);
       stockTab = 'materials';
       closeModal();
       openMenu = null;
@@ -13320,8 +13537,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         }
         const furnaceNavBtn = document.getElementById('spotFurnaceButton');
         if (furnaceNavBtn) {
-          const selDef = getFurnaceDef(loadMetaState().selectedFurnaceId);
-          furnaceNavBtn.textContent = `择炉·${selDef.name}`;
+          const meta = loadMetaState();
+          const selDef = getFurnaceDef(meta.selectedFurnaceId);
+          furnaceNavBtn.textContent = meta.selectedRank > 0
+            ? `择炉·${selDef.name}·${meta.selectedRank}阶`
+            : `择炉·${selDef.name}`;
         }
       } catch (_) {
         startButton.disabled = false;
@@ -13593,7 +13813,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       const furnaceBtn = document.createElement('button');
       furnaceBtn.type = 'button';
       furnaceBtn.id = 'spotFurnaceButton';
-      furnaceBtn.textContent = `择炉·${getFurnaceDef(loadMetaState().selectedFurnaceId).name}`;
+      {
+        const initMeta = loadMetaState();
+        const initName = getFurnaceDef(initMeta.selectedFurnaceId).name;
+        furnaceBtn.textContent = initMeta.selectedRank > 0 ? `择炉·${initName}·${initMeta.selectedRank}阶` : `择炉·${initName}`;
+      }
       entryNav.appendChild(sepF);
       entryNav.appendChild(furnaceBtn);
 
@@ -13606,23 +13830,28 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       const renderEntryFurnaceDialog = (confirmMode = false) => {
         const meta = loadMetaState();
         const selectedId = meta.selectedFurnaceId || 'standard';
+        const selectedRank = clampExamRank(meta.selectedRank, meta.maxUnlockedRank);
+        const rankDef = getExamRankDef(selectedRank);
+        const activeEffects = getActiveExamRankEffects(selectedRank);
         furnaceDialog.innerHTML = `
           <header>
             <h2>${confirmMode ? '择炉开坊' : '丹炉图册'}</h2>
             <button type="button" data-close>合上 ×</button>
           </header>
-          <p class="spot-legacy-sub">已解锁 ${meta.unlockedFurnaces.length}/${FURNACE_TYPE_DEFS.length} 座 · 当前选用：<strong>${esc(getFurnaceDef(selectedId).name)}</strong></p>
+          <p class="spot-legacy-sub">已解锁 ${meta.unlockedFurnaces.length}/${FURNACE_TYPE_DEFS.length} 座 · 当前选用：<strong>${esc(getFurnaceDef(selectedId).name)}</strong>${meta.maxUnlockedRank > 0 ? ` · 考级：<strong>${selectedRank}阶 ${esc(rankDef.name)}</strong>` : ''}</p>
           <div class="spot-furnace-list">
             ${FURNACE_TYPE_DEFS.map(f => {
               const unlocked = f.id === 'standard' || meta.unlockedFurnaces.includes(f.id);
               const selected = unlocked && selectedId === f.id;
               const wins = meta.furnaceWins?.[f.id] || 0;
+              const maxRank = meta.furnaceMaxRank?.[f.id] || 0;
               return `
                 <button type="button" class="spot-furnace-card ${selected ? 'is-selected' : ''} ${!unlocked ? 'is-locked' : ''}" data-select-furnace="${f.id}" ${!unlocked ? 'disabled' : ''}>
                   <div class="spot-furnace-head">
                     <strong>${esc(f.name)}</strong>
                     <span class="spot-furnace-meta">
                       <em class="fs-note-seal">${esc(f.tag)}</em>
+                      ${maxRank > 0 ? `<em class="spot-furnace-rank fs-num">最高 ${maxRank} 阶</em>` : ''}
                       ${wins > 0 ? `<em class="spot-furnace-win fs-num">通关 ${wins}</em>` : ''}
                       ${selected ? '<em class="spot-furnace-cur">已选用</em>' : !unlocked ? '<em class="spot-furnace-lock">未解锁</em>' : ''}
                     </span>
@@ -13634,9 +13863,28 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               `;
             }).join('')}
           </div>
+          ${meta.maxUnlockedRank > 0 ? `
+            <div class="spot-rank-panel">
+              <div class="spot-rank-head">
+                <strong>进阶考级</strong>
+                <span class="spot-rank-bonus fs-num">传承点 +${selectedRank * 10}%</span>
+              </div>
+              <div class="spot-rank-stepper">
+                <button type="button" class="spot-rank-step-btn" id="btnRankPrev" aria-label="降低考级" ${selectedRank <= 0 ? 'disabled' : ''}>◀</button>
+                <div class="spot-rank-current">
+                  <strong class="fs-num">${selectedRank} 阶 · ${esc(rankDef.name)}</strong>
+                  <small class="fs-num">已解锁 0～${meta.maxUnlockedRank} 阶</small>
+                </div>
+                <button type="button" class="spot-rank-step-btn" id="btnRankNext" aria-label="提高考级" ${selectedRank >= meta.maxUnlockedRank ? 'disabled' : ''}>▶</button>
+              </div>
+              ${activeEffects.length > 0
+                ? `<ul class="spot-rank-effects">${activeEffects.map(eff => `<li><strong>${eff.rank}阶 ${esc(eff.name)}：</strong>${esc(eff.summary)}</li>`).join('')}</ul>`
+                : '<p class="spot-rank-none">常规规则，无额外考级压迫。</p>'}
+            </div>
+          ` : ''}
           ${confirmMode ? `
             <div class="spot-furnace-confirm-bar">
-              <button type="button" class="fs-btn-primary" id="btnConfirmStartFurnace">确认开炉 · ${esc(getFurnaceDef(selectedId).name)}</button>
+              <button type="button" class="fs-btn-primary" id="btnConfirmStartFurnace">确认开炉 · ${esc(getFurnaceDef(selectedId).name)}${selectedRank > 0 ? ` · ${selectedRank}阶` : ''}</button>
             </div>
           ` : ''}
         `;
@@ -13654,6 +13902,24 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               playTone('ui_deny');
             }
           });
+        });
+        furnaceDialog.querySelector('#btnRankPrev')?.addEventListener('click', () => {
+          if (selectMetaRank(selectedRank - 1)) {
+            playTone('ui_click');
+            updateEntry();
+            renderEntryFurnaceDialog(confirmMode);
+          } else {
+            playTone('ui_deny');
+          }
+        });
+        furnaceDialog.querySelector('#btnRankNext')?.addEventListener('click', () => {
+          if (selectMetaRank(selectedRank + 1)) {
+            playTone('ui_click');
+            updateEntry();
+            renderEntryFurnaceDialog(confirmMode);
+          } else {
+            playTone('ui_deny');
+          }
         });
         furnaceDialog.querySelector('#btnConfirmStartFurnace')?.addEventListener('click', () => {
           const cb = furnaceConfirmCallback;
@@ -13815,7 +14081,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (selectedSlotState === 'empty') {
         const meta = loadMetaState();
-        if (meta.unlockedFurnaces.length >= 2 && typeof openFurnaceDialog === 'function') {
+        if ((meta.unlockedFurnaces.length >= 2 || (meta.maxUnlockedRank || 0) >= 1) && typeof openFurnaceDialog === 'function') {
           openFurnaceDialog(launchEmptyNewRun);
           return;
         }

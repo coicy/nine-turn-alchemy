@@ -51,7 +51,7 @@ vm.createContext(runtime);
 vm.runInContext(source.slice(0, entry) + `
   render = renderModal = setTransientFeedback = showToast = playTone = triggerGuestBubble = clearToast = () => {};
   window.test = {
-    reset: (skip = true, furnaceType = 'standard') => { modal = null; adClaimPending = false; state = newGameState(skip, furnaceType); return state; },
+    reset: (skip = true, furnaceType = 'standard', examRank = 0) => { modal = null; adClaimPending = false; state = newGameState(skip, furnaceType, examRank); return state; },
     newGameState,
     state: () => state,
     start: startPill,
@@ -96,6 +96,11 @@ vm.runInContext(source.slice(0, entry) + `
     toolImagePath,
     getMeta: loadMetaState,
     getFurnaceDefs: () => FURNACE_TYPE_DEFS.map(d => ({ ...d })),
+    getExamRankDefs: () => EXAM_RANK_DEFS.map(d => ({ ...d })),
+    getActiveExamRankEffects: r => getActiveExamRankEffects(r).map(d => ({ ...d })),
+    selectMetaRank,
+    getFinalRequirements,
+    nextRentInfo,
     isFurnaceUnlocked,
     unlockMetaFurnace,
     selectMetaFurnace,
@@ -2703,6 +2708,219 @@ check('阶段3 双轨解锁：通关次数轨与特色打法轨均能解锁新�
     }
   }
   assert.equal(Array.from(game.getMeta().unlockedFurnaces).length, 5);
+});
+
+// ================= V226 阶段4 1～8 阶进阶考级 =================
+
+check('阶段4 考级定义完整性、旧档回填、老玩家自动解锁与选阶越界保护', () => {
+  const defs = Array.from(game.getExamRankDefs());
+  assert.equal(defs.length, 9, '应包含 0～8 共 9 个考级');
+  for (let r = 0; r <= 8; r++) {
+    assert.equal(defs[r].rank, r);
+    assert.ok(defs[r].name && defs[r].summary, `${r} 阶应有名称与简述`);
+  }
+
+  // 无存档时默认 0 阶且禁止选择 1 阶
+  game.clearMeta();
+  assert.equal(game.getMeta().maxUnlockedRank, 0);
+  assert.equal(game.getMeta().selectedRank, 0);
+  assert.equal(game.selectMetaRank(1), false);
+  assert.equal(game.selectMetaRank(-1), false);
+
+  // 老玩家已有 furnaceWins >= 1 但未记录 maxUnlockedRank 时自动解锁 1 阶
+  game.setStored('nta_spot_meta_v1', JSON.stringify({
+    version: 1, legacyPoints: 100, totalEarned: 100, runsCompleted: 1,
+    upgrades: {}, unlockedTools: [], unlockedFurnaces: ['standard', 'fierce'], selectedFurnaceId: 'standard',
+    furnaceWins: { standard: 1 }
+  }));
+  const legacyMeta = game.getMeta();
+  assert.equal(legacyMeta.maxUnlockedRank, 1, '老玩家有通关记录应自动解锁 1 阶');
+  assert.equal(game.selectMetaRank(1), true);
+  assert.equal(game.getMeta().selectedRank, 1);
+  assert.equal(game.selectMetaRank(2), false);
+
+  // 旧局内存档缺 examRank 等字段时回填 0
+  const oldRun = { version: 4, day: 6, coins: 300, rep: 2, rack: [], customers: [], equipped: [], reserve: [] };
+  game.setStored(game.saveSlotKey(), JSON.stringify(oldRun));
+  const loaded0 = game.loadState();
+  assert.equal(loaded0.examRank, 0);
+  assert.equal(loaded0.finalRequiredNature, null);
+  assert.equal(loaded0.finalRequireCraft, false);
+  assert.equal(loaded0.newlyUnlockedRank, null);
+
+  // 5 阶以上旧存档缺 finalRequiredNature 时回填 warm；玄铁器炉改为 finalRequireCraft
+  game.setStored(game.saveSlotKey(), JSON.stringify({ ...oldRun, examRank: 5, furnaceType: 'standard' }));
+  const loaded5 = game.loadState();
+  assert.equal(loaded5.finalRequiredNature, 'warm');
+  assert.equal(loaded5.finalRequireCraft, false);
+  game.setStored(game.saveSlotKey(), JSON.stringify({ ...oldRun, examRank: 5, furnaceType: 'artificer' }));
+  const loaded5Art = game.loadState();
+  assert.equal(loaded5Art.finalRequiredNature, null);
+  assert.equal(loaded5Art.finalRequireCraft, true);
+});
+
+check('阶段4 1阶铺租 +15% 与 8阶铺租 +25%（覆盖 1 阶，全部 6 期精确校验）', () => {
+  const rentDays = [3, 6, 9, 12, 15, 18];
+  const baseAmounts = [150, 380, 850, 1800, 5000, 11500];
+  game.reset(true, 'standard', 0);
+  rentDays.forEach((d, i) => assert.equal(game.nextRentInfo(d).amount, baseAmounts[i]));
+
+  game.reset(true, 'standard', 1);
+  rentDays.forEach((d, i) => assert.equal(game.nextRentInfo(d).amount, Math.round(baseAmounts[i] * 1.15), `1阶第${d}天铺租应+15%`));
+
+  game.reset(true, 'standard', 8);
+  rentDays.forEach((d, i) => assert.equal(game.nextRentInfo(d).amount, Math.round(baseAmounts[i] * 1.25), `8阶第${d}天铺租应+25%`));
+});
+
+check('阶段4 2阶紧料考：重料第 2 炉起按 +40% 加价', () => {
+  const s0 = game.reset(true, 'standard', 0);
+  s0.day = 4;
+  s0.heavyStartsToday = 0;
+  const flat0 = game.price('warm_wood', 'heavy');
+  s0.heavyStartsToday = 1;
+  assert.equal(game.price('warm_wood', 'heavy'), flat0, '0阶第2炉重料仍平价');
+
+  const s2 = game.reset(true, 'standard', 2);
+  s2.day = 4;
+  s2.heavyStartsToday = 0;
+  assert.equal(game.price('warm_wood', 'heavy'), flat0, '2阶第1炉重料平价');
+  s2.heavyStartsToday = 1;
+  assert.equal(game.price('warm_wood', 'heavy'), Math.round(flat0 * 1.40), '2阶第2炉重料应+40%');
+  s2.heavyStartsToday = 2;
+  assert.equal(game.price('warm_wood', 'heavy'), Math.round(flat0 * 1.80), '2阶第3炉重料应+80%');
+});
+
+check('阶段4 3/5/7/8阶终考门槛、指定药性、器炉丹器豁免与宗师双轨校验', () => {
+  // 3 阶：68 转 / 225,000 药力
+  const s3 = game.reset(true, 'standard', 3);
+  const req3 = game.getFinalRequirements(s3);
+  assert.equal(req3.minTurn, 68);
+  assert.equal(req3.minPotency, 225000);
+  assert.equal(game.isFinalQualified({ turn: 67, grossValue: 224999, nature: 'warm' }), false);
+  assert.equal(game.isFinalQualified({ turn: 68, grossValue: 1000, nature: 'warm' }), true);
+  assert.equal(game.isFinalQualified({ turn: 10, grossValue: 225000, nature: 'cool' }), true);
+
+  // 5 阶普通炉：锁定单一药性（按 Math.random() < 0.5 ? 'warm' : 'cool'）
+  values = [0.8];
+  const s5Cool = game.reset(true, 'standard', 5);
+  assert.equal(s5Cool.finalRequiredNature, 'cool');
+  assert.equal(s5Cool.finalRequireCraft, false);
+  assert.equal(game.isFinalQualified({ turn: 68, grossValue: 300000, nature: 'warm' }), false, '药性不符应拦截');
+  assert.equal(game.isFinalQualified({ turn: 68, grossValue: 1000, nature: 'cool' }), true, '药性匹配应放行');
+  // 验证数组回调传下标不会破坏判定
+  s5Cool.rack = [{ name: '错性丹', nature: 'warm', turn: 80, grossValue: 400000 }];
+  assert.equal(game.earlyFinalSubmit(), false);
+  s5Cool.rack = [{ name: '对性丹', nature: 'cool', turn: 68, grossValue: 1000 }];
+  assert.equal(s5Cool.rack.some(game.isFinalQualified), true);
+
+  // 5 阶玄铁器炉：豁免药性改为要求丹器
+  const s5Art = game.reset(true, 'artificer', 5);
+  assert.equal(s5Art.finalRequiredNature, null);
+  assert.equal(s5Art.finalRequireCraft, true);
+  assert.equal(game.isFinalQualified({ turn: 68, grossValue: 300000, nature: 'warm' }), false, '器炉5阶普通丹药应拦截');
+  assert.equal(game.isFinalQualified({ turn: 68, grossValue: 1000, nature: 'neutral', craftKind: 'bird' }), true, '器炉5阶丹器应放行');
+
+  // 7 阶：72 转 / 280,000 药力
+  values = [0.1];
+  const s7 = game.reset(true, 'standard', 7);
+  assert.equal(s7.finalRequiredNature, 'warm');
+  const req7 = game.getFinalRequirements(s7);
+  assert.equal(req7.minTurn, 72);
+  assert.equal(req7.minPotency, 280000);
+  assert.equal(game.isFinalQualified({ turn: 71, grossValue: 279999, nature: 'warm' }), false);
+  assert.equal(game.isFinalQualified({ turn: 72, grossValue: 1000, nature: 'warm' }), true);
+
+  // 8 阶宗师考：75 转 / 320,000 药力；带伤痕须 >= 350,000 药力
+  values = [0.1];
+  const s8 = game.reset(true, 'standard', 8);
+  const req8 = game.getFinalRequirements(s8);
+  assert.equal(req8.minTurn, 75);
+  assert.equal(req8.minPotency, 320000);
+  assert.equal(req8.cleanOrPotency, 350000);
+  assert.equal(game.isFinalQualified({ turn: 75, grossValue: 1000, nature: 'warm', scars: 0 }), true);
+  assert.equal(game.isFinalQualified({ turn: 75, grossValue: 349999, nature: 'warm', scars: 1 }), false, '带伤痕未达 350,000 药力应拦截');
+  assert.equal(game.isFinalQualified({ turn: 40, grossValue: 350000, nature: 'warm', scars: 2 }), true, '带伤痕达 350,000 药力应放行');
+});
+
+check('阶段4 4阶燥火考（25转起炸炉×1.10）与 6阶行市考（命中+10%/未命中-10%，贵客/终考豁免）', () => {
+  // 4 阶炸炉率
+  const s0 = game.reset(true, 'standard', 0);
+  s0.oldTalismanUsed = true;
+  s0.coins = 5000;
+  game.start('regular');
+  s0.furnace.turn = 24;
+  const base24 = game.risk(s0.furnace);
+  s0.furnace.turn = 25;
+  const base25 = game.risk(s0.furnace);
+
+  const s4 = game.reset(true, 'standard', 4);
+  s4.oldTalismanUsed = true;
+  s4.coins = 5000;
+  game.start('regular');
+  s4.furnace.turn = 24;
+  assert.ok(Math.abs(game.risk(s4.furnace) - base24) < 1e-9, '24 转不应触发燥火考');
+  s4.furnace.turn = 25;
+  assert.ok(Math.abs(game.risk(s4.furnace) - Math.min(0.85, base25 * 1.10)) < 1e-9, '25 转应触发炸炉率 ×1.10');
+  s4.furnace.ritualSafe = 3;
+  assert.equal(game.risk(s4.furnace), 0, '免炸冲刺期仍应为 0');
+
+  // 6 阶行情波动
+  const s6 = game.reset(true, 'standard', 6);
+  s6.rep = 1;
+  s6.market = { id: 'm_warm', bonus: 0.20, match: p => p.nature === 'warm' };
+  const warmPill = { name: '热丹', nature: 'warm', turn: 5, grossValue: 1000 };
+  const coolPill = { name: '寒丹', nature: 'cool', turn: 5, grossValue: 1000 };
+  const demandCust = { cid: 'd1', kind: 'demand', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false };
+  const msCust = { cid: 'm1', kind: 'milestone', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false };
+  assert.equal(game.quote(warmPill, demandCust), 1300, '6阶命中行情应在 +20% 基础上再 +10%');
+  assert.equal(game.quote(coolPill, demandCust), 900, '6阶未命中行情普通成交应 -10%');
+  assert.equal(game.quote(coolPill, msCust), 1000, '6阶未命中行情不应惩罚贵客');
+});
+
+check('阶段4 7阶御器考：法器进价上涨 +15% 且保持 100 文取整与玉算盘顺序', () => {
+  game.clearMeta();
+  game.reset(true, 'standard', 0);
+  assert.equal(game.getToolBuyPrice('stone'), 7500);
+  const s7 = game.reset(true, 'standard', 7);
+  assert.equal(game.getToolBuyPrice('stone'), Math.round((7500 * 1.15) / 100) * 100, '7阶 stone 进价应按 100 取整为 8600');
+  s7.counterTools = ['abacus_jade'];
+  assert.equal(game.getToolBuyPrice('stone'), Math.floor(8600 * 0.88), '玉算盘应在 100 文取整后打 88 折');
+});
+
+check('阶段4 逐阶通关解锁（0→1→…→8 封顶）、furnaceMaxRank 与传承点 +10%/阶', () => {
+  game.clearMeta();
+  // 先测 0 阶基础传承点
+  const baseWin = game.reset(true, 'standard', 0);
+  baseWin.day = 10;
+  baseWin.stats.maxTurn = 64;
+  baseWin.stats.totalRevenue = 10000;
+  baseWin.finished = true;
+  baseWin.finishOutcome = 'win';
+  const r0 = game.settleRunLegacyPoints();
+  assert.equal(baseWin.newlyUnlockedRank, 1);
+  assert.equal(game.getMeta().maxUnlockedRank, 1);
+  assert.equal(game.getMeta().furnaceMaxRank.standard, 0);
+
+  // 逐阶推进 1 -> 8
+  for (let rank = 1; rank <= 8; rank++) {
+    const sw = game.reset(true, rank === 8 ? 'fierce' : 'standard', rank);
+    sw.day = 10;
+    sw.stats.maxTurn = 64;
+    sw.stats.totalRevenue = 10000;
+    sw.finished = true;
+    sw.finishOutcome = 'win';
+    const res = game.settleRunLegacyPoints();
+    assert.equal(res.earned, Math.round(r0.earned * (1 + 0.10 * rank)), `${rank} 阶传承点应为 0 阶的 ×${(1 + 0.1 * rank).toFixed(1)}`);
+    if (rank < 8) {
+      assert.equal(sw.newlyUnlockedRank, rank + 1);
+      assert.equal(game.getMeta().maxUnlockedRank, rank + 1);
+      assert.equal(game.getMeta().furnaceMaxRank.standard, rank);
+    } else {
+      assert.equal(sw.newlyUnlockedRank, null, '8 阶封顶不再解锁 9 阶');
+      assert.equal(game.getMeta().maxUnlockedRank, 8);
+      assert.equal(game.getMeta().furnaceMaxRank.fierce, 8);
+    }
+  }
 });
 
 (async () => {

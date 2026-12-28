@@ -4909,3 +4909,20 @@ button.fs-proto-seal.is-tap {
   font-size: 13.5px;
   font-weight: 600;
 }
+
+.fs-rank-unlock-banner {
+  border-color: #a64628;
+  background: linear-gradient(180deg, #fdebd8 0%, #f4cfa9 100%);
+  color: #6b2410;
+}
+
+.fs-rank-effect-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #5a2a16;
+}
+.fs-rank-effect-list li + li {
+  margin-top: 2px;
+}
