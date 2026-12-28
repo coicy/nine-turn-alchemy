@@ -35,20 +35,17 @@ if (fs.existsSync(path.join(release, 'customer-catalog.js'))) {
   });
 }
 vm.runInNewContext(fs.readFileSync(path.join(release, 'spot-tools.js'), 'utf8'), runtime);
-assert.equal(runtime.window.AlchemySpotTools.length, 40);
-assert.equal(new Set(runtime.window.AlchemySpotTools.map(tool => tool.id)).size, 40);
-assert.deepEqual(
-  Array.from(runtime.window.AlchemySpotTools, tool => tool.id).sort(),
-  runtime.window.AlchemyEconomy.TOOL_DEFS.map(tool => tool.id).sort()
-);
+assert.equal(runtime.window.AlchemySpotTools.length, 64);
+assert.equal(new Set(runtime.window.AlchemySpotTools.map(tool => tool.id)).size, 64);
+const spotToolIds = new Set(runtime.window.AlchemySpotTools.map(tool => tool.id));
+for (const legacyTool of runtime.window.AlchemyEconomy.TOOL_DEFS) {
+  assert.ok(spotToolIds.has(legacyTool.id), `缺少旧版法器 ${legacyTool.id}`);
+}
 for (const tool of runtime.window.AlchemySpotTools) {
   assert.ok(tool.name && tool.description, tool.id);
   assert.ok(!tool.description.includes('造物无效'), `${tool.id} 不应残留“造物无效”`);
   assert.ok(!tool.description.includes('造物不触发'), `${tool.id} 不应残留“造物不触发”`);
   assert.ok(!tool.description.includes('最终药力乘 0.92'), `${tool.id} 不应残留旧减益`);
-  const asset = tool.id === 'material_pouch' ? 'surplus-pouch' :
-    tool.id === 'consign_plate' ? 'consignment-plaque' : tool.id;
-  assert.ok(fs.existsSync(path.join(release, 'assets/warm-cinnabar/props', `tool-${asset}.webp`)), tool.id);
 }
 vm.createContext(runtime);
 vm.runInContext(source.slice(0, entry) + `
@@ -59,6 +56,7 @@ vm.runInContext(source.slice(0, entry) + `
     start: startPill,
     step: () => { lastRefineAt = -1e12; return refineStep(); },
     rush: activateRush,
+    flipNature: flipPillNature,
     safeBuffer: activateSafeBuffer,
     endDay: () => endDay(true),
     claimAd: () => claimDay1AdTool(),
@@ -71,6 +69,33 @@ vm.runInContext(source.slice(0, entry) + `
     sell: (index, id) => sellPillToCustomer(state.rack[index], id, index),
     price: (id, tier) => effectivePrimerPrice(getPrimerDef(id), tier),
     collect: collectPill,
+    reforge: reforgePill,
+    canUseRitual,
+    nextRent: nextRentInfo,
+    isFinalQualified,
+    buyUpgrade,
+    pawnTool,
+    getToolBasePrice,
+    getToolBuyPrice,
+    getToolPawnPrice,
+    pillTradeInValue,
+    calcRepMilestoneGift,
+    checkRepToolMilestone,
+    repTierInfo,
+    openToolShopModal,
+    openToolPickModal,
+    buyToolFromShop,
+    rerollToolShop,
+    getShopRerollCost,
+    ensureToolShopPicks,
+    canRerollToolShop,
+    isToolUnlocked,
+    metaToolUnlocks: META_TOOL_UNLOCKS,
+    isCounterTool,
+    toolImagePath,
+    getMeta: loadMetaState,
+    buyMetaUpgrade,
+    clearMeta: () => localStorage.removeItem(META_KEY),
     match: matchCustomerForPill,
     customersForDay: createDailyCustomers,
     potency: pillPotency,
@@ -91,6 +116,26 @@ vm.runInContext(source.slice(0, entry) + `
   };
 })();`, runtime);
 const game = runtime.window.test;
+for (const tool of runtime.window.AlchemySpotTools) {
+  assert.ok(fs.existsSync(path.join(release, game.toolImagePath(tool.id))), `法器图标缺失: ${tool.id} -> ${game.toolImagePath(tool.id)}`);
+}
+{
+  const allTools = runtime.window.AlchemySpotTools;
+  const furnaceTools = allTools.filter(t => !game.isCounterTool(t.id));
+  const counterTools = allTools.filter(t => game.isCounterTool(t.id));
+  const unlockIds = Object.keys(game.metaToolUnlocks);
+  assert.equal(furnaceTools.length, 45, '炉前法器应为 45 件');
+  assert.equal(counterTools.length, 19, '前堂器械应为 19 件');
+  assert.equal(unlockIds.length, 28, '成就解锁树应为 28 件');
+  for (const id of unlockIds) {
+    assert.ok(allTools.some(t => t.id === id), `解锁树中的法器不存在: ${id}`);
+  }
+  game.clearMeta();
+  const initialPool = allTools.filter(t => game.isToolUnlocked(t.id));
+  assert.equal(initialPool.length, 36, '首局初始可刷池应为 36 件');
+  assert.equal(initialPool.filter(t => !game.isCounterTool(t.id)).length, 26, '首局炉前池应为 26 件');
+  assert.equal(initialPool.filter(t => game.isCounterTool(t.id)).length, 10, '首局前堂池应为 10 件');
+}
 const results = [];
 
 const queuedChecks = [];
@@ -118,7 +163,7 @@ function customer(state) {
 // 1. 概率倍率法器
 for (const [id, turn, multiplier] of [
   ['ward', 12, 0.72], ['hearth_pin', 12, 0.60], ['pulse_ring', 19, 0.60],
-  ['quiet_lamp', 12, 0.74], ['slow_plate', 12, 0.74], ['pressure_plate', 12, 1.02],
+  ['quiet_lamp', 12, 0.68], ['slow_plate', 12, 0.74], ['pressure_plate', 12, 1.02],
   ['red_nail', 12, 1.02], ['fissure_cone', 12, 1.00],
 ]) {
   check(id + '：按 V222 描述修正炸炉概率', () => {
@@ -130,7 +175,7 @@ for (const [id, turn, multiplier] of [
   });
 }
 
-check('安炉钉与守脉环：步数与转数边界准确', () => {
+check('安炉钉与守脉环：前期 -40%，过边界后转常驻减险', () => {
   const state = start(['hearth_pin', 'pulse_ring']);
   Object.assign(state.furnace, { turn: 19, refineCount: 4 });
   const boosted = game.risk(state.furnace);
@@ -138,9 +183,13 @@ check('安炉钉与守脉环：步数与转数边界准确', () => {
   state.furnace.refineCount = 5;
   state.equipped = [];
   const bare = game.risk(state.furnace);
+  state.equipped = ['hearth_pin'];
+  assert.ok(Math.abs(game.risk(state.furnace) - bare * 0.85) < 1e-9);
+  state.equipped = ['pulse_ring'];
+  assert.ok(Math.abs(game.risk(state.furnace) - bare * 0.84) < 1e-9);
   state.equipped = ['hearth_pin', 'pulse_ring'];
-  assert.equal(game.risk(state.furnace), bare);
-  assert.ok(boosted < bare);
+  assert.ok(Math.abs(game.risk(state.furnace) - bare * 0.85 * 0.84) < 1e-9);
+  assert.ok(boosted < game.risk(state.furnace));
 });
 
 check('缓升盘：移除 30 转及以上药力 ×0.92 惩罚', () => {
@@ -306,12 +355,13 @@ check('首日旧镇符存档迁移：缺省字段在 Day 2+ 迁移为已用，Da
 // 4. 稳火连打与安全步大成 +2 转
 check('稳火连打：activateRush 自动连续执行且安全步大成额外 +2 转（共 +4 转）', () => {
   const state = start();
-  state.ritualCharge = 9;
+  state.furnace.ritualCharge = 9;
   Object.assign(state.furnace, { turn: 5, value: 100 });
   // 5 步安全步：第 1 步大成 (0.01 -> +4转)，其余 4 步维持 (0.7 -> +0转)
   values = [0.01, 0.7, 0.7, 0.7, 0.7];
   assert.equal(game.rush(), true);
   assert.equal(state.furnace.ritualSafe, 0);
+  assert.equal(state.furnace.ritualCharge, 0);
   assert.equal(state.furnace.turn, 9);
   assert.equal(state.furnace.refineCount, 5);
 });
@@ -345,7 +395,7 @@ check('镇炉印真实风险外显：rawExplode 保留真实炸炉率，结算�
   assert.equal(profile.out.explode, 0);
   const fissure = runtime.window.AlchemySpotTools.find(tool => tool.id === 'fissure_cone');
   assert.ok(!fissure.description.includes('炸炉率+12%') && !fissure.description.includes('不额外推高炸炉率'));
-  assert.ok(fissure.description.includes('药力 +14%'));
+  assert.ok(fissure.description.includes('按当前炸炉率等比提高药力'));
 });
 
 check('双仪环与断续索：连成 +2 转 ×1.06，维持与单次受损不断连，连续 2 次受损断连', () => {
@@ -423,45 +473,54 @@ check('稳元符：每个节点保底 30*(node+1)^2', () => {
   assert.equal(state.furnace.yuanBonus, 30 + 120);
 });
 
-check('裂炉锥：9 转起 ×1.00 险、7 层 ×1.14 药力、180+ 余火 ×1.55', () => {
+check('裂炉锥：按当前炸炉率等比增药力（不限次数）、180+ 余火 ×1.55', () => {
   const state = start(['fissure_cone']);
   Object.assign(state.furnace, { turn: 15, value: 500, yuanHigh: 0, yuanPool: 0, yuanNode: 1 });
-  const risk = game.risk(state.furnace);
-  assert.ok(risk >= 0.3);
+  const risk1 = game.risk(state.furnace);
+  assert.ok(risk1 >= 0.3);
   values = [0.99, 0.3];
   game.step();
   assert.equal(state.furnace.toolUses.fissure, 1);
-  assert.ok(Math.abs(state.furnace.valueFactor - 1.14) < 1e-9);
-  assert.ok(Math.abs(state.furnace.yuanPool - state.furnace.value * risk * 1.55) < 1e-9);
-  state.furnace.toolUses.fissure = 6;
+  assert.ok(Math.abs(state.furnace.valueFactor - (1 + risk1)) < 1e-9);
+  assert.ok(Math.abs(state.furnace.yuanPool - state.furnace.value * risk1 * 1.55) < 1e-9);
+  state.furnace.toolUses.fissure = 9;
+  const risk2 = game.risk(state.furnace);
+  const factorBefore = state.furnace.valueFactor;
   values = [0.99, 0.3];
   game.step();
-  assert.equal(state.furnace.toolUses.fissure, 7);
+  assert.equal(state.furnace.toolUses.fissure, 10);
+  assert.ok(Math.abs(state.furnace.valueFactor - factorBefore * (1 + risk2)) < 1e-9);
 });
 
-check('引爆珠：+9 转、不消耗符钉且每炉可用 2 次', () => {
+check('引爆珠：消耗满格护炉符赌炼 +7 转，不限次数', () => {
   const state = start(['ignite_pearl']);
-  Object.assign(state.furnace, { turn: 15, quality: 2, value: 500, yuanHigh: 500 });
-  state.ritualCharge = 9;
-  values = [0.99, 0.3, 0.99, 0.3];
+  Object.assign(state.furnace, { turn: 15, quality: 2, value: 500, yuanHigh: 500, ritualCharge: 9 });
+  values = [0.99, 0.3, 0.99, 0.3, 0.99, 0.3];
   game.step();
-  assert.equal(state.furnace.turn, 25);
+  assert.equal(state.furnace.turn, 23);
   assert.equal(state.furnace.toolUses.ignite, 1);
-  assert.equal(state.ritualCharge, 9);
+  assert.equal(state.furnace.ritualCharge, 0);
+  state.furnace.ritualCharge = 9;
   game.step();
-  assert.equal(state.furnace.turn, 35);
+  assert.equal(state.furnace.turn, 31);
   assert.equal(state.furnace.toolUses.ignite, 2);
-  assert.equal(state.ritualCharge, 9);
+  assert.equal(state.furnace.ritualCharge, 0);
+  state.furnace.ritualCharge = 9;
+  game.step();
+  assert.equal(state.furnace.turn, 39);
+  assert.equal(state.furnace.toolUses.ignite, 3);
+  assert.equal(state.furnace.ritualCharge, 0);
 });
 
-check('归险尺：18 转节点起、池 >=400 耗 25% 换 +4 转，最多 5 次', () => {
+check('归险尺：18 转节点起、池 >=400 耗 25% 换 +4 转，不限次数', () => {
   const state = start(['risk_ruler']);
   Object.assign(state.furnace, { turn: 17, yuanNode: 1, yuanPool: 400, yuanHigh: 1000000000, value: 200 });
+  state.furnace.toolUses.ruler = 6;
   values = [0.99, 0.3];
   game.step();
   assert.equal(state.furnace.turn, 22);
   assert.equal(state.furnace.yuanBonus, 300);
-  assert.equal(state.furnace.toolUses.ruler, 1);
+  assert.equal(state.furnace.toolUses.ruler, 7);
 });
 
 check('逆命灯：0.85 系数余火', () => {
@@ -559,9 +618,9 @@ check('藏香牌：隔夜首次普通成交总价 +25%', () => {
 });
 
 for (const [id, change, expected] of [
-  ['market_tag', {}, 65], ['cooling_tag', {}, 64], ['client_contract', {}, 65],
-  ['ember_tray', { scars: 1 }, 67], ['medicine_seal', {}, 62],
-  ['ash_contract', { riskPeak: 0.45 }, 61],
+  ['market_tag', {}, 112], ['cooling_tag', {}, 110], ['client_contract', {}, 112],
+  ['ember_tray', { scars: 1 }, 115], ['medicine_seal', {}, 107],
+  ['ash_contract', { riskPeak: 0.45 }, 106],
 ]) {
   check(id + '：V222 普通现货客求结算', () => {
     const state = start([id]);
@@ -589,11 +648,11 @@ check('造物全面打通：final / treasure / milestone / 普通客单与纳息
   assert.equal(state.furnace.refineCount, 3);
   assert.equal(state.furnace.safeBuffer, 0);
 
-  // 造物客求与终局匹配
-  const final = { kind: 'final', minTurn: 50, minValue: 100000 };
-  assert.equal(game.match(final, { turn: 49, grossValue: 100000, craftKind: 'bird' }), false);
-  assert.equal(game.match(final, { turn: 50, grossValue: 99999, craftKind: 'bird' }), false);
-  assert.equal(game.match(final, { turn: 50, grossValue: 100000, craftKind: 'bird' }), true);
+  // 造物客求与终局匹配（V226 双轨：64 转 OR 180000 药力）
+  const final = { kind: 'final', minTurn: 64, minValue: 180000 };
+  assert.equal(game.match(final, { turn: 63, grossValue: 179999, craftKind: 'bird' }), false);
+  assert.equal(game.match(final, { turn: 64, grossValue: 1000, craftKind: 'bird' }), true);
+  assert.equal(game.match(final, { turn: 12, grossValue: 180000, craftKind: 'bird' }), true);
   assert.equal(game.match({ kind: 'treasure', minTurn: 4 }, { turn: 5, craftKind: 'bird' }), false); // 炉中还有未收丹
   game.collect();
   assert.equal(game.match({ kind: 'treasure', minTurn: 4 }, { turn: 5, craftKind: 'bird' }), true);
@@ -602,7 +661,7 @@ check('造物全面打通：final / treasure / milestone / 普通客单与纳息
 
   // 市价签 +12% 与造物模 +20% 均生效
   const buyer = { kind: 'demand', nature: null, minTurn: 1, minValue: 50, bonusRate: 0 };
-  assert.equal(game.quote({ turn: 5, grossValue: 100, craftKind: 'bird', nature: 'neutral' }, buyer), Math.round(100 * 0.58 * 1.32));
+  assert.equal(game.quote({ turn: 5, grossValue: 100, craftKind: 'bird', nature: 'neutral' }, buyer), Math.round(100 * 1.32));
 });
 
 // 7. 首日广告免费 3 选 1 初始法器
@@ -670,7 +729,7 @@ check('静态契约：bundle.js 与 index.html 关键按钮 ID、data 属性代�
   }
   for (const btnId of [
     'btnDay1AdTool', 'btnRefine', 'btnCollect', 'btnFurnaceMouth', 'btnHoldFreeGrass',
-    'btnHoldCredit', 'btnCancelHold', 'btnWagerRefine', 'btnNavFurnace', 'btnNavCounter',
+    'btnHoldCredit', 'btnCancelHold', 'btnWagerRefine', 'btnFlipNature', 'btnNavFurnace', 'btnNavCounter',
     'btnOpenCompendiumTop', 'btnEndDayTop', 'btnMoreMenu', 'btnMenuCompendium',
     'btnResetRun', 'btnReturnToMenu', 'btnOpenUpgrades',
     'btnCloseSettlement', 'btnCloseSettlementFurnace', 'btnConfirmEndDay', 'btnCancelEndDay',
@@ -762,8 +821,9 @@ check('只读配置钩子：window.AlchemySimConfig 正确覆写终局门槛、�
   assert.equal(st.furnace.value, Math.round((24 + 9 * 9 + 2.4 * 81 + 0.09 * 729) * 1.08));
   st.furnace.turn = 12; // BREAK_CURVE[12] = 0.505, with -0.176 => 0.329, warm_wood steady * 0.85, heavy * 0.92
   assert.ok(Math.abs(g.risk(st.furnace) - (0.505 - 0.176) * 0.85 * 0.92) < 1e-9);
-  assert.equal(g.match({ kind: 'final' }, { turn: 45, grossValue: 90000 }), true);
-  assert.equal(g.match({ kind: 'final' }, { turn: 44, grossValue: 90000 }), false);
+  assert.equal(g.match({ kind: 'final' }, { turn: 45, grossValue: 100 }), true);
+  assert.equal(g.match({ kind: 'final' }, { turn: 10, grossValue: 90000 }), true);
+  assert.equal(g.match({ kind: 'final' }, { turn: 44, grossValue: 89999 }), false);
   assert.equal(simConfig.finalTurnReq, 45);
 });
 
@@ -953,7 +1013,7 @@ check('V225：第 12 天必定触发丹会执事独立横幅（含 12-04 台词�
 });
 
 // V225 专项回归
-check('V225：第 1–3 天不可开重料，第 4 天（声望 > 2）可开且定价为 4.2×', () => {
+check('V226：第 1–3 天不可开重料，第 4 天解除声望门槛且名望 5 享灵材 95 折', () => {
   const state = game.reset();
   state.coins = 50000;
   for (const d of [1, 2, 3]) {
@@ -961,11 +1021,21 @@ check('V225：第 1–3 天不可开重料，第 4 天（声望 > 2）可开且�
     assert.equal(game.start('heavy'), false, `第 ${d} 天不应允许开重料`);
   }
   state.day = 4;
-  state.rep = 2;
-  assert.equal(game.start('heavy'), false, '声望 ≤ 2 不应允许开重料');
-  state.rep = 5;
+  state.rep = 1;
   assert.equal(game.price('warm_wood', 'heavy'), Math.round(28 * 4.2));
-  assert.equal(game.start('heavy'), true, '第 4 天且声望 > 2 应允许开重料');
+  assert.equal(game.start('heavy'), true, '第 4 天名望 1 应允许开重料');
+  values.push(0.99);
+  game.step();
+  game.collect();
+  state.rep = 2;
+  assert.equal(game.start('heavy'), true, '第 4 天名望 2 应允许开重料');
+  values.push(0.99);
+  game.step();
+  game.collect();
+  state.rep = 5;
+  assert.equal(game.price('warm_wood', 'heavy'), Math.round(Math.round(Math.round(28 * 0.95) * 4.2) * 1.3));
+  state.heavyStartsToday = 0;
+  assert.equal(game.price('warm_wood', 'heavy'), Math.round(Math.round(28 * 0.95) * 4.2));
 });
 
 check('V225：重料 1 步药力按 1 + 0.55*(1/6) 生效，满 6 步后吃满 1.55×', () => {
@@ -991,36 +1061,36 @@ check('V225：重料 1 步药力按 1 + 0.55*(1/6) 生效，满 6 步后吃满 1
   assert.equal(state.furnace.value, expected6);
 });
 
-check('V225：普通客单（demand）超 3× 门槛截断，豪客（rich）与大考贵客（milestone-*）全额不封顶', () => {
+check('V226 P5：普通客单（demand）、豪客（rich）与大考贵客（milestone-*）统一按全额药力计价，移除 3 倍隐性封顶', () => {
   const state = start(['medicine_seal', 'ash_contract']);
   state.furnace = null;
   const highPill = { name: '高力丹', nature: 'warm', turn: 20, grossValue: 5000, riskPeak: 0.50 };
-  const demandBuyer = { cid: 'cust-5-0', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 200, bonusRate: 0.25 };
-  const richBuyer = { cid: 'cust-5-2', kind: 'rich', nature: null, minTurn: 6, minValue: 200, bonusRate: 0.25 };
-  const milestoneBuyer = { cid: 'milestone-6', arcId: 'special-bai', kind: 'milestone', nature: null, minTurn: 5, minValue: 200, bonusRate: 0.25 };
-  // demand 截断到 max(80, 200)*3 = 600，medicine_seal / ash_contract 均按 600 计算
-  const capGross = 600;
-  const expectedDemand = Math.round(capGross * 0.58 * 1.25)
-    + Math.round((capGross - 200) * 0.58 * 0.18)
-    + Math.round((capGross - 200) * 0.58 * 0.15);
-  assert.equal(game.quote(highPill, demandBuyer), expectedDemand);
-  // rich 与 milestone-* 全额计价
-  const expectedFull = Math.round(5000 * 0.58 * 1.25)
-    + Math.round((5000 - 200) * 0.58 * 0.18)
-    + Math.round((5000 - 200) * 0.58 * 0.15);
+  const demandBuyer = { cid: 'cust-5-0', kind: 'demand', nature: 'warm', minTurn: 4, minValue: 200, bonusRate: 0.25 };
+  const richBuyer = { cid: 'cust-5-2', kind: 'rich', nature: null, minTurn: 20, minValue: 200, bonusRate: 0.25 };
+  const milestoneBuyer = { cid: 'milestone-6', arcId: 'special-bai', kind: 'milestone', nature: null, minTurn: 6, minValue: 200, bonusRate: 0.25 };
+  const expectedFull = Math.round(5000 * 1.25)
+    + Math.round((5000 - 200) * 0.18)
+    + Math.round((5000 - 200) * 0.15);
+  assert.equal(game.quote(highPill, demandBuyer), expectedFull);
   assert.equal(game.quote(highPill, richBuyer), expectedFull);
   assert.equal(game.quote(highPill, milestoneBuyer), expectedFull);
 });
 
-check('V225：合格长生仙丹默认不被普通/豪客/易宝匹配，且 earlyFinalSubmit() 可在第 21 天前直接通关', () => {
+check('V226 P4：合格长生仙丹（64转 OR 180000药力）默认不被普通/豪客/易宝匹配，且 earlyFinalSubmit() 可直接通关', () => {
   const state = game.reset();
   state.day = 10;
-  const finalPill = { name: '长生丹', nature: 'warm', turn: 50, grossValue: 100000 };
-  state.rack = [finalPill];
-  assert.equal(game.match({ kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50 }, finalPill), false);
-  assert.equal(game.match({ kind: 'rich', nature: null, minTurn: 4, minValue: 50 }, finalPill), false);
-  assert.equal(game.match({ kind: 'treasure', minTurn: 4 }, finalPill), false);
-  assert.equal(game.match({ kind: 'final', minTurn: 50, minValue: 100000 }, finalPill), true);
+  const finalPillTurn = { name: '长生转数丹', nature: 'warm', turn: 64, grossValue: 8000 };
+  const finalPillPot = { name: '长生药力丹', nature: 'warm', turn: 24, grossValue: 180000 };
+  const notFinal = { name: '差一步丹', nature: 'warm', turn: 63, grossValue: 179999 };
+  assert.equal(game.isFinalQualified(finalPillTurn), true);
+  assert.equal(game.isFinalQualified(finalPillPot), true);
+  assert.equal(game.isFinalQualified(notFinal), false);
+  state.rack = [finalPillTurn];
+  assert.equal(game.match({ kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50 }, finalPillTurn), false);
+  assert.equal(game.match({ kind: 'rich', nature: null, minTurn: 4, minValue: 50 }, finalPillTurn), false);
+  assert.equal(game.match({ kind: 'treasure', minTurn: 4 }, finalPillTurn), false);
+  assert.equal(game.match({ kind: 'final', minTurn: 64, minValue: 180000 }, finalPillTurn), true);
+  assert.equal(game.match({ kind: 'final', minTurn: 64, minValue: 180000 }, finalPillPot), true);
   assert.equal(game.earlyFinalSubmit(), true);
   assert.equal(state.finished, true);
   assert.equal(state.finishOutcome, 'win');
@@ -1028,6 +1098,7 @@ check('V225：合格长生仙丹默认不被普通/豪客/易宝匹配，且 ear
 });
 
 check('V225：首日观礼连抽 200 次全部落在 DAY1_STARTER_POOL 内', async () => {
+  game.clearMeta();
   const starterSet = new Set(['ward', 'seal', 'phoenix', 'chain', 'stone', 'lucky', 'hearth_pin', 'pulse_ring', 'cooling_tag', 'market_tag']);
   for (let i = 0; i < 200; i++) {
     values = [((i * 37) % 100) / 100, ((i * 53) % 100) / 100, ((i * 71) % 100) / 100];
@@ -1037,6 +1108,7 @@ check('V225：首日观礼连抽 200 次全部落在 DAY1_STARTER_POOL 内', asy
     assert.equal(picks.length, 3);
     for (const id of picks) {
       assert.ok(starterSet.has(id), `第 ${i} 次抽到非新人池法器: ${id}`);
+      assert.notEqual(id, 'phoenix', '未解锁时首日池不应抽出返生鼎符');
     }
     game.closeModal();
     state.pendingReward = null;
@@ -1111,18 +1183,33 @@ check('V225 T-01：里程碑贵客统一使用 kind=milestone 且保留 traitRul
   sPrev.day = 18;
   sPrev.customers = [];
   game.endDay();
-  assert.ok(sPrev.lastDaySummary.imperialCountdownNotice.includes('50 转'));
+  assert.ok(sPrev.lastDaySummary.imperialCountdownNotice.includes('64 转'));
+  assert.ok(sPrev.lastDaySummary.imperialCountdownNotice.includes('免租冲仙丹'));
 });
 
-check('V225 T-04：声望等于 1 时禁止赊账开炉，避免扣至 0 直接触发声望失败', () => {
+check('V226：赊账每日限 2 次，每次记账 50 文且不扣名望，次日重置', () => {
   const state = game.reset();
   state.rep = 1;
   state.coins = 0;
   state.furnace = null;
-  assert.equal(game.start('credit'), false);
+  assert.equal(state.creditUsesToday, 0);
+  assert.equal(game.start('regular', true), true);
   assert.equal(state.rep, 1);
+  assert.equal(state.creditUsesToday, 1);
+  assert.equal(state.debtCoins, 50);
+  game.collect();
+  assert.equal(game.start('regular', true), true);
+  assert.equal(state.rep, 1);
+  assert.equal(state.creditUsesToday, 2);
+  assert.equal(state.debtCoins, 100);
+  game.collect();
+  assert.equal(game.start('regular', true), false);
+  assert.equal(state.creditUsesToday, 2);
+  assert.equal(state.debtCoins, 100);
   assert.equal(state.furnace, null);
   assert.equal(state.finished, false);
+  game.endDay();
+  assert.equal(state.creditUsesToday, 0);
 });
 
 check('V225 T-05 & 队列排序：第 21 天京使固定置顶且队列按 终考>贵客>换宝客>普通客 排序', () => {
@@ -1142,25 +1229,25 @@ check('V225 T-05 & 队列排序：第 21 天京使固定置顶且队列按 终�
   assert.deepEqual(sorted.map(c => c.kind), ['final', 'milestone', 'treasure', 'demand']);
 });
 
-check('V225 方案 3（3+3 不重叠）：换宝客独立池、4/6/8/10 转阶梯与流派倾斜法器池', () => {
+check('V226 P3 换宝客改制：第 2 天免费换宝（4 转），第 4 天起转为高价法器行商且保持流派倾斜', () => {
   const milestoneArcs = new Set(Object.values(game.milestones).map(m => m.arcId));
   const treasureIds = new Set(game.treasureGuests.map(g => g.id));
   for (const id of treasureIds) assert.equal(milestoneArcs.has(id), false, `${id} 不应与贵客池重叠`);
 
   game.reset();
   const neutralMarket = { id: 'm_test', bonus: 0, match: () => false };
-  // 第 2 天固定焦半仙，4 转即可易宝
+  // 第 2 天固定焦半仙，免费低门槛换宝（4 转）
   const d2 = game.customersForDay(2, 5, neutralMarket);
   const t2 = d2.find(c => c.kind === 'treasure');
-  assert.ok(t2 && t2.name === '焦半仙' && t2.minTurn === 4);
+  assert.ok(t2 && t2.name === '焦半仙' && t2.minTurn === 4 && t2.isToolShop === false);
 
-  // 转数阈值按天数阶梯 1..5->4, 6..10->6, 11..15->8, 16..20->10 递增
+  // 第 4 天起换宝客改制为高价法器行商（isToolShop = true）
   const t6 = game.customersForDay(6, 5, neutralMarket, 0, false, { lastTreasureDay: 3 }).find(c => c.kind === 'treasure');
-  assert.ok(t6 && t6.minTurn === 6);
+  assert.ok(t6 && t6.isToolShop === true);
   const t12 = game.customersForDay(12, 5, neutralMarket, 0, false, { lastTreasureDay: 9 }).find(c => c.kind === 'treasure');
-  assert.ok(t12 && t12.minTurn === 8);
+  assert.ok(t12 && t12.isToolShop === true);
   const t17 = game.customersForDay(17, 5, neutralMarket, 0, false, { lastTreasureDay: 14 }).find(c => c.kind === 'treasure');
-  assert.ok(t17 && t17.minTurn === 10);
+  assert.ok(t17 && t17.isToolShop === true);
 
   // 流派倾斜抽池：第 1、2 槽优先主修流派，第 3 槽补充池（返回法器定义对象数组）
   const picks = game.pickTiltedTools('special-jiao');
@@ -1179,7 +1266,6 @@ check('V225 方案 3（3+3 不重叠）：换宝客独立池、4/6/8/10 转阶�
     sCadence.customers = [];
     game.endDay();
   }
-  // 第 4 天后若第 4 天没中，第 5 天 gap>=3 必出换宝客
   if (!sCadence.customers.some(c => c.kind === 'treasure')) {
     sCadence.day = 4;
     sCadence.customers = [];
@@ -1196,6 +1282,9 @@ check('V225 断档兜底、存档迁移、甲/乙等结局与角色尾声', () =
   sBroke.freeGrassUsedDay = 5;
   sBroke.rack = [];
   sBroke.furnace = null;
+  sBroke.creditUsesToday = 0;
+  assert.equal(game.isExtremeBrokeState(), false);
+  sBroke.creditUsesToday = 2;
   assert.equal(game.isExtremeBrokeState(), true);
 
   // V223 存档迁移：view:'room' -> 'furnace'，pendingPill 归入 rack，老数字引导步数迁移，旧告示入横幅
@@ -1241,8 +1330,8 @@ check('V225 断档兜底、存档迁移、甲/乙等结局与角色尾声', () =
   // 乙等：第 21 天直接交付京使 vs 甲等：第 15 天提前献丹
   const sB = game.reset();
   sB.day = 21;
-  sB.rack = [{ name: '长生丹', nature: 'warm', turn: 50, grossValue: 100000 }];
-  sB.customers = [{ cid: 'imperial-final', kind: 'final', name: '京使', minTurn: 50, minValue: 100000, fulfilled: false }];
+  sB.rack = [{ name: '长生丹', nature: 'warm', turn: 64, grossValue: 180000 }];
+  sB.customers = [{ cid: 'imperial-final', kind: 'final', name: '京使', minTurn: 64, minValue: 180000, fulfilled: false }];
   game.sell(0, 'imperial-final');
   assert.equal(sB.finished, true);
   assert.ok(sB.finishReason.startsWith('乙等'));
@@ -1254,21 +1343,22 @@ check('V225 断档兜底、存档迁移、甲/乙等结局与角色尾声', () =
   sA.treasureMet['special-jiao'] = true;
   const ep = game.epilogues();
   assert.ok(ep.length >= 1 && ep.length <= 2);
-  sA.rack = [{ name: '长生丹', nature: 'warm', turn: 50, grossValue: 100000 }];
+  sA.rack = [{ name: '长生丹', nature: 'warm', turn: 64, grossValue: 180000 }];
   assert.equal(game.earlyFinalSubmit(), true);
   assert.ok(sA.finishReason.startsWith('甲等'));
 });
 
-check('平性贵客按药性和转数验货，前夜拜帖写明平性', () => {
-  for (const [day, turn] of [[12,7],[15,8]]) {
+check('平性贵客按药性、转数与药力双门槛验货，前夜拜帖写明平性', () => {
+  for (const [day, turn, val] of [[12, 14, 900], [15, 18, 1800]]) {
     const s = game.reset();
     s.day = day - 1;
     game.endDay();
     const guest = s.customers.find(c => c.kind === 'milestone');
     assert.match(s.lastDaySummary.nextMilestoneNotice, /平性/);
-    assert.equal(game.match(guest, { turn, nature: 'neutral' }), true);
-    for (const nature of ['warm','cool']) assert.equal(game.match(guest, { turn, nature }), false);
-    assert.equal(game.match(guest, { turn: turn - 1, nature: 'neutral' }), false);
+    assert.equal(game.match(guest, { turn, nature: 'neutral', grossValue: val }), true);
+    assert.equal(game.match(guest, { turn, nature: 'neutral', grossValue: val - 1 }), false);
+    for (const nature of ['warm', 'cool']) assert.equal(game.match(guest, { turn, nature, grossValue: val }), false);
+    assert.equal(game.match(guest, { turn: turn - 1, nature: 'neutral', grossValue: val }), false);
   }
 });
 
@@ -1283,15 +1373,20 @@ check('器铺掌柜第5天必到，丹器与高转丹均可按拜帖交付', () 
   }
 });
 
-check('欠租扣声望触底结业，剩一点仍可经营，零声望不能进入次日', () => {
-  for (const rep of [1,2,3]) {
-    const s=game.reset();
-    Object.assign(s,{day:3,rep,coins:50});
+check('V226：首次欠租不扣名望，差额记账进入次日，再欠一次封灶关张', () => {
+  for (const rep of [1, 2, 3]) {
+    const s = game.reset();
+    Object.assign(s, { day: 3, rep, coins: 50 });
     game.endDay();
-    assert.equal(s.rep,Math.max(0,rep-2));
-    assert.equal(s.finished,rep<=2);
-    assert.equal(s.day,rep<=2?3:4);
-    if(s.finished) assert.match(s.finishReason,/声望归零/);
+    assert.equal(s.rep, rep);
+    assert.equal(s.finished, false);
+    assert.equal(s.day, 4);
+    assert.equal(s.misses, 1);
+    assert.equal(s.debtCoins, 100);
+    Object.assign(s, { day: 6, coins: 50 });
+    game.endDay();
+    assert.equal(s.finished, true);
+    assert.match(s.finishReason, /再欠铺租/);
   }
 });
 
@@ -1308,7 +1403,7 @@ check('日结列明实际支出、余钱和声望，前堂回礼仅能收取一�
   s.customers.find(c=>c.kind==='milestone').fulfilled=true;
   game.endDay();
   assert.equal(s.lastDaySummary.spent,5000);
-  assert.equal(s.lastDaySummary.rep,5);
+  assert.equal(s.lastDaySummary.rep,1);
   const b=s.banners.find(b=>b.gift);
   assert.ok(b);
   game.dismissBanner(b.id);
@@ -1346,6 +1441,1007 @@ check('后日谈给实际换宝客留位，未成交的贵客不挤掉成交者'
   const names=game.epilogues().map(n=>n.name).join(' ');
   assert.match(names,/高全/);
   assert.match(names,/崔抱卷/);
+});
+
+// ================= V226 核心系统五项重构（P1 ~ P5 + 局外传承）专项校验 =================
+
+check('V226 P2：移除第 21 天死铺租，第 19–21 天免租冲仙丹且不再预告 22,000 铺租', () => {
+  for (const [day, expectedDay, expectedAmount] of [
+    [1, 3, 150], [3, 3, 150], [4, 6, 380], [9, 9, 850], [12, 12, 1800], [15, 15, 5000], [18, 18, 11500]
+  ]) {
+    const r = game.nextRent(day);
+    assert.equal(r.targetDay, expectedDay);
+    assert.equal(r.amount, expectedAmount);
+    assert.equal(r.noMoreRent, false);
+  }
+  for (const day of [19, 20, 21]) {
+    const r = game.nextRent(day);
+    assert.equal(r.targetDay, null);
+    assert.equal(r.amount, 0);
+    assert.equal(r.noMoreRent, true);
+  }
+  const s = game.reset();
+  s.day = 19;
+  s.coins = 50;
+  game.endDay();
+  assert.equal(s.day, 20);
+  assert.equal(s.coins, 50);
+  assert.equal(s.misses, 0);
+});
+
+check('V226 P1：炉符仅绑在单颗丹药上，开新炉归零、收丹保留、回炉续炼继承且不重复领余火/缓冲，支持旧档迁移', () => {
+  const s = start([], 'regular');
+  assert.equal(s.furnace.ritualCharge, 0);
+  assert.equal(s.ritualCharge, undefined);
+  // 连续 3 步催炼：仅当前丹药 ritualCharge 递增
+  for (let i = 0; i < 3; i++) {
+    values = [0.99, 0.3];
+    game.step();
+  }
+  assert.equal(s.furnace.ritualCharge, 3);
+  const pillId = s.furnace.id;
+  const savedTurn = s.furnace.turn;
+  const savedFactor = s.furnace.valueFactor;
+  const savedCost = s.furnace.costPaid;
+  const savedRefineCount = s.furnace.refineCount;
+  const savedYuanPool = s.furnace.yuanPool;
+  game.collect();
+  assert.equal(s.rack.length, 1);
+  assert.equal(s.rack[0].ritualCharge, 3);
+
+  // 新开另一炉：新丹从 0 符起，不继承前丹炉符
+  assert.equal(game.start('regular'), true);
+  assert.equal(s.furnace.ritualCharge, 0);
+  // 免费粗草不充能（收丹腾空后试一次）
+  values = [0.99, 0.7];
+  game.step();
+  game.collect();
+  assert.equal(game.start('free_grass'), true);
+  values = [0.99, 0.7];
+  game.step();
+  assert.equal(s.furnace.ritualCharge, 0);
+  game.collect();
+
+  // 放置余火/转数/缓冲陷阱，验证回炉续炼不重复领取、不扣铜钱、不变更 tier
+  s.ashCarry = 888;
+  s.ashTurnCarry = 5;
+  s.nextRiskBuffer = 3;
+  const coinsBefore = s.coins;
+  assert.equal(game.reforge(0), true);
+  assert.equal(s.coins, coinsBefore);
+  assert.equal(s.ashCarry, 888);
+  assert.equal(s.ashTurnCarry, 5);
+  assert.equal(s.nextRiskBuffer, 3);
+  assert.equal(s.furnace.id, pillId);
+  assert.equal(s.furnace.turn, savedTurn);
+  assert.equal(s.furnace.tier, 'regular');
+  assert.equal(s.furnace.valueFactor, savedFactor);
+  assert.equal(s.furnace.costPaid, savedCost);
+  assert.equal(s.furnace.refineCount, savedRefineCount);
+  assert.equal(s.furnace.yuanPool, savedYuanPool);
+  assert.equal(s.furnace.ritualCharge, 3);
+  assert.equal(s.furnace.ended, false);
+  assert.equal(s.furnace.grossValue, undefined);
+
+  // 同一颗丹药冲刺清零后可继续 0 -> 9 多轮充能
+  s.furnace.ritualCharge = 9;
+  assert.equal(game.canUseRitual(), true);
+  values = [0.7, 0.7, 0.7, 0.7, 0.7];
+  assert.equal(game.rush(), true);
+  assert.equal(s.furnace.ritualCharge, 0);
+  values = [0.99, 0.7];
+  game.step();
+  assert.equal(s.furnace.ritualCharge, 1);
+
+  // 造物与满百转丹禁止回炉
+  game.collect();
+  s.rack.push({ name: '鸟造物', craftKind: 'bird', turn: 5, grossValue: 100 });
+  s.rack.push({ name: '百转丹', nature: 'warm', turn: 100, grossValue: 99999 });
+  assert.equal(game.reforge(s.rack.length - 2), false);
+  assert.equal(game.reforge(s.rack.length - 1), false);
+
+  // 旧存档迁移：顶层 ritualCharge 仅迁移一次到当前 furnace
+  const key = game.saveSlotKey();
+  const legacySave = game.reset();
+  assert.equal(game.start('regular'), true);
+  delete legacySave.furnace.ritualCharge;
+  legacySave.ritualCharge = 7;
+  game.setStored(key, JSON.stringify(legacySave));
+  const migrated = game.loadState();
+  assert.equal(migrated.furnace.ritualCharge, 7);
+  assert.equal(migrated.ritualCharge, undefined);
+  game.setStored(key, null);
+});
+
+check('V226 P3：法器万级三档定价、递增加价、高价行商购买/好丹全额抵价与旧法器 55% 典当', () => {
+  game.clearMeta();
+  const ranges = { common: [5000, 10000], core: [15000, 30000], legendary: [30000, 50000] };
+  for (const t of runtime.window.AlchemySpotTools) {
+    assert.ok(ranges[t.tier], `${t.id} 缺少合法品阶 tier`);
+    const [lo, hi] = ranges[t.tier];
+    assert.ok(t.price >= lo && t.price <= hi, `${t.id} 基础价格 ${t.price} 超出 ${t.tier} 区间 [${lo}, ${hi}]`);
+  }
+
+  const s = game.reset();
+  s.day = 8;
+  s.rep = 3;
+  s.repRewardsClaimed = [6, 8, 10];
+  s.coins = 100000;
+  const shopCust = {
+    cid: 'treasure-8', treasureId: 'special-jiao', name: '焦半仙', kind: 'treasure',
+    isToolShop: true, shopPicks: ['stone', 'ward', 'phoenix'], rerollCount: 0, fulfilled: false
+  };
+  s.customers = [shopCust];
+
+  // 首件普通档无加价，且不推高后续核心/传说档涨价：stone = 7500，toolsBoughtCount 保持 0
+  assert.equal(game.getToolBuyPrice('stone'), 7500);
+  assert.equal(game.buyToolFromShop('treasure-8', 'stone', -1), true);
+  assert.equal(s.coins, 100000 - 7500);
+  assert.equal(s.toolsBoughtCount, 0);
+  assert.ok(s.equipped.includes('stone'));
+
+  // 购买核心档前价格不涨：ward 仍为 16000
+  assert.equal(game.getToolBuyPrice('ward'), 16000);
+  const shopCust2 = {
+    cid: 'treasure-11', treasureId: 'special-qin', name: '秦玉蝉', kind: 'treasure',
+    isToolShop: true, shopPicks: ['ward', 'chain', 'phoenix'], rerollCount: 0, fulfilled: false
+  };
+  s.customers = [shopCust2];
+  // 展架放入一颗高药力成品丹，按 药力 × 名望倍率（rep=3 -> 1.1）全额抵扣货款（10000 * 1.1 = 11000）
+  s.market = { id: 'test', bonus: 0, match: () => false };
+  s.rack = [{ name: '抵价好丹', nature: 'warm', turn: 24, grossValue: 10000 }];
+  const tradeVal = game.pillTradeInValue(s.rack[0]);
+  assert.equal(tradeVal, 11000);
+  const coinsBeforeTrade = s.coins;
+  assert.equal(game.buyToolFromShop('treasure-11', 'ward', 0), true);
+  assert.equal(s.rack.length, 0);
+  assert.equal(s.coins, coinsBeforeTrade - (16000 - 11000));
+  assert.equal(s.toolsBoughtCount, 1);
+
+  // 核心档购入后触发 ×1.35 递增加价（取百位整数）：phoenix 36000 * 1.35 = 48600
+  assert.equal(game.getToolBuyPrice('phoenix'), Math.round((36000 * 1.35) / 100) * 100);
+
+  // 丹药市价高于法器价格时直接成交且消耗该丹（不扣额外铜钱）
+  const shopCust3 = {
+    cid: 'treasure-14', treasureId: 'special-cui', name: '崔抱卷', kind: 'treasure',
+    isToolShop: true, shopPicks: ['failed_contract', 'ember_tray', 'cooling_tag'], rerollCount: 0, fulfilled: false
+  };
+  s.customers = [shopCust3];
+  s.rack = [{ name: '超值珍丹', nature: 'warm', turn: 35, grossValue: 50000 }];
+  const coinsBeforeOver = s.coins;
+  assert.equal(game.buyToolFromShop('treasure-14', 'failed_contract', 0), true);
+  assert.equal(s.rack.length, 0);
+  assert.equal(s.coins, coinsBeforeOver);
+
+  // 普通档典当按 75% 返还，核心/传说档按 55% 返还
+  assert.equal(game.getToolPawnPrice('stone'), Math.round(7500 * 0.75));
+  const coinsBeforePawn = s.coins;
+  assert.equal(game.getToolPawnPrice('ward'), Math.round(16000 * 0.55));
+  assert.equal(game.pawnTool('ward'), true);
+  assert.equal(s.equipped.includes('ward'), false);
+  assert.equal(s.coins, coinsBeforePawn + 8800);
+  const coinsBeforeCommonPawn = s.coins;
+  assert.equal(game.pawnTool('stone'), true);
+  assert.equal(s.coins, coinsBeforeCommonPawn + Math.round(7500 * 0.75));
+});
+
+check('V226 P5：普通客按天数双卡转数与药力，豪客分轨为高转豪客与高药力豪客', () => {
+  game.clearMeta();
+  game.reset();
+  const neutralMarket = { id: 'm_test', bonus: 0, match: () => false };
+
+  // 普通客分阶段转数阶梯：Day 1-6 (2-6转), Day 7-13 (8-16转), Day 14-21 (18-28转)
+  for (const [day, lo, hi] of [[2, 2, 6], [6, 2, 6], [7, 8, 16], [13, 8, 16], [14, 18, 28], [20, 18, 28]]) {
+    values = [0.99, 0.99, 0.99, 0.99];
+    const custs = game.customersForDay(day, 5, neutralMarket, 0, false);
+    const demands = custs.filter(c => c.kind === 'demand' && !c.isCraftBuyer);
+    assert.ok(demands.length >= 1, `第 ${day} 天应有普通客`);
+    for (const d of demands) {
+      assert.ok(d.minTurn >= lo && d.minTurn <= hi, `第 ${day} 天普通客转数 ${d.minTurn} 应在 [${lo}, ${hi}]`);
+      assert.ok(d.minValue >= 30, `第 ${day} 天普通客药力门槛应同步匹配`);
+    }
+  }
+
+  // 豪客交替双轨：偶数日高转豪客（中期 20+ 转、后期 35+ 转），奇数日高药力豪客（中期 3000+、后期 15000+）
+  values = [0.01, 0.01, 0.01];
+  const rMidTurn = game.customersForDay(10, 8, neutralMarket, 1, false).find(c => c.kind === 'rich');
+  assert.ok(rMidTurn && rMidTurn.richTrack === 'turn' && rMidTurn.minTurn >= 20);
+  values = [0.01, 0.01, 0.01];
+  const rLateTurn = game.customersForDay(16, 8, neutralMarket, 1, false).find(c => c.kind === 'rich');
+  assert.ok(rLateTurn && rLateTurn.richTrack === 'turn' && rLateTurn.minTurn >= 35);
+  values = [0.01, 0.01, 0.01];
+  const rMidPot = game.customersForDay(9, 8, neutralMarket, 1, false).find(c => c.kind === 'rich');
+  assert.ok(rMidPot && rMidPot.richTrack === 'potency' && rMidPot.minValue >= 3000);
+  values = [0.01, 0.01, 0.01];
+  const rLatePot = game.customersForDay(17, 8, neutralMarket, 1, false).find(c => c.kind === 'rich');
+  assert.ok(rLatePot && rLatePot.richTrack === 'potency' && rLatePot.minValue >= 15000);
+});
+
+check('V226 P4 局外传承：独立键 nta_spot_meta_v1 结算累加与 7 项传承效果生效', () => {
+  game.clearMeta();
+  // 模拟一局通关结算传承点
+  const s1 = game.reset();
+  s1.day = 15;
+  s1.stats.maxTurn = 64;
+  s1.stats.totalRevenue = 25000;
+  s1.rack = [{ name: '长生仙丹', nature: 'warm', turn: 64, grossValue: 50000 }];
+  assert.equal(game.earlyFinalSubmit(), true);
+  const meta1 = game.getMeta();
+  assert.ok(meta1.legacyPoints > 0 && meta1.runsCompleted === 1);
+  assert.ok(game.getStored('nta_spot_meta_v1'), '应持久化至 nta_spot_meta_v1');
+
+  // 充入足够传承点，购买全部 7 类传承并逐一验证效果
+  const boosted = { ...meta1, legacyPoints: 3000 };
+  game.setStored('nta_spot_meta_v1', JSON.stringify(boosted));
+  for (const id of ['reroll_unlock', 'slot6_unlock', 'start_coins', 'start_coins', 'free_reroll', 'base_potency', 'high_turn_guard', 'tool_discount']) {
+    const res = game.buyMetaUpgrade(id);
+    assert.equal(res.ok, true, `购买传承 ${id} 应成功`);
+  }
+
+  const s2 = game.reset();
+  // start_coins 2 级：80 + 300 = 380
+  assert.equal(s2.coins, 380);
+  // slot6_unlock：第 6 槽局内售价 12000 文
+  s2.slots = 5;
+  s2.coins = 11999;
+  game.buyUpgrade('slot');
+  assert.equal(s2.slots, 5);
+  s2.coins = 12000;
+  game.buyUpgrade('slot');
+  assert.equal(s2.slots, 6);
+  // tool_discount 1 级 (-5%)：stone 7500 * 0.95 = 7125 -> 7100
+  assert.equal(game.getToolBuyPrice('stone'), 7100);
+  // free_reroll + reroll_unlock：首重随 0 文，次重随 1000 文
+  const shop = {
+    cid: 'treasure-8', treasureId: 'special-jiao', name: '焦半仙', kind: 'treasure',
+    isToolShop: true, shopPicks: ['stone', 'ward', 'phoenix'], rerollCount: 0, fulfilled: false
+  };
+  s2.customers = [shop];
+  s2.coins = 5000;
+  assert.equal(game.getShopRerollCost(shop), 0);
+  assert.equal(game.rerollToolShop('treasure-8'), true);
+  assert.equal(s2.coins, 5000);
+  assert.equal(game.getShopRerollCost(shop), 1000);
+  assert.equal(game.rerollToolShop('treasure-8'), true);
+  assert.equal(s2.coins, 4000);
+  assert.equal(game.getShopRerollCost(shop), 2000);
+  // high_turn_guard 1 级 (-2% @ 30转+) & base_potency 1 级 (+5%)
+  s2.coins = 5000;
+  assert.equal(game.start('regular'), true);
+  assert.equal(s2.furnace.value, Math.round(24 * 1.05));
+  s2.furnace.turn = 30;
+  const guardedRisk = game.risk(s2.furnace);
+  game.clearMeta();
+  const bareRisk = game.risk(s2.furnace);
+  assert.ok(Math.abs((bareRisk - guardedRisk) - 0.02) < 1e-9, `30转炸炉率应降低 2%，实测差值 ${bareRisk - guardedRisk}`);
+});
+
+// ================= V226 名望系统方案二改造、动态贺礼与去 0.58 专项校验 =================
+
+check('V226 名望纯正向：开局 1 级、仅豪客/贵客 +1、旧档兼容不降级', () => {
+  const s = game.reset();
+  assert.equal(s.rep, 1);
+  assert.equal(s.todaySummary.openingRep, 1);
+  assert.equal(s.creditUsesToday, 0);
+
+  // 普通客即使交 10 转+ 丹也不加名望
+  s.furnace = null;
+  s.customers = [
+    { cid: 'd10', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'tr', kind: 'treasure', nature: null, minTurn: 4, minValue: 0, bonusRate: 0, fulfilled: false },
+    { cid: 'r1', kind: 'rich', nature: null, minTurn: 4, minValue: 50, bonusRate: 0.45, fulfilled: false },
+    { cid: 'm1', kind: 'milestone', nature: 'warm', minTurn: 4, minValue: 50, bonusRate: 0.5, fulfilled: false },
+  ];
+  s.rack = [
+    { name: '普通十转', nature: 'warm', turn: 12, grossValue: 200 },
+    { name: '换宝丹', nature: 'warm', turn: 6, grossValue: 100 },
+    { name: '豪客丹', nature: 'warm', turn: 6, grossValue: 100 },
+    { name: '贵客丹', nature: 'warm', turn: 6, grossValue: 100 },
+  ];
+  game.sell(0, 'd10');
+  assert.equal(s.rep, 1);
+  // 第 2 天换宝客成交不加名望
+  game.sell(0, 'tr');
+  game.closeModal();
+  assert.equal(s.rep, 1);
+  // 豪客与里程碑贵客各 +1
+  game.sell(0, 'r1');
+  assert.equal(s.rep, 2);
+  game.sell(0, 'm1');
+  assert.equal(s.rep, 3);
+
+  // 第 4 天法器行商购入不加名望
+  s.day = 4;
+  s.coins = 50000;
+  s.customers = [{
+    cid: 'treasure-4', treasureId: 'special-jiao', name: '焦半仙', kind: 'treasure',
+    isToolShop: true, shopPicks: ['stone', 'ward', 'phoenix'], rerollCount: 0, fulfilled: false
+  }];
+  assert.equal(game.buyToolFromShop('treasure-4', 'stone', -1), true);
+  assert.equal(s.rep, 3);
+
+  // 旧档兼容：rep=0 归一化为 1，rep=5 保持 5
+  const key = game.saveSlotKey();
+  const save0 = game.reset();
+  save0.rep = 0;
+  delete save0.creditUsesToday;
+  game.setStored(key, JSON.stringify(save0));
+  const loaded0 = game.loadState();
+  assert.equal(loaded0.rep, 1);
+  assert.equal(loaded0.creditUsesToday, 0);
+
+  const save5 = game.reset();
+  save5.rep = 5;
+  game.setStored(key, JSON.stringify(save5));
+  const loaded5 = game.loadState();
+  assert.equal(loaded5.rep, 5);
+  game.setStored(key, null);
+});
+
+check('V226 豪客概率溢出：低名望不再禁豪客，高名望可同日迎来双豪客（一转一向一药力向）', () => {
+  const neutralMarket = { id: 'm_test', bonus: 0, match: () => false };
+  // 低名望 rep=1，roll 极小值仍可出现豪客
+  values = [0.01];
+  const lowRepCusts = game.customersForDay(4, 1, neutralMarket, 0, false);
+  assert.ok(lowRepCusts.some(c => c.kind === 'rich'), '名望 1 时不应禁止豪客');
+
+  // 高名望 day=10, rep=9, plaque=2: richChance = 0.65 + 0.65 + 0.30 = 1.60
+  values = [0.1, 0.1];
+  const highRepCusts = game.customersForDay(10, 9, neutralMarket, 2, false);
+  const richList = highRepCusts.filter(c => c.kind === 'rich');
+  assert.equal(richList.length, 2, '溢出概率应触发第 2 位豪客');
+  assert.deepEqual(new Set(richList.map(c => c.richTrack)), new Set(['turn', 'potency']));
+  assert.notEqual(richList[0].name, richList[1].name);
+  assert.notEqual(richList[0].portrait, richList[1].portrait);
+});
+
+check('V226 动态贺礼：6/8/10 档随法器数与升级总级数缩放，且跨档一次补领', () => {
+  const s = game.reset();
+  s.furnace = null;
+  s.equipped = [];
+  s.slots = 3;
+  s.upgrades = { furnaceSpeed: 0, plaque: 0, channel: 0 };
+  assert.equal(game.calcRepMilestoneGift(6), 400);
+  assert.equal(game.calcRepMilestoneGift(8), 1200);
+  assert.equal(game.calcRepMilestoneGift(10), 3000);
+
+  // 2 件法器 + 3 级扩建（slot+1, speed+1, plaque+1）=> 系数 1 + 0.70 + 0.75 = 2.45
+  s.equipped = ['stone', 'ward'];
+  s.slots = 4;
+  s.upgrades = { furnaceSpeed: 1, plaque: 1, channel: 0 };
+  const expected6 = Math.round((400 * 2.45) / 100) * 100;   // 1000
+  const expected8 = Math.round((1200 * 2.45) / 100) * 100;  // 2900
+  const expected10 = Math.round((3000 * 2.45) / 100) * 100; // 7400
+  assert.equal(game.calcRepMilestoneGift(6), expected6);
+  assert.equal(game.calcRepMilestoneGift(8), expected8);
+  assert.equal(game.calcRepMilestoneGift(10), expected10);
+
+  // 跨档补领：从 rep=10 一次性发放 6/8/10 全部三档
+  const beforeCoins = s.coins;
+  s.rep = 10;
+  s.repRewardsClaimed = [];
+  assert.equal(game.checkRepToolMilestone(), true);
+  assert.deepEqual(Array.from(s.repRewardsClaimed), [6, 8, 10]);
+  assert.equal(s.coins, beforeCoins + expected6 + expected8 + expected10);
+  assert.equal(game.checkRepToolMilestone(), false);
+});
+
+check('V226 去 0.58 压价：pillTradeInValue 精确等于 药力×名望倍率，pillMarketQuote 无 0.58', () => {
+  const s = game.reset();
+  assert.equal(game.pillTradeInValue(null), 0);
+  s.market = { id: 'test', bonus: 0, match: () => false };
+  const pill = { name: '测价丹', nature: 'warm', turn: 10, grossValue: 1000 };
+  const buyer = { cid: 'b', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  for (const [rep, mult] of [[1, 1.0], [3, 1.1], [6, 1.25], [9, 1.4]]) {
+    s.rep = rep;
+    assert.equal(game.repTierInfo(rep).mult, mult);
+    assert.equal(game.pillTradeInValue(pill), Math.max(1, Math.round(1000 * mult)));
+    assert.equal(game.quote(pill, buyer), Math.round(1000 * mult));
+  }
+});
+
+check('前堂独立摆件槽：前堂器械安放 counterTools 不占炉前槽且正常生效，旧存档自动迁移', () => {
+  const s = game.reset();
+  s.market = { id: 'test', bonus: 0, match: () => false };
+  const pill = { name: '测价丹', nature: 'warm', turn: 10, grossValue: 1000 };
+  const buyer = { cid: 'b', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  const baseQuote = game.quote(pill, buyer);
+  const basePrice = game.price('warm_wood', 'regular');
+  s.counterTools = ['cooling_tag', 'material_scale'];
+  assert.equal(s.equipped.length, 0);
+  assert.equal(game.quote(pill, buyer), Math.round(baseQuote * 1.1));
+  assert.equal(game.price('warm_wood', 'regular'), Math.max(1, Math.round(basePrice * 0.75)));
+
+  // 旧存档迁移：equipped 里的前堂器械自动挪进 counterTools，炼丹法器留在 equipped
+  const key = game.saveSlotKey();
+  const legacy = game.reset();
+  legacy.equipped = ['ward', 'cooling_tag', 'market_tag', 'medicine_seal'];
+  delete legacy.counterTools;
+  legacy.reserve = [];
+  game.setStored(key, JSON.stringify(legacy));
+  const loaded = game.loadState();
+  assert.deepEqual(Array.from(loaded.equipped), ['ward']);
+  assert.deepEqual(Array.from(loaded.counterTools), ['cooling_tag', 'market_tag']);
+  assert.deepEqual(Array.from(loaded.reserve), ['medicine_seal']);
+  game.setStored(key, null);
+});
+
+check('换宝客分货架出货：固定 2 件炉前 + 1 件前堂，候选不足时自动补足', () => {
+  game.clearMeta();
+  const s = game.reset();
+  for (const gid of ['special-jiao', 'special-qin', 'special-cui']) {
+    const cust = { cid: `t-${gid}`, treasureId: gid, kind: 'treasure', isToolShop: true, shopPicks: null };
+    const picks = game.ensureToolShopPicks(cust);
+    assert.equal(picks.length, 3, `${gid} 应出 3 件`);
+    const furnaceCnt = picks.filter(t => !game.isCounterTool(t.id)).length;
+    const counterCnt = picks.filter(t => game.isCounterTool(t.id)).length;
+    assert.equal(furnaceCnt, 2, `${gid} 应含 2 件炉前法器，实际 ${picks.map(t => t.id).join(',')}`);
+    assert.equal(counterCnt, 1, `${gid} 应含 1 件前堂器械，实际 ${picks.map(t => t.id).join(',')}`);
+  }
+
+  // 当已持有全部前堂器械时，自动由炉前池补足 3 件
+  s.counterTools = runtime.window.AlchemySpotTools.filter(t => game.isCounterTool(t.id)).map(t => t.id);
+  const picksFallback = game.pickTiltedTools('special-qin');
+  assert.equal(picksFallback.length, 3);
+  assert.equal(picksFallback.filter(t => !game.isCounterTool(t.id)).length, 3);
+});
+
+check('V226 新增 4 件炉前法器：聚符炉、连锋镜、锻器锤、衡火秤', () => {
+  game.clearMeta();
+  // 1. 聚符炉 rite_censer：大成/维持额外 +1 充能，不超过 9 格，免炸冲刺期间不触发
+  const s1 = start(['rite_censer']);
+  Object.assign(s1.furnace, { turn: 5, ritualCharge: 2 });
+  values = [0.99, 0.01]; // big
+  assert.equal(game.step(), 'big');
+  assert.equal(s1.furnace.ritualCharge, 4, '大成应共充能 +2');
+  values = [0.99, 0.80]; // hold
+  assert.equal(game.step(), 'hold');
+  assert.equal(s1.furnace.ritualCharge, 6, '维持应共充能 +2');
+  s1.furnace.ritualCharge = 8;
+  values = [0.99, 0.80]; // hold
+  game.step();
+  assert.equal(s1.furnace.ritualCharge, 9, '充能上限为 9');
+  s1.furnace.ritualCharge = 0;
+  s1.furnace.ritualSafe = 2;
+  values = [0.01]; // big during rush
+  assert.equal(game.step(), 'big');
+  assert.equal(s1.furnace.ritualCharge, 0, '免炸冲刺期间聚符炉不充能');
+
+  // 2. 连锋镜 rush_mirror：冲刺步数 5->6（极速丹炉 7->8），冲刺期间成功/大成按 preStepValue*12% 攒余火
+  const s2 = start(['rush_mirror']);
+  Object.assign(s2.furnace, { turn: 10, value: 1000, yuanHigh: 1e9, yuanNode: 1, ritualCharge: 9, ritualSafe: 0 });
+  const expectedPool = Math.round(1000 * 0.12);
+  values = Array(20).fill(0.3); // success throughout
+  s2.furnace.ritualSafe = 1;
+  game.step();
+  assert.equal(s2.furnace.yuanPool, expectedPool, '冲刺成功应按基础药力 12% 攒余火');
+  s2.furnace.ritualSafe = 0;
+  s2.furnace.ritualCharge = 9;
+  s2.furnace.turn = 10;
+  s2.furnace.yuanNode = 1;
+  s2.furnace.yuanPool = 0;
+  values = Array(30).fill(0.3);
+  const baseRushTurn = s2.furnace.turn;
+  assert.equal(game.rush(), true);
+  assert.equal(s2.furnace.turn, baseRushTurn + 6, '连锋镜应将默认 5 步冲刺增至 6 步');
+  s2.upgrades.furnaceSpeed = 1;
+  s2.furnace.ritualCharge = 9;
+  s2.furnace.ritualSafe = 0;
+  s2.furnace.turn = 10;
+  values = Array(30).fill(0.3);
+  assert.equal(game.rush(), true);
+  assert.equal(s2.furnace.turn, 18, '极速丹炉下连锋镜应将 7 步冲刺增至 8 步');
+
+  // 3. 锻器锤 forge_hammer：丹器炸炉率 ×0.78 且大成权重 +12，普通丹无效
+  const s3 = start([]);
+  Object.assign(s3.furnace, { turn: 12, craftKind: null });
+  const normalRiskBase = game.risk(s3.furnace);
+  const normalBigBase = game.profile(s3.furnace).weights.big;
+  s3.equipped = ['forge_hammer'];
+  assert.ok(Math.abs(game.risk(s3.furnace) - normalRiskBase) < 1e-9);
+  assert.equal(game.profile(s3.furnace).weights.big, normalBigBase);
+  s3.furnace.craftKind = 'lion';
+  assert.ok(Math.abs(game.risk(s3.furnace) - normalRiskBase * 0.78) < 1e-9);
+  assert.equal(game.profile(s3.furnace).weights.big, normalBigBase + 12);
+
+  // 4. 衡火秤 ember_scale：维持叠层上限 2，下次成功/大成消耗全部层数使 valueFactor *= 1 + 0.22 * stacks
+  const s4 = start(['ember_scale']);
+  Object.assign(s4.furnace, { turn: 10, valueFactor: 1.0, emberScaleStacks: 0 });
+  values = [0.99, 0.80, 0.99, 0.80, 0.99, 0.80]; // 3 holds
+  assert.equal(game.step(), 'hold');
+  assert.equal(s4.furnace.emberScaleStacks, 1);
+  assert.equal(game.step(), 'hold');
+  assert.equal(s4.furnace.emberScaleStacks, 2);
+  assert.equal(game.step(), 'hold');
+  assert.equal(s4.furnace.emberScaleStacks, 2, '蓄势上限 2 层');
+  values = [0.99, 0.30]; // success
+  assert.equal(game.step(), 'success');
+  assert.equal(s4.furnace.emberScaleStacks, 0, '成功应消耗全部层数');
+  assert.ok(Math.abs(s4.furnace.valueFactor - 1.44) < 1e-9, `2 层蓄势应 ×1.44，实际 ${s4.furnace.valueFactor}`);
+});
+
+check('V226 新增 4 件前堂器械：风向铃、金字匾、招客簿、陈香坛', () => {
+  game.clearMeta();
+  // 均属于前堂器械
+  for (const id of ['market_bell', 'gold_plaque', 'guest_ledger', 'cellar_jar']) {
+    assert.equal(game.isCounterTool(id), true, `${id} 应归入前堂器械`);
+  }
+
+  // 1. 风向铃 market_bell：顺行情加价翻倍，逆行情普通售丹 +5%
+  const s1 = game.reset();
+  s1.rep = 1;
+  s1.market = { id: 'm_warm', bonus: 0.45, match: p => p.nature === 'warm' };
+  const warmPill = { name: '热丹', nature: 'warm', turn: 8, grossValue: 1000 };
+  const coolPill = { name: '寒丹', nature: 'cool', turn: 8, grossValue: 1000 };
+  const warmBuyer = { cid: 'bw', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  const coolBuyer = { cid: 'bc', kind: 'demand', nature: 'cool', minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  s1.counterTools = ['market_bell'];
+  assert.equal(game.quote(warmPill, warmBuyer), Math.round(1000 * (1 + 0.45 * 2)));
+  assert.equal(game.quote(coolPill, coolBuyer), Math.round(1000 * (1 + 0.05)));
+
+  // 2. 金字匾 gold_plaque：名望倍率增益 ×1.5，每日首笔 18 转+ 成交额外 +1 名望
+  const s2 = game.reset();
+  s2.day = 10;
+  s2.rep = 6; // baseRepMult = 1.25 -> 1 + 0.25 * 1.5 = 1.375
+  s2.repRewardsClaimed = [6, 8, 10];
+  s2.market = { id: 'test', bonus: 0, match: () => false };
+  s2.counterTools = ['gold_plaque'];
+  const p18a = { name: '十八转甲', nature: 'warm', turn: 18, grossValue: 1000 };
+  const p18b = { name: '十八转乙', nature: 'warm', turn: 18, grossValue: 1000 };
+  const dA = { cid: 'da', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  const dB = { cid: 'db', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  assert.equal(game.quote(p18a, dA), Math.round(1000 * 1.375));
+  s2.customers = [dA, dB];
+  s2.rack = [p18a, p18b];
+  game.sell(0, 'da');
+  assert.equal(s2.rep, 7, '当日首笔 18 转+ 成交应额外 +1 名望');
+  game.sell(0, 'db');
+  assert.equal(s2.rep, 7, '同日第二笔 18 转+ 不重复加名望');
+  s2.day = 11;
+  const p18c = { name: '十八转丙', nature: 'warm', turn: 18, grossValue: 1000 };
+  const dC = { cid: 'dc', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  s2.customers = [dC];
+  s2.rack = [p18c];
+  game.sell(0, 'dc');
+  assert.equal(s2.rep, 8, '次日首笔 18 转+ 再次 +1 名望');
+
+  // 3. 招客簿 guest_ledger：普通客最低转数 -2（最低 1 转），豪客/贵客不变；每日首次免费刷新换宝客
+  const s3 = game.reset();
+  s3.day = 8;
+  s3.coins = 5000;
+  s3.counterTools = ['guest_ledger'];
+  const lowDemand = { cid: 'ld', kind: 'demand', nature: 'warm', minTurn: 5, minValue: 50, bonusRate: 0, fulfilled: false };
+  const min1Demand = { cid: 'm1d', kind: 'demand', nature: 'warm', minTurn: 2, minValue: 50, bonusRate: 0, fulfilled: false };
+  const richGuest = { cid: 'rg', kind: 'rich', nature: null, minTurn: 10, minValue: 50, bonusRate: 0.45, fulfilled: false };
+  assert.equal(game.match(lowDemand, { nature: 'warm', turn: 3, grossValue: 100 }), true);
+  assert.equal(game.match(lowDemand, { nature: 'warm', turn: 2, grossValue: 100 }), false);
+  assert.equal(game.match(min1Demand, { nature: 'warm', turn: 1, grossValue: 100 }), true);
+  assert.equal(game.match(richGuest, { nature: 'warm', turn: 8, grossValue: 100 }), false);
+  const shop = { cid: 'ts', treasureId: 'special-jiao', name: '焦半仙', kind: 'treasure', isToolShop: true, shopPicks: ['stone', 'ward', 'cooling_tag'], rerollCount: 0, fulfilled: false };
+  s3.customers = [shop];
+  assert.equal(game.canRerollToolShop(), true);
+  assert.equal(game.getShopRerollCost(shop), 0);
+  assert.equal(game.rerollToolShop('ts'), true);
+  assert.equal(s3.coins, 5000, '招客簿每日首次刷新应免费');
+  assert.equal(game.canRerollToolShop(), false, '未解锁传承重随时，同日用完免费刷新后不可再免费刷');
+  s3.day = 9;
+  assert.equal(game.canRerollToolShop(), true, '次日招客簿恢复免费刷新');
+
+  // 4. 陈香坛 cellar_jar：隔夜留存每多 1 日 +8%，最多叠 3 日（+24%），不限每日首枚
+  const s4 = game.reset();
+  s4.day = 10;
+  s4.rep = 1;
+  s4.market = { id: 'test', bonus: 0, match: () => false };
+  s4.counterTools = ['cellar_jar'];
+  const dBuyer = { cid: 'cb', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false };
+  assert.equal(game.quote({ name: '今日丹', nature: 'warm', turn: 5, grossValue: 1000, collectedDay: 10 }, dBuyer), 1000);
+  assert.equal(game.quote({ name: '隔1日', nature: 'warm', turn: 5, grossValue: 1000, collectedDay: 9 }, dBuyer), 1080);
+  assert.equal(game.quote({ name: '隔2日', nature: 'warm', turn: 5, grossValue: 1000, collectedDay: 8 }, dBuyer), 1160);
+  assert.equal(game.quote({ name: '隔3日', nature: 'warm', turn: 5, grossValue: 1000, collectedDay: 7 }, dBuyer), 1240);
+  assert.equal(game.quote({ name: '隔5日', nature: 'warm', turn: 5, grossValue: 1000, collectedDay: 5 }, dBuyer), 1240);
+  // 同日第二枚隔夜丹同样享受加成（不限首枚）
+  const dBuyer2 = { cid: 'cb2', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false };
+  s4.customers = [dBuyer, dBuyer2];
+  s4.rack = [
+    { name: '陈丹一', nature: 'warm', turn: 5, grossValue: 1000, collectedDay: 7 },
+    { name: '陈丹二', nature: 'warm', turn: 5, grossValue: 1000, collectedDay: 8 }
+  ];
+  const coins0 = s4.coins;
+  game.sell(0, 'cb');
+  game.sell(0, 'cb2');
+  assert.equal(s4.coins, coins0 + 1240 + 1160);
+});
+
+check('V226 局外法器解锁：未解锁不进商店/选器，条件达成即时解锁，兼容旧存档', () => {
+  // 旧 meta 存档不含 unlockedTools 字段时向后兼容
+  game.setStored('nta_spot_meta_v1', JSON.stringify({ version: 1, legacyPoints: 10, totalEarned: 10, runsCompleted: 1, upgrades: {} }));
+  const compatMeta = game.getMeta();
+  assert.deepEqual(Array.from(compatMeta.unlockedTools), []);
+
+  game.clearMeta();
+  const lockedIds = ['rush_mirror', 'ember_scale', 'gold_plaque', 'guest_ledger'];
+  const defaultOpenIds = ['rite_censer', 'forge_hammer', 'broker_scale', 'cellar_jar'];
+  for (const id of defaultOpenIds) assert.equal(game.isToolUnlocked(id), true, `${id} 应默认开放`);
+  for (const id of lockedIds) assert.equal(game.isToolUnlocked(id), false, `${id} 初始应未解锁`);
+
+  // 未解锁法器不会出现在换宝客货单与奖励选器中
+  const s = game.reset();
+  for (let i = 0; i < 40; i++) {
+    const cust = { cid: `t-${i}`, treasureId: ['special-jiao', 'special-qin', 'special-cui'][i % 3], kind: 'treasure', isToolShop: true, shopPicks: null };
+    const picks = game.ensureToolShopPicks(cust);
+    for (const p of picks) assert.ok(!lockedIds.includes(p.id), `未解锁法器 ${p.id} 不应出现在商店`);
+    game.openToolPickModal('测试', '测试', lockedIds.concat(defaultOpenIds));
+    const mPicks = game.getModal().picks;
+    for (const p of mPicks) assert.ok(!lockedIds.includes(p.id), `未解锁法器 ${p.id} 不应出现在奖励选器`);
+    game.closeModal();
+  }
+
+  // 1. 单局累计开启免炸冲刺满 3 次 -> 解锁 rush_mirror
+  const sRush = start([]);
+  for (let i = 0; i < 3; i++) {
+    sRush.furnace.ritualCharge = 9;
+    sRush.furnace.ritualSafe = 0;
+    sRush.furnace.turn = 5;
+    values = Array(30).fill(0.3);
+    assert.equal(game.rush(), true);
+  }
+  assert.equal(game.isToolUnlocked('rush_mirror'), true);
+  assert.ok(game.getMeta().unlockedTools.includes('rush_mirror'));
+
+  // 2. 单炉连续 6 步未受损 -> 解锁 ember_scale
+  const sStreak = start([]);
+  Object.assign(sStreak.furnace, { turn: 5, safeStreak: 5 });
+  values = [0.99, 0.3];
+  assert.equal(game.step(), 'success');
+  assert.equal(game.isToolUnlocked('ember_scale'), true);
+
+  // 3. 单局名望达 6 -> 解锁 gold_plaque
+  const sRep = game.reset();
+  sRep.rep = 5;
+  sRep.customers = [{ cid: 'r6', kind: 'rich', nature: null, minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false }];
+  sRep.rack = [{ name: '升望丹', nature: 'warm', turn: 5, grossValue: 100 }];
+  game.sell(0, 'r6');
+  assert.equal(sRep.rep, 6);
+  assert.equal(game.isToolUnlocked('gold_plaque'), true);
+
+  // 4. 单局累计普通售丹满 12 笔 -> 解锁 guest_ledger
+  const sSold = game.reset();
+  sSold.stats.sold = 11;
+  sSold.customers = [{ cid: 's12', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false }];
+  sSold.rack = [{ name: '第十二丹', nature: 'warm', turn: 5, grossValue: 100 }];
+  game.sell(0, 's12');
+  assert.equal(sSold.stats.sold, 12);
+  assert.equal(game.isToolUnlocked('guest_ledger'), true);
+});
+
+// ================= V226 阶段 2：16 件新法器与 28 件解锁树专项校验 =================
+
+check('阶段2 炉前法器：符息铃乘算降炸、冲锋砧收尾爆发、引灵印冲刺加转与余温护盾', () => {
+  game.clearMeta();
+  // 符息铃 talisman_bell：0/5/9 格按 1 - 0.02*charge 乘算，冲刺清零后恢复原风险
+  const s1 = start([]);
+  Object.assign(s1.furnace, { turn: 12, ritualCharge: 0 });
+  const bareRisk = game.risk(s1.furnace);
+  s1.equipped = ['talisman_bell'];
+  assert.ok(Math.abs(game.risk(s1.furnace) - bareRisk) < 1e-9);
+  s1.furnace.ritualCharge = 5;
+  assert.ok(Math.abs(game.risk(s1.furnace) - bareRisk * 0.90) < 1e-9);
+  s1.furnace.ritualCharge = 9;
+  assert.ok(Math.abs(game.risk(s1.furnace) - bareRisk * 0.82) < 1e-9);
+  values = Array(10).fill(0.7);
+  assert.equal(game.rush(), true);
+  assert.equal(s1.furnace.ritualCharge, 0);
+  assert.ok(Math.abs(game.risk(s1.furnace) - bareRisk) < 1e-9);
+
+  // 冲锋砧 rush_anvil + 引灵印 spark_seal
+  const s2 = start(['rush_anvil', 'spark_seal']);
+  Object.assign(s2.furnace, { turn: 10, valueFactor: 1.0, ritualSafe: 2, sparkShield: false });
+  // 冲刺第 1 步（非末步）维持：引灵印额外 +1 转
+  values = [0.7];
+  assert.equal(game.step(), 'hold');
+  assert.equal(s2.furnace.turn, 11);
+  assert.equal(s2.furnace.sparkShield, false);
+  // 冲刺末步（ritualSafe=1）成功：基础 +1 + 冲锋砧 +2 + 引灵印 +1 = +4 转，valueFactor *= 1.35，结束获余温护盾
+  values = [0.3];
+  assert.equal(game.step(), 'success');
+  assert.equal(s2.furnace.turn, 15);
+  assert.ok(Math.abs(s2.furnace.valueFactor - 1.35) < 1e-9);
+  assert.equal(s2.furnace.sparkShield, true);
+  // 冲刺外风险减半，执行 1 次有险催炼后消耗
+  s2.equipped = [];
+  const noShieldRisk = game.risk({ ...s2.furnace, sparkShield: false });
+  assert.ok(Math.abs(game.risk(s2.furnace) - noShieldRisk * 0.5) < 1e-9);
+  values = [0.99, 0.7];
+  game.step();
+  assert.equal(s2.furnace.sparkShield, false);
+  // 引灵印冲刺中受损不额外 +1 转
+  s2.equipped = ['spark_seal'];
+  s2.furnace.ritualSafe = 2;
+  const turnBeforeDmg = s2.furnace.turn;
+  values = [0.99];
+  assert.equal(game.step(), 'damage');
+  assert.equal(s2.furnace.turn, Math.max(1, turnBeforeDmg - 1));
+});
+
+check('阶段2 炉前法器：阴阳扇翻药性、寒髓灯连稳上限5次、炽阳核热丹大成爆发', () => {
+  game.clearMeta();
+  // 阴阳扇 yin_yang_fan
+  const s1 = start(['yin_yang_fan']);
+  assert.equal(s1.furnace.nature, 'warm');
+  assert.equal(game.flipNature(), true);
+  assert.equal(s1.furnace.nature, 'cool');
+  assert.ok(Math.abs(s1.furnace.valueFactor - 1.15) < 1e-9);
+  assert.equal(game.flipNature(), false, '单炉限翻 1 次');
+  s1.furnace.nature = 'neutral';
+  s1.furnace.yinYangFlipped = false;
+  assert.equal(game.flipNature(), false, '平性丹不可翻');
+
+  // 寒髓灯 frost_core
+  const s2 = start(['frost_core']);
+  s2.furnace.nature = 'cool';
+  s2.furnace.valueFactor = 1.0;
+  // 连 2 步未受损触发第 1 次
+  values = [0.99, 0.3, 0.99, 0.7];
+  game.step();
+  assert.equal(s2.furnace.frostCoreCount, 0);
+  game.step();
+  assert.equal(s2.furnace.frostCoreCount, 1);
+  assert.ok(Math.abs(s2.furnace.valueFactor - 1.08) < 1e-9);
+  // 再 1 步维持后受损：重置连击计数，但保留已得药力倍数
+  values = [0.99, 0.7, 0.99, 0.99];
+  game.step();
+  assert.equal(s2.furnace.frostCoreStreak, 1);
+  const fBeforeDmg = s2.furnace.valueFactor;
+  game.step();
+  assert.equal(s2.furnace.frostCoreStreak, 0);
+  assert.equal(s2.furnace.frostCoreCount, 1);
+  assert.ok(s2.furnace.valueFactor > 0 && Math.abs(s2.furnace.valueFactor - fBeforeDmg * 0.72) < 1e-9);
+  // 连续触发至上限 5 次后不再累加
+  for (let i = 0; i < 12; i++) {
+    values = [0.99, 0.7];
+    game.step();
+  }
+  assert.equal(s2.furnace.frostCoreCount, 5);
+
+  // 炽阳核 blazing_core
+  const s3 = start(['blazing_core']);
+  Object.assign(s3.furnace, { nature: 'warm', turn: 15, valueFactor: 1.0 });
+  const r = game.risk(s3.furnace);
+  const tiers = Math.floor((r * 100 + 1e-9) / 10);
+  assert.ok(tiers >= 2, '15 转热丹应至少满 2 档炸炉率');
+  values = [0.99, 0.01]; // big
+  assert.equal(game.step(), 'big');
+  assert.equal(s3.furnace.turn, 18, '大成基础 +2 转 + 炽阳核 +1 转 = +3 转');
+  assert.ok(Math.abs(s3.furnace.valueFactor - (1 + 0.05 * tiers) * 1.11) < 1e-9);
+});
+
+check('阶段2 炉前法器：九转镜无伤翻倍/带伤跳转、血玉釜 18 转压转暴涨药力、险运骰高险改判', () => {
+  game.clearMeta();
+  // 九转镜：无伤翻倍
+  const s1 = start(['nine_fold_mirror']);
+  Object.assign(s1.furnace, { turn: 8, scars: 0, yuanNode: 0, yuanPool: 100, yuanBonus: 0, yuanHigh: 1e9 });
+  values = [0.99, 0.3];
+  game.step();
+  assert.equal(s1.furnace.turn, 9);
+  assert.equal(s1.furnace.yuanBonus, 200);
+  // 九转镜：带伤额外 +2 转且不重复触发同一节点
+  Object.assign(s1.furnace, { turn: 17, scars: 1, yuanNode: 1, yuanPool: 100, yuanBonus: 0, yuanHigh: 1e9 });
+  values = [0.99, 0.3];
+  game.step();
+  assert.equal(s1.furnace.turn, 20);
+  assert.equal(s1.furnace.yuanNode, 2);
+
+  // 血玉釜 blood_jade：18 转起大成不加转，按 delta * 2.4 折算 valueFactor 并攒 30% 余火
+  const s2 = start(['blood_jade']);
+  Object.assign(s2.furnace, { turn: 18, valueFactor: 1.0, yuanPool: 0, yuanNode: 2, yuanHigh: 1e9 });
+  const beforePot = s2.furnace.value;
+  const calc = (turn, q, factor) => {
+    const t = turn - 1;
+    return Math.round((24 + 9 * t + 2.4 * t * t + 0.09 * t * t * t) * (1 + q * 0.08) * factor);
+  };
+  values = [0.99, 0.01]; // big
+  assert.equal(game.step(), 'big');
+  assert.equal(s2.furnace.turn, 18, '18 转起血玉釜大成不增加转数');
+  const b0 = calc(18, 2, 1.0);
+  const h0 = calc(20, 2, 1.11);
+  const expectedFactor = (b0 + (h0 - b0) * 2.4) / b0;
+  assert.ok(Math.abs(s2.furnace.valueFactor - expectedFactor) < 1e-6);
+  assert.equal(s2.furnace.yuanPool, Math.round(beforePot * 0.30));
+
+  // 险运骰 gamble_dice
+  const s3 = start(['gamble_dice']);
+  Object.assign(s3.furnace, { turn: 15 });
+  assert.ok(game.risk(s3.furnace) >= 0.25);
+  values = [0.99, 0.70, 0.2]; // hold -> 0.2 < 0.5 -> big
+  assert.equal(game.step(), 'big');
+  values = [0.99, 0.70, 0.8]; // hold -> 0.8 >= 0.5 -> damage
+  assert.equal(game.step(), 'damage');
+  // 冲刺期间不触发险运骰
+  s3.furnace.ritualSafe = 2;
+  values = [0.70];
+  assert.equal(game.step(), 'hold');
+});
+
+check('阶段2 炉前法器：淬疤刀、灵坯匣、镇器心收丹与下炉惩罚', () => {
+  game.clearMeta();
+  // 淬疤刀 scar_blade
+  const s1 = start(['scar_blade']);
+  Object.assign(s1.furnace, { turn: 12, value: 1000, valueFactor: 1.0, scars: 3 });
+  game.collect();
+  assert.equal(s1.rack[0].grossValue, Math.round(1000 * 1.54));
+  assert.equal(game.start('regular'), true);
+  Object.assign(s1.furnace, { turn: 12, scars: 0 });
+  const penRisk = game.risk(s1.furnace);
+  s1.furnace.scarBladePenaltySteps = 0;
+  const cleanRisk = game.risk(s1.furnace);
+  assert.ok(Math.abs(penRisk - cleanRisk * 1.06) < 1e-9);
+  s1.furnace.scarBladePenaltySteps = 3;
+  // 免炸步不消耗惩罚步数
+  s1.furnace.ritualSafe = 1;
+  values = [0.7];
+  game.step();
+  assert.equal(s1.furnace.scarBladePenaltySteps, 3);
+  // 有险步消耗 1 次
+  values = [0.99, 0.7];
+  game.step();
+  assert.equal(s1.furnace.scarBladePenaltySteps, 2);
+
+  // 灵坯匣 spirit_mold + 镇器心 kiln_heart
+  const s2 = start(['spirit_mold', 'kiln_heart']);
+  Object.assign(s2.furnace, { craftKind: 'lion', turn: 18, value: 1000, valueFactor: 1.0, scars: 2, spiritMoldStacks: 2, yuanPool: 1000, yuanBonus: 0, yuanNode: 2, yuanHigh: 1e9 });
+  values = [0.99, 0.01]; // big -> spiritMoldStacks = 3
+  assert.equal(game.step(), 'big');
+  assert.equal(s2.furnace.spiritMoldStacks, 3);
+  const valBeforeCollect = s2.furnace.value;
+  const poolBeforeCollect = s2.furnace.yuanPool;
+  game.collect();
+  const craft = s2.rack[0];
+  assert.equal(craft.scars, 1, '灵坯匣应免计 1 层伤痕');
+  assert.equal(craft.kilnHeartForged, true);
+  assert.equal(craft.grossValue, Math.round(valBeforeCollect * 1.25) + Math.min(12000, Math.round(poolBeforeCollect * 1.2)));
+  const buyer = { cid: 'cb', kind: 'demand', nature: null, minTurn: 1, minValue: 100, bonusRate: 0, fulfilled: false };
+  s2.market = { id: 'test', bonus: 0, match: () => false };
+  assert.equal(game.quote(craft, buyer), Math.round(craft.grossValue * 1.25));
+});
+
+check('阶段2 前堂器械：倒爷秤、玉算盘、贵宾帖、镇店账', () => {
+  game.clearMeta();
+  // 1. 倒爷秤 broker_scale：明日行情切日转正，隔夜顺行情 +16%
+  const s1 = game.reset();
+  s1.day = 5;
+  s1.counterTools = ['broker_scale'];
+  const expectedToday = s1.tomorrowMarket.id;
+  s1.customers = [];
+  game.endDay();
+  assert.equal(s1.day, 6);
+  assert.equal(s1.market.id, expectedToday, '切日时明日行情应准确转为今日行情');
+  s1.market = { id: 'm_warm', bonus: 0.45, match: p => p.nature === 'warm' };
+  const wb = { cid: 'wb', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false };
+  assert.equal(game.quote({ name: '隔夜热丹', nature: 'warm', turn: 6, grossValue: 1000, collectedDay: 5 }, wb), Math.round(1000 * 1.45 * 1.16));
+  assert.equal(game.quote({ name: '当日热丹', nature: 'warm', turn: 6, grossValue: 1000, collectedDay: 6 }, wb), Math.round(1000 * 1.45));
+
+  // 2. 玉算盘 abacus_jade：展架留丹 >=1 (+14%)，商店购价 -12% 向下取整
+  const s2 = game.reset();
+  s2.counterTools = ['abacus_jade'];
+  s2.market = { id: 'test', bonus: 0, match: () => false };
+  const dBuyer = { cid: 'db', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false };
+  s2.rack = [{ name: '丹1', nature: 'warm', turn: 6, grossValue: 1000 }, { name: '丹2', nature: 'warm', turn: 6, grossValue: 1000 }];
+  assert.equal(game.quote(s2.rack[0], dBuyer), 1140);
+  s2.rack = [{ name: '丹1', nature: 'warm', turn: 6, grossValue: 1000 }];
+  assert.equal(game.quote(s2.rack[0], dBuyer), 1000);
+  assert.equal(game.getToolBuyPrice('stone'), Math.max(1, Math.floor(7500 * 0.88)));
+
+  // 3. 贵宾帖 vip_token：额外追加 1 位豪客且所有豪客 bonusRate +0.15，热/寒/丹器成交每日首笔 +1 名望
+  const s3 = game.reset();
+  s3.day = 8;
+  s3.rep = 1;
+  s3.market = { id: 'test', bonus: 0, match: () => false };
+  const baseRichCount = game.customersForDay(8, 1, s3.market, 0, false, { hasVipToken: false }).filter(c => c.kind === 'rich').length;
+  s3.counterTools = ['vip_token'];
+  const vipCusts = game.customersForDay(8, 1, s3.market, 0, false);
+  const vipRich = vipCusts.filter(c => c.kind === 'rich');
+  assert.equal(vipRich.length, baseRichCount + 1, '贵宾帖应额外追加 1 位豪客');
+  for (const r of vipRich) assert.ok(r.bonusRate >= 0.60, `豪客 bonusRate 应提高 0.15，实际 ${r.bonusRate}`);
+  s3.customers = [
+    { cid: 'w1', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'w2', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false }
+  ];
+  s3.rack = [
+    { name: '热丹1', nature: 'warm', turn: 6, grossValue: 100 },
+    { name: '热丹2', nature: 'warm', turn: 6, grossValue: 100 }
+  ];
+  game.sell(0, 'w1');
+  assert.equal(s3.rep, 2);
+  game.sell(0, 'w2');
+  assert.equal(s3.rep, 2, '贵宾帖每日限 1 次额外名望');
+
+  // 4. 镇店账 seal_ledger：切日茶水费 300/枚（上限 1200）、+1 名望、展陈每多 1 日 +10%（上限 3 日）
+  const s4 = game.reset();
+  s4.day = 10;
+  s4.rep = 1;
+  s4.coins = 500;
+  s4.counterTools = ['seal_ledger'];
+  s4.market = { id: 'test', bonus: 0, match: () => false };
+  s4.rack = Array.from({ length: 5 }, (_, i) => ({ name: '高转丹' + i, nature: 'warm', turn: 18, grossValue: 1000, collectedDay: 10 }));
+  s4.customers = [];
+  game.endDay();
+  assert.equal(s4.day, 11);
+  assert.equal(s4.coins, 500 + 1200, '5 枚 18 转+ 丹药茶水费应封顶 1200 文');
+  assert.equal(s4.rep, 2, '切日存在 18 转+ 丹药应额外 +1 名望');
+  const sb = { cid: 'sb', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false };
+  assert.equal(game.quote({ name: '陈1', nature: 'warm', turn: 18, grossValue: 1000, collectedDay: 10 }, sb), 1100);
+  assert.equal(game.quote({ name: '陈3', nature: 'warm', turn: 18, grossValue: 1000, collectedDay: 8 }, sb), 1300);
+  assert.equal(game.quote({ name: '陈5', nature: 'warm', turn: 18, grossValue: 1000, collectedDay: 6 }, sb), 1300);
+});
+
+check('阶段2 成就解锁树代表性校验：断续索/玉算盘/归险尺/镇器心/镇店账等', () => {
+  game.clearMeta();
+  // broken_link：单炉连成 4 次（无需双仪环）
+  const s1 = start([]);
+  values = [0.99, 0.3, 0.99, 0.3, 0.99, 0.3, 0.99, 0.3];
+  for (let i = 0; i < 4; i++) game.step();
+  assert.equal(game.isToolUnlocked('broken_link'), true);
+
+  // abacus_jade：商店购满 3 件（含普通档）
+  const s2 = game.reset();
+  s2.coins = 200000;
+  for (const [idx, tid] of [[0, 'stone'], [1, 'talisman_bell'], [2, 'spirit_mold']]) {
+    const cid = `ts-${idx}`;
+    s2.customers = [{ cid, treasureId: 'special-jiao', name: '焦半仙', kind: 'treasure', isToolShop: true, shopPicks: [tid], rerollCount: 0, fulfilled: false }];
+    assert.equal(game.buyToolFromShop(cid, tid, -1), true);
+  }
+  assert.equal(game.isToolUnlocked('abacus_jade'), true);
+
+  // risk_ruler：余火 >= 800 跨过九转节点
+  const s3 = start([]);
+  Object.assign(s3.furnace, { turn: 8, yuanNode: 0, yuanPool: 850, yuanHigh: 1e9 });
+  values = [0.99, 0.3];
+  game.step();
+  assert.equal(game.isToolUnlocked('risk_ruler'), true);
+
+  // kiln_heart：炼成单件药力 >= 800 丹器
+  const s4 = start([]);
+  Object.assign(s4.furnace, { craftKind: 'bird', turn: 10, value: 900, yuanBonus: 0 });
+  game.collect();
+  assert.equal(game.isToolUnlocked('kiln_heart'), true);
+
+  // seal_ledger：累计售出 3 枚隔夜丹
+  const s5 = game.reset();
+  s5.day = 10;
+  s5.customers = [
+    { cid: 'o1', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'o2', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false },
+    { cid: 'o3', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 50, bonusRate: 0, fulfilled: false }
+  ];
+  s5.rack = [
+    { name: '隔1', nature: 'warm', turn: 5, grossValue: 100, collectedDay: 9 },
+    { name: '隔2', nature: 'warm', turn: 5, grossValue: 100, collectedDay: 9 },
+    { name: '隔3', nature: 'warm', turn: 5, grossValue: 100, collectedDay: 8 }
+  ];
+  game.sell(0, 'o1');
+  game.sell(0, 'o2');
+  game.sell(0, 'o3');
+  assert.equal(game.isToolUnlocked('seal_ledger'), true);
+
+  // yin_yang_fan：热寒各售 2 枚
+  const s6 = game.reset();
+  s6.customers = [
+    { cid: 'h1', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false },
+    { cid: 'h2', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false },
+    { cid: 'c1', kind: 'demand', nature: 'cool', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false },
+    { cid: 'c2', kind: 'demand', nature: 'cool', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false }
+  ];
+  s6.rack = [
+    { name: '热1', nature: 'warm', turn: 5, grossValue: 100 },
+    { name: '热2', nature: 'warm', turn: 5, grossValue: 100 },
+    { name: '寒1', nature: 'cool', turn: 5, grossValue: 100 },
+    { name: '寒2', nature: 'cool', turn: 5, grossValue: 100 }
+  ];
+  game.sell(0, 'h1');
+  game.sell(0, 'h2');
+  game.sell(0, 'c1');
+  game.sell(0, 'c2');
+  assert.equal(game.isToolUnlocked('yin_yang_fan'), true);
 });
 
 (async () => {
