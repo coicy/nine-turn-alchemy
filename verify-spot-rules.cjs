@@ -51,7 +51,8 @@ vm.createContext(runtime);
 vm.runInContext(source.slice(0, entry) + `
   render = renderModal = setTransientFeedback = showToast = playTone = triggerGuestBubble = clearToast = () => {};
   window.test = {
-    reset: (skip = true) => { modal = null; adClaimPending = false; state = newGameState(skip); return state; },
+    reset: (skip = true, furnaceType = 'standard') => { modal = null; adClaimPending = false; state = newGameState(skip, furnaceType); return state; },
+    newGameState,
     state: () => state,
     start: startPill,
     step: () => { lastRefineAt = -1e12; return refineStep(); },
@@ -94,6 +95,15 @@ vm.runInContext(source.slice(0, entry) + `
     isCounterTool,
     toolImagePath,
     getMeta: loadMetaState,
+    getFurnaceDefs: () => FURNACE_TYPE_DEFS.map(d => ({ ...d })),
+    isFurnaceUnlocked,
+    unlockMetaFurnace,
+    selectMetaFurnace,
+    getCounterToolSlots: () => getCounterToolSlots(state),
+    getRitualChargeMax: () => getRitualChargeMax(state),
+    maxSlotsUnlocked: () => maxSlotsUnlocked(state),
+    equipFromReserve,
+    settleRunLegacyPoints,
     buyMetaUpgrade,
     clearMeta: () => localStorage.removeItem(META_KEY),
     match: matchCustomerForPill,
@@ -2442,6 +2452,257 @@ check('阶段2 成就解锁树代表性校验：断续索/玉算盘/归险尺/�
   game.sell(0, 'c1');
   game.sell(0, 'c2');
   assert.equal(game.isToolUnlocked('yin_yang_fan'), true);
+});
+
+// 阶段 3：5 种开局丹炉（定义、特性、代价、槽位、旧档兼容、双轨解锁）
+check('阶段3 丹炉定义完整性与默认仅解锁标准炉', () => {
+  game.clearMeta();
+  const defs = Array.from(game.getFurnaceDefs());
+  assert.deepEqual(defs.map(d => d.id), ['standard', 'fierce', 'merchant', 'artificer', 'talisman']);
+  for (const d of defs) {
+    assert.ok(d.name && d.tag && d.pros && d.cons && d.unlockHint, `丹炉字段缺失: ${d.id}`);
+  }
+  const meta = game.getMeta();
+  assert.deepEqual(Array.from(meta.unlockedFurnaces), ['standard']);
+  assert.equal(meta.selectedFurnaceId, 'standard');
+  assert.equal(game.isFurnaceUnlocked('standard'), true);
+  assert.equal(game.isFurnaceUnlocked('fierce'), false);
+  assert.equal(game.selectMetaFurnace('fierce'), false, '未解锁炉型不可选中');
+  const s = game.newGameState(true);
+  assert.equal(s.furnaceType, 'standard');
+  assert.equal(s.slots, 3);
+});
+
+check('阶段3 凶火裂炉：炸炉率×1.25、余火积蓄翻倍（跨节不额外翻倍）、受损保留0.90', () => {
+  const sStd = game.reset(true, 'standard');
+  sStd.oldTalismanUsed = true;
+  sStd.coins = 5000;
+  sStd.market = { id: 'test', bonus: 0, match: () => false };
+  game.start('regular');
+  Object.assign(sStd.furnace, { turn: 12, yuanNode: 1, yuanHigh: 0, yuanPool: 0, value: 100 });
+  const stdRisk = game.risk(sStd.furnace);
+  values = [0.99, 0.3];
+  game.step();
+  const stdPool = sStd.furnace.yuanPool;
+  const stdVal = sStd.furnace.value;
+
+  const sF = game.reset(true, 'fierce');
+  sF.oldTalismanUsed = true;
+  sF.coins = 5000;
+  sF.market = { id: 'test', bonus: 0, match: () => false };
+  game.start('regular');
+  Object.assign(sF.furnace, { turn: 12, yuanNode: 1, yuanHigh: 0, yuanPool: 0, value: 100 });
+  const fierceRisk = game.risk(sF.furnace);
+  assert.ok(Math.abs(fierceRisk - stdRisk * 1.25) < 1e-9, `凶火炸炉率应为标准×1.25，实际 ${fierceRisk} vs ${stdRisk}`);
+  values = [0.99, 0.3];
+  game.step();
+  assert.ok(Math.abs(sF.furnace.value - stdVal) < 1e-9);
+  assert.ok(Math.abs(sF.furnace.yuanPool - sF.furnace.value * fierceRisk * 2) < 1e-9, '凶火每步余火应为 value * rawExplode * 2');
+  assert.ok(sF.furnace.yuanPool > stdPool * 2, '凶火余火积蓄应严格大于标准 2 倍');
+
+  // 跨节入药 nodeGain 不再额外翻倍
+  Object.assign(sF.furnace, { turn: 8, yuanNode: 0, yuanPool: 500, yuanBonus: 0, yuanHigh: 1e9 });
+  values = [0.99, 0.3];
+  game.step();
+  assert.equal(sF.furnace.yuanBonus, 500, '跨节入药 nodeGain 不应再次翻倍');
+
+  // 常规受损保留率 0.90（标准炉 0.72）
+  Object.assign(sF.furnace, { turn: 12, value: 1000, valueFactor: 1, proto: 'steady', yuanHigh: 1e9 });
+  values = [0.99, 0.99];
+  game.step();
+  assert.equal(sF.furnace.value, 900, '凶火裂炉常规受损应保留 90% 药力');
+  assert.ok(Math.abs(sF.furnace.valueFactor - 0.90) < 1e-9);
+});
+
+check('阶段3 商贾百宝炉：开局2槽可120文扩3、上限-1、前堂3槽、行情×1.5、首日赠宝保底前堂件', async () => {
+  game.clearMeta();
+  const s = game.reset(true, 'merchant');
+  assert.equal(s.furnaceType, 'merchant');
+  assert.equal(s.slots, 2);
+  assert.equal(game.maxSlotsUnlocked(), 4, '无六槽传承时商贾炉上限应为 4');
+  assert.equal(game.getCounterToolSlots(), 3);
+
+  // 120 文扩建至 3 槽
+  s.coins = 120;
+  game.buyUpgrade('slot');
+  assert.equal(s.slots, 3);
+  assert.equal(s.coins, 0);
+
+  // 有六槽传承时商贾炉上限为 5
+  game.setStored('nta_spot_meta_v1', JSON.stringify({
+    version: 1, legacyPoints: 0, totalEarned: 0, runsCompleted: 0,
+    upgrades: { slot6_unlock: 1 }, unlockedTools: [], unlockedFurnaces: ['standard', 'merchant'], selectedFurnaceId: 'merchant', furnaceWins: {}
+  }));
+  assert.equal(game.maxSlotsUnlocked(), 5, '有六槽传承时商贾炉上限应为 5');
+
+  // 前堂器械槽可装备 3 件
+  s.reserve = ['cooling_tag', 'market_tag', 'medicine_seal'];
+  assert.equal(game.equipFromReserve(0), true);
+  assert.equal(game.equipFromReserve(0), true);
+  assert.equal(game.equipFromReserve(0), true);
+  assert.equal(Array.from(s.counterTools).length, 3);
+
+  // 今日行情匹配加成 ×1.5
+  s.counterTools = [];
+  s.rep = 1;
+  s.market = { id: 'm_warm', bonus: 0.40, match: p => p.nature === 'warm' };
+  const cust = { cid: 'c1', kind: 'demand', nature: 'warm', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false };
+  const warmPill = { name: '热丹', nature: 'warm', turn: 5, grossValue: 1000 };
+  assert.equal(game.quote(warmPill, cust), 1600, '商贾炉命中 40% 行情应放大至 +60%');
+
+  // 第 1 天赠宝连抽 40 次均必含至少 1 件前堂器械
+  for (let i = 0; i < 40; i++) {
+    values = [((i * 19) % 100) / 100, ((i * 41) % 100) / 100, ((i * 67) % 100) / 100];
+    const ms = game.reset(true, 'merchant');
+    await game.claimAd();
+    const picks = Array.from(game.getModal().picks).map(t => t.id);
+    assert.equal(picks.length, 3);
+    assert.ok(picks.some(id => game.isCounterTool(id)), `第 ${i} 次赠宝缺少前堂器械: ${picks.join(',')}`);
+    game.closeModal();
+    ms.pendingReward = null;
+  }
+});
+
+check('阶段3 玄铁器炉：首日解锁丹器、坯料7折、大成权重×1.25、普通丹药估值-10%', () => {
+  const sStd = game.reset(true, 'standard');
+  const craftStdCost = game.price('bird', 'regular');
+  sStd.oldTalismanUsed = true;
+  sStd.coins = 5000;
+  sStd.selectedPrimer = 'bird';
+  sStd.market = { id: 'test', bonus: 0, match: () => false };
+  game.start('regular');
+  const stdCraftBigW = game.profile(sStd.furnace).weights.big;
+
+  const sA = game.reset(true, 'artificer');
+  assert.equal(sA.craftUnlockNotified, true);
+  assert.equal(game.price('bird', 'regular'), Math.round(craftStdCost * 0.7), '丹器坯料应为 7 折');
+  sA.oldTalismanUsed = true;
+  sA.coins = 5000;
+  sA.selectedPrimer = 'bird';
+  sA.market = { id: 'test', bonus: 0, match: () => false };
+  game.start('regular');
+  assert.ok(sA.furnace.craftKind === 'bird', '第 1 天应可直接开炼丹器');
+  const artCraftBigW = game.profile(sA.furnace).weights.big;
+  assert.ok(Math.abs(artCraftBigW - stdCraftBigW * 1.25) < 1e-9, `丹器大成权重应×1.25，实际 ${artCraftBigW} vs ${stdCraftBigW}`);
+
+  const cust = { cid: 'c1', kind: 'demand', minTurn: 1, minValue: 10, bonusRate: 0, fulfilled: false };
+  const pill = { name: '热丹', nature: 'warm', turn: 5, grossValue: 1000 };
+  const craft = { name: '青雀', nature: 'neutral', craftKind: 'bird', turn: 5, grossValue: 1000 };
+  assert.equal(game.quote(pill, cust), 900, '玄铁器炉普通丹药基础估值应 -10%');
+  assert.equal(game.quote(craft, cust), 1000, '玄铁器炉丹器不应被 -10%');
+});
+
+check('阶段3 符箓灵炉：护炉符上限8、冲刺期success/big倍率×1.08、非冲刺炸炉率×1.12', () => {
+  const sStd = game.reset(true, 'standard');
+  sStd.oldTalismanUsed = true;
+  sStd.coins = 5000;
+  game.start('regular');
+  Object.assign(sStd.furnace, { turn: 12 });
+  const stdRisk = game.risk(sStd.furnace);
+
+  const sT = game.reset(true, 'talisman');
+  assert.equal(game.getRitualChargeMax(), 8);
+  sT.oldTalismanUsed = true;
+  sT.coins = 5000;
+  sT.market = { id: 'test', bonus: 0, match: () => false };
+  game.start('regular');
+  Object.assign(sT.furnace, { turn: 12, ritualCharge: 7 });
+  assert.equal(game.canUseRitual(), false);
+  assert.ok(Math.abs(game.risk(sT.furnace) - stdRisk * 1.12) < 1e-9, '非冲刺期炸炉率应×1.12');
+  sT.furnace.ritualCharge = 8;
+  assert.equal(game.canUseRitual(), true, '8 格即满可开免炸冲刺');
+
+  // 冲刺期炸炉率为 0 且 success/big 使 valueFactor *= 1.08
+  Object.assign(sT.furnace, { ritualSafe: 3, valueFactor: 1.0, proto: 'steady' });
+  assert.equal(game.risk(sT.furnace), 0, '冲刺期炸炉率应为 0');
+  values = [0.3];
+  game.step();
+  assert.ok(Math.abs(sT.furnace.valueFactor - 1.08) < 1e-9, `冲刺期 success 应使 valueFactor×1.08，实际 ${sT.furnace.valueFactor}`);
+  values = [0.01];
+  game.step();
+  assert.ok(Math.abs(sT.furnace.valueFactor - (1.08 * 1.08 * 1.11)) < 1e-9, `冲刺期 big 应叠加×1.08与大成×1.11，实际 ${sT.furnace.valueFactor}`);
+});
+
+check('阶段3 旧存档兼容：缺 furnaceType 与局外丹炉字段时自动回填 standard', () => {
+  game.setStored('nta_spot_meta_v1', JSON.stringify({
+    version: 1, legacyPoints: 50, totalEarned: 50, runsCompleted: 1, upgrades: {}, unlockedTools: []
+  }));
+  const meta = game.getMeta();
+  assert.deepEqual(Array.from(meta.unlockedFurnaces), ['standard']);
+  assert.equal(meta.selectedFurnaceId, 'standard');
+  assert.deepEqual(Object.entries(meta.furnaceWins), []);
+
+  const legacyRun = {
+    version: 4, day: 5, coins: 200, rep: 2, rack: [], customers: [], equipped: [], reserve: []
+  };
+  game.setStored(game.saveSlotKey(), JSON.stringify(legacyRun));
+  const loaded = game.loadState();
+  assert.equal(loaded.furnaceType, 'standard');
+  assert.deepEqual(Array.from(loaded.newlyUnlockedFurnaces), []);
+});
+
+check('阶段3 双轨解锁：通关次数轨与特色打法轨均能解锁新丹炉并写入 furnaceWins', () => {
+  // 特色轨 1：单局炸炉/挡炸 >= 3 解锁 fierce
+  game.clearMeta();
+  const s1 = game.reset(true, 'standard');
+  s1.finished = true;
+  s1.finishOutcome = 'lose';
+  s1.stats.explosionOrBlocked = 3;
+  game.settleRunLegacyPoints();
+  assert.equal(game.isFurnaceUnlocked('fierce'), true);
+  assert.equal(game.isFurnaceUnlocked('merchant'), false);
+
+  // 特色轨 2：单局总收入 >= 15000 解锁 merchant
+  game.clearMeta();
+  const s2 = game.reset(true, 'standard');
+  s2.finished = true;
+  s2.finishOutcome = 'lose';
+  s2.stats.totalRevenue = 15000;
+  game.settleRunLegacyPoints();
+  assert.equal(game.isFurnaceUnlocked('merchant'), true);
+
+  // 特色轨 3：丹器终考通关解锁 artificer（且累计 1 胜解锁 fierce/merchant）
+  game.clearMeta();
+  const s3 = game.reset(true, 'standard');
+  s3.rack = [{ name: '终考造物', craftKind: 'bird', nature: 'neutral', turn: 64, grossValue: 200000 }];
+  assert.equal(game.earlyFinalSubmit(), true);
+  assert.equal(game.isFurnaceUnlocked('fierce'), true);
+  assert.equal(game.isFurnaceUnlocked('merchant'), true);
+  assert.equal(game.isFurnaceUnlocked('artificer'), true);
+  assert.equal(game.isFurnaceUnlocked('talisman'), false);
+  assert.equal(game.getMeta().furnaceWins.standard, 1);
+
+  // 特色轨 4：冲刺 >= 3 且通关解锁 talisman
+  game.clearMeta();
+  const s4 = game.reset(true, 'standard');
+  s4.finished = true;
+  s4.finishOutcome = 'win';
+  s4.rushCount = 3;
+  game.settleRunLegacyPoints();
+  assert.equal(game.isFurnaceUnlocked('talisman'), true);
+
+  // 通关次数轨：累计通关 3 局解锁全部 5 座
+  game.clearMeta();
+  for (let i = 1; i <= 3; i++) {
+    const sw = game.reset(true, 'standard');
+    sw.finished = true;
+    sw.finishOutcome = 'win';
+    sw.rushCount = 0;
+    sw.finishWithCraft = false;
+    game.settleRunLegacyPoints();
+    assert.equal(game.getMeta().furnaceWins.standard, i);
+    if (i === 1) {
+      assert.equal(game.isFurnaceUnlocked('fierce'), true);
+      assert.equal(game.isFurnaceUnlocked('merchant'), true);
+      assert.equal(game.isFurnaceUnlocked('artificer'), false);
+    } else if (i === 2) {
+      assert.equal(game.isFurnaceUnlocked('artificer'), true);
+      assert.equal(game.isFurnaceUnlocked('talisman'), false);
+    } else if (i === 3) {
+      assert.equal(game.isFurnaceUnlocked('talisman'), true);
+    }
+  }
+  assert.equal(Array.from(game.getMeta().unlockedFurnaces).length, 5);
 });
 
 (async () => {

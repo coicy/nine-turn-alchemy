@@ -5090,7 +5090,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   const FINAL_POTENCY_REQ = (SIM_CFG && Number.isFinite(SIM_CFG.finalPotencyReq)) ? SIM_CFG.finalPotencyReq : 180000;
   const DAY1_STARTER_POOL = ['ward', 'seal', 'phoenix', 'chain', 'stone', 'lucky', 'hearth_pin', 'pulse_ring', 'cooling_tag', 'market_tag'];
   const RENT_DAYS = [3, 6, 9, 12, 15, 18];
-  const SLOT_EXPANSION_COSTS = { 3: 180, 4: 450, 5: 12000 };
+  const SLOT_EXPANSION_COSTS = { 2: 120, 3: 180, 4: 450, 5: 12000 };
   const TURN_THRESHOLDS = [1, 3, 5, 9, 10, 15, 30, 45, 60, 80, 100];
   const TOOL_TIER_LABELS = { common: '普通', core: '核心', legendary: '神品' };
   const META_UPGRADE_DEFS = [
@@ -5134,10 +5134,64 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     seal_ledger: { name: '镇店账', hint: '单局累计售出 3 枚隔夜留存（≥ 1 日）的丹药' }
   };
 
+  const FURNACE_TYPE_DEFS = [
+    {
+      id: 'standard',
+      name: '青铜标准炉',
+      tag: '基准平衡',
+      pros: '基准规则，无额外修正',
+      cons: '无',
+      unlockHint: '默认已解锁'
+    },
+    {
+      id: 'fierce',
+      name: '凶火裂炉',
+      tag: '高险余火',
+      pros: '每步余火积蓄翻倍；常规受损药力保留率 72% → 90%',
+      cons: '常规催炼基础炸炉率 ×1.25',
+      unlockHint: '累计通关 ≥ 1 局，或单局累计炸炉/挡炸 ≥ 3 次'
+    },
+    {
+      id: 'merchant',
+      name: '商贾百宝炉',
+      tag: '前堂经营',
+      pros: '前堂器械槽 2 → 3；今日行情匹配加成 ×1.5；第 1 天赠宝保底含前堂器械',
+      cons: '炉前法器槽开局 2 格且上限 -1',
+      unlockHint: '累计通关 ≥ 1 局，或单局总收入 ≥ 15,000 文'
+    },
+    {
+      id: 'artificer',
+      name: '玄铁器炉',
+      tag: '丹器专精',
+      pros: '第 1 天即解锁丹器页签；丹器坯料永久 7 折；丹器大成权重 +25%',
+      cons: '普通丹药基础估值 -10%',
+      unlockHint: '累计通关 ≥ 2 局，或使用丹器通过终考'
+    },
+    {
+      id: 'talisman',
+      name: '符箓灵炉',
+      tag: '冲刺爆发',
+      pros: '护炉符满格阈值 9 → 8；免炸冲刺期每次成功/大成药力倍率 ×1.08',
+      cons: '非免炸冲刺期基础炸炉率 ×1.12',
+      unlockHint: '累计通关 ≥ 3 局，或单局开启免炸冲刺 ≥ 3 次且通关'
+    }
+  ];
+  const FURNACE_TYPE_IDS = new Set(FURNACE_TYPE_DEFS.map(f => f.id));
+
   function defaultMetaState() {
     const upgrades = {};
     for (const d of META_UPGRADE_DEFS) upgrades[d.id] = 0;
-    return { version: 1, legacyPoints: 0, totalEarned: 0, runsCompleted: 0, upgrades, unlockedTools: [] };
+    return {
+      version: 1,
+      legacyPoints: 0,
+      totalEarned: 0,
+      runsCompleted: 0,
+      upgrades,
+      unlockedTools: [],
+      unlockedFurnaces: ['standard'],
+      selectedFurnaceId: 'standard',
+      furnaceWins: {}
+    };
   }
 
   function loadMetaState() {
@@ -5156,6 +5210,23 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         }
         if (Array.isArray(raw.unlockedTools)) {
           base.unlockedTools = [...new Set(raw.unlockedTools.filter(id => typeof id === 'string' && id.trim().length > 0))];
+        }
+        if (Array.isArray(raw.unlockedFurnaces)) {
+          const valid = raw.unlockedFurnaces.filter(id => typeof id === 'string' && FURNACE_TYPE_IDS.has(id));
+          base.unlockedFurnaces = [...new Set(['standard', ...valid])];
+        }
+        if (typeof raw.selectedFurnaceId === 'string' && base.unlockedFurnaces.includes(raw.selectedFurnaceId)) {
+          base.selectedFurnaceId = raw.selectedFurnaceId;
+        }
+        if (raw.furnaceWins && typeof raw.furnaceWins === 'object') {
+          const wins = {};
+          for (const [k, v] of Object.entries(raw.furnaceWins)) {
+            const n = Number(v);
+            if (FURNACE_TYPE_IDS.has(k) && Number.isFinite(n) && n >= 0) {
+              wins[k] = Math.floor(n);
+            }
+          }
+          base.furnaceWins = wins;
         }
       }
     } catch (_) {}
@@ -5192,8 +5263,53 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return true;
   }
 
+  function getFurnaceDef(id) {
+    return FURNACE_TYPE_DEFS.find(f => f.id === id) || FURNACE_TYPE_DEFS[0];
+  }
+
+  function isFurnaceUnlocked(id) {
+    if (id === 'standard') return true;
+    return loadMetaState().unlockedFurnaces.includes(id);
+  }
+
+  function unlockMetaFurnace(id) {
+    if (!FURNACE_TYPE_IDS.has(id) || id === 'standard') return false;
+    const meta = loadMetaState();
+    if (meta.unlockedFurnaces.includes(id)) return false;
+    meta.unlockedFurnaces.push(id);
+    saveMetaState(meta);
+    if (state) {
+      if (!Array.isArray(state.newlyUnlockedFurnaces)) state.newlyUnlockedFurnaces = [];
+      if (!state.newlyUnlockedFurnaces.includes(id)) state.newlyUnlockedFurnaces.push(id);
+    }
+    const def = getFurnaceDef(id);
+    showToast(`解锁新丹炉：${def.name}，下局开炉可选用`);
+    return true;
+  }
+
+  function selectMetaFurnace(id) {
+    if (!FURNACE_TYPE_IDS.has(id)) return false;
+    const meta = loadMetaState();
+    if (id !== 'standard' && !meta.unlockedFurnaces.includes(id)) return false;
+    meta.selectedFurnaceId = id;
+    saveMetaState(meta);
+    return true;
+  }
+
+  function getTotalFurnaceWins(meta = loadMetaState()) {
+    const wins = meta?.furnaceWins && typeof meta.furnaceWins === 'object' ? meta.furnaceWins : {};
+    return Object.values(wins).reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0), 0);
+  }
+
+  function getCounterToolSlots(st = state) {
+    return st?.furnaceType === 'merchant' ? 3 : 2;
+  }
+
+  function getRitualChargeMax(st = state) {
+    return st?.furnaceType === 'talisman' ? 8 : 9;
+  }
+
   const RESERVE_SLOTS = 2;
-  const COUNTER_TOOL_SLOTS = 2;
   const COUNTER_TOOL_IDS = new Set([
     'cooling_tag', 'market_tag', 'medicine_seal', 'ember_tray', 'ash_contract',
     'consign_plate', 'craft_mold', 'client_contract', 'material_pouch', 'stock_talisman',
@@ -5204,8 +5320,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return COUNTER_TOOL_IDS.has(id);
   }
 
-  function maxSlotsUnlocked() {
-    return getMetaLevel('slot6_unlock') >= 1 ? 6 : 5;
+  function maxSlotsUnlocked(st = state) {
+    const base = getMetaLevel('slot6_unlock') >= 1 ? 6 : 5;
+    return st?.furnaceType === 'merchant' ? base - 1 : base;
   }
 
   function buyMetaUpgrade(id) {
@@ -5236,7 +5353,17 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     meta.legacyPoints += earned;
     meta.totalEarned += earned;
     meta.runsCompleted += 1;
+    if (state.finishOutcome === 'win') {
+      const fid = FURNACE_TYPE_IDS.has(state.furnaceType) ? state.furnaceType : 'standard';
+      meta.furnaceWins = meta.furnaceWins && typeof meta.furnaceWins === 'object' ? meta.furnaceWins : {};
+      meta.furnaceWins[fid] = (meta.furnaceWins[fid] || 0) + 1;
+    }
     saveMetaState(meta);
+    const totalWins = getTotalFurnaceWins(meta);
+    if (totalWins >= 1 || (state.stats?.explosionOrBlocked || 0) >= 3) unlockMetaFurnace('fierce');
+    if (totalWins >= 1 || (state.stats?.totalRevenue || 0) >= 15000) unlockMetaFurnace('merchant');
+    if (totalWins >= 2 || (state.finishOutcome === 'win' && Boolean(state.finishWithCraft))) unlockMetaFurnace('artificer');
+    if (totalWins >= 3 || (state.finishOutcome === 'win' && (state.rushCount || 0) >= 3)) unlockMetaFurnace('talisman');
     state.legacyAwarded = true;
     state.legacyEarnedThisRun = earned;
     return { earned, total: meta.legacyPoints };
@@ -5958,9 +6085,16 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return sortCustomerQueue(list);
   }
 
-  function newGameState(skipTutorial = false) {
+  function newGameState(skipTutorial = false, furnaceType = null) {
     if (typeof window !== 'undefined' && window.OpeningSequence && typeof window.OpeningSequence.reset === 'function') {
       window.OpeningSequence.reset();
+    }
+    const meta = loadMetaState();
+    let resolvedFurnaceType = 'standard';
+    if (furnaceType != null && furnaceType !== '') {
+      resolvedFurnaceType = (typeof furnaceType === 'string' && FURNACE_TYPE_IDS.has(furnaceType)) ? furnaceType : 'standard';
+    } else if (typeof meta.selectedFurnaceId === 'string' && meta.unlockedFurnaces.includes(meta.selectedFurnaceId)) {
+      resolvedFurnaceType = meta.selectedFurnaceId;
     }
     const tutorialActive = !skipTutorial;
     const market = createDailyMarket(1, tutorialActive);
@@ -5975,6 +6109,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const startCoinsBonus = 150 * getMetaLevel('start_coins');
     return {
       version: 4,
+      furnaceType: resolvedFurnaceType,
+      newlyUnlockedFurnaces: [],
+      finishWithCraft: false,
       view: 'furnace',
       day: 1,
       soundEnabled: true,
@@ -6016,7 +6153,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       imperialPrepSeen: false,
       heavyUnlockNotified: false,
       heavyUnlockBanner: false,
-      craftUnlockNotified: false,
+      craftUnlockNotified: resolvedFurnaceType === 'artificer',
       craftUnlockBanner: false,
       selectedPrimer: 'warm_wood',
       primerTab: 'pill',
@@ -6025,7 +6162,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       counterTools: [],
       reserve: [],
       discoveredTools: [],
-      slots: 3,
+      slots: resolvedFurnaceType === 'merchant' ? 2 : 3,
       upgrades: {
         furnaceSpeed: 0,
         plaque: 0,
@@ -6130,7 +6267,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         if (!raw.nextScarBladePenalty || typeof raw.nextScarBladePenalty !== 'object') raw.nextScarBladePenalty = null;
         if (raw.legacyAwarded === undefined) raw.legacyAwarded = !!raw.finished;
         if (!Number.isFinite(raw.legacyEarnedThisRun)) raw.legacyEarnedThisRun = 0;
-        const legacyTopRitual = Number.isFinite(raw.ritualCharge) ? Math.min(9, Math.max(0, Math.floor(raw.ritualCharge))) : 0;
+        raw.furnaceType = (typeof raw.furnaceType === 'string' && FURNACE_TYPE_IDS.has(raw.furnaceType)) ? raw.furnaceType : 'standard';
+        if (!Array.isArray(raw.newlyUnlockedFurnaces)) raw.newlyUnlockedFurnaces = [];
+        if (raw.finishWithCraft === undefined) raw.finishWithCraft = false;
+        const legacyTopRitual = Number.isFinite(raw.ritualCharge) ? Math.min(getRitualChargeMax(raw), Math.max(0, Math.floor(raw.ritualCharge))) : 0;
         if (raw.furnace && typeof raw.furnace === 'object') {
           if (raw.furnace.quenched === undefined) raw.furnace.quenched = false;
           if (raw.furnace.scorchedEdge === undefined) raw.furnace.scorchedEdge = false;
@@ -6175,7 +6315,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           if (!id) continue;
           if (isCounterTool(id)) {
             if (!migratedCounter.includes(id)) {
-              if (migratedCounter.length < COUNTER_TOOL_SLOTS) migratedCounter.push(id);
+              if (migratedCounter.length < getCounterToolSlots(raw)) migratedCounter.push(id);
               else overflowCounter.push(id);
             }
           } else if (!keptEq.includes(id)) {
@@ -6183,7 +6323,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           }
         }
         raw.equipped = keptEq;
-        raw.counterTools = migratedCounter.slice(0, COUNTER_TOOL_SLOTS);
+        raw.counterTools = migratedCounter.slice(0, getCounterToolSlots(raw));
         const activeToolSet = new Set([...raw.equipped, ...raw.counterTools]);
         raw.reserve = [...overflowCounter, ...rawRes]
           .filter((id, idx, arr) => id && !activeToolSet.has(id) && arr.indexOf(id) === idx)
@@ -6502,7 +6642,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const tid = reserve[reserveIdx];
     if (isCounterTool(tid)) {
       const counter = getCounterTools();
-      if (counter.length >= COUNTER_TOOL_SLOTS) return false;
+      if (counter.length >= getCounterToolSlots(state)) return false;
       reserve.splice(reserveIdx, 1);
       counter.push(tid);
       selectedToolId = null;
@@ -6515,7 +6655,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       render();
       return true;
     }
-    const slotCount = Math.max(3, Math.min(6, state.slots || 3));
+    const slotCount = Math.max(2, Math.min(6, state.slots || 3));
     if (state.equipped.length >= slotCount) return false;
     reserve.splice(reserveIdx, 1);
     state.equipped.push(tid);
@@ -6596,7 +6736,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   function effectivePrimerPrice(primer, tier) {
     if (tier === 'free_grass') return 0;
     const scaleDisc = hasTool('material_scale') ? 0.75 : 1;
-    if (primer.isCraft) return Math.max(1, Math.round(primer.baseCost * (state.upgrades.channel >= 3 ? 0.8 : 1) * scaleDisc));
+    if (primer.isCraft) {
+      const baseCraftCost = Math.round(primer.baseCost * (state.upgrades.channel >= 3 ? 0.8 : 1) * scaleDisc);
+      return Math.max(1, state.furnaceType === 'artificer' ? Math.round(baseCraftCost * 0.7) : baseCraftCost);
+    }
     const repDisc = repTierInfo(state.rep).primerDisc;
     const chDisc = state.upgrades.channel >= 3 ? 0.8 : 1;
     const base = Math.round(primer.baseCost * repDisc * chDisc * scaleDisc);
@@ -6637,7 +6780,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (hasTool('red_nail') && pill.turn >= 6) explode *= 1.02;
     if (hasTool('fissure_cone') && pill.turn >= 9) explode *= 1.00;
     if (hasTool('scorch_seal') && (pill.scars || 0) > 0) explode *= Math.max(0.1, 1 - 0.09 * Math.min(4, pill.scars));
-    if (hasTool('talisman_bell') && (pill.ritualCharge || 0) > 0) explode *= Math.max(0.1, 1 - 0.02 * Math.min(9, pill.ritualCharge || 0));
+    if (hasTool('talisman_bell') && (pill.ritualCharge || 0) > 0) explode *= Math.max(0.1, 1 - 0.02 * Math.min(getRitualChargeMax(state), pill.ritualCharge || 0));
+    if (state.furnaceType === 'fierce') explode *= 1.25;
+    if (state.furnaceType === 'talisman' && !(pill.ritualSafe > 0)) explode *= 1.12;
     if (pill.sparkShield) explode *= 0.50;
     if ((pill.scarBladePenaltySteps || 0) > 0 && (pill.scarBladePenaltyLayers || 0) > 0) {
       explode *= 1 + 0.02 * Math.min(4, pill.scarBladePenaltyLayers);
@@ -6653,6 +6798,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     let successW = 49 + (hasTool('stone') ? 16 : 0) + (pill.marketTagActive ? 6 : 0) + (hasTool('broken_link') && pill.brokenLinkBoost ? 10 : 0);
     let bigW = 8.2 + (hasTool('lucky') ? 14 : 0) + (pill.marketTagActive ? 6 : 0) + (hasTool('forge_hammer') && pill.craftKind ? 12 : 0);
+    if (state.furnaceType === 'artificer' && pill.craftKind) bigW *= 1.25;
     let holdW = 25 + (pill.proto === 'steady' ? 5 : 0);
     let damageW = 8.2 + (pill.proto === 'crack' ? 4 : 0);
     const safeRun = (pill.ritualSafe || 0) > 0 || (pill.safeBuffer || 0) > 0;
@@ -6703,7 +6849,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (ordinarySale && hasTool('ember_tray') && (pill.scars || 0) > 0) toolBonus += 0.15;
 
     const scarBonus = pill.proto === 'crack' && (pill.scars || 0) > 0 ? 0.12 * pill.scars : 0;
-    const rawMarketBonus = marketMatched ? (state.market?.bonus || 0) : 0;
+    const rawMarketBonus = marketMatched ? (state.market?.bonus || 0) * (state.furnaceType === 'merchant' ? 1.5 : 1) : 0;
     const marketBonus = (ordinarySale && hasTool('market_bell'))
       ? (marketMatched ? rawMarketBonus * 2 : 0.05)
       : rawMarketBonus;
@@ -6713,6 +6859,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const repMult = hasTool('gold_plaque') ? (1 + (baseRepMult - 1) * 1.5) : baseRepMult;
 
     let total = Math.round(effectiveGross * (1 + addBonus) * repMult);
+    if (state.furnaceType === 'artificer' && !pill.craftKind) {
+      total = Math.round(total * 0.90);
+    }
     if (ordinarySale) {
       if (customer.kind === 'milestone' && customer.traitRule && traitMatches(customer.traitRule, pill)) {
         total += customer.traitBonus || 24;
@@ -7182,7 +7331,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           (after.scars || 0) > beforeScars ||
           ((after.toolUses && after.toolUses.seal) || 0) > beforeSeal ||
           ((after.toolUses && after.toolUses.phoenix) || 0) > beforePhoenix ||
-          (beforeCharge < 9 && canUseRitual()) ||
+          (beforeCharge < getRitualChargeMax(state) && canUseRitual()) ||
           Math.floor((after.turn || 1) / 9) > Math.floor(beforeTurn / 9) ||
           (!wasFinal && isFinalQualified(after)) ||
           (after.turn || 1) >= 100;
@@ -7280,8 +7429,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (repairActive) fired.push('repair');
 
     let ritualJustFilled = false;
-    if (!safeRun && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < 9) {
-      pill.ritualCharge = Math.min(9, (pill.ritualCharge || 0) + 1);
+    const ritualMax = getRitualChargeMax(state);
+    if (!safeRun && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < ritualMax) {
+      pill.ritualCharge = Math.min(ritualMax, (pill.ritualCharge || 0) + 1);
       ritualJustFilled = canUseRitual();
     }
     if (pill.safeBuffer > 0) pill.safeBuffer--;
@@ -7349,7 +7499,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     }
     if (outcome === 'explode' || Boolean(protectedBy && ['seal', 'phoenix', 'old_talisman'].includes(protectedBy.source))) {
       state.stats.explosionOrBlocked = (state.stats.explosionOrBlocked || 0) + 1;
-      if (state.stats.explosionOrBlocked >= 3) unlockMetaTool('phoenix');
+      if (state.stats.explosionOrBlocked >= 3) {
+        unlockMetaTool('phoenix');
+        unlockMetaFurnace('fierce');
+      }
     }
     if (rawExplode >= 0.40 && (outcome === 'damage' || Boolean(protectedBy))) {
       pill.highRiskSurvived = true;
@@ -7469,10 +7622,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           pill.triggers.push(`寒髓灯生效（${pill.frostCoreCount}/5）：药力提高 8%`);
         }
       }
-      if (isBig && hasTool('rite_censer') && !inRitualRush && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < 9) {
-        pill.ritualCharge = Math.min(9, (pill.ritualCharge || 0) + 1);
+      if (isBig && hasTool('rite_censer') && !inRitualRush && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < ritualMax) {
+        pill.ritualCharge = Math.min(ritualMax, (pill.ritualCharge || 0) + 1);
         if (canUseRitual()) ritualJustFilled = true;
         fired.push('rite_censer');
+      }
+      if (inRitualRush && state.furnaceType === 'talisman') {
+        pill.valueFactor *= 1.08;
       }
       pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
       if (inRitualRush && hasTool('rush_mirror')) {
@@ -7481,7 +7637,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
       setTransientFeedback(
-        ritualJustFilled ? '护炉符已满 9/9，点火门开启免炸冲刺' : isBig ? `大成 · 跃升 ${pill.turn} 转` : `成功 · ${pill.turn} 转`,
+        ritualJustFilled ? `护炉符已满 ${ritualMax}/${ritualMax}，点火门开启免炸冲刺` : isBig ? `大成 · 跃升 ${pill.turn} 转` : `成功 · ${pill.turn} 转`,
         'good'
       );
     } else if (outcome === 'hold') {
@@ -7513,8 +7669,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         fired.push('ember_scale');
         pill.triggers.push(`衡火秤蓄势 ${pill.emberScaleStacks}/2 层`);
       }
-      if (hasTool('rite_censer') && !inRitualRush && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < 9) {
-        pill.ritualCharge = Math.min(9, (pill.ritualCharge || 0) + 1);
+      if (hasTool('rite_censer') && !inRitualRush && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < ritualMax) {
+        pill.ritualCharge = Math.min(ritualMax, (pill.ritualCharge || 0) + 1);
         if (canUseRitual()) ritualJustFilled = true;
         fired.push('rite_censer');
       }
@@ -7538,7 +7694,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (!opts.silentRender) playTone('hold');
       setTransientFeedback(
-        ritualJustFilled ? '护炉符已满 9/9，点火门开启免炸冲刺' : protectedBy ? '返生鼎符抵挡炸炉 · 火候维持' : '火候维持',
+        ritualJustFilled ? `护炉符已满 ${ritualMax}/${ritualMax}，点火门开启免炸冲刺` : protectedBy ? '返生鼎符抵挡炸炉 · 火候维持' : '火候维持',
         ritualJustFilled ? 'good' : ''
       );
     } else if (outcome === 'damage') {
@@ -7562,7 +7718,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (!crackNoDrop && !guardCasket) pill.turn = Math.max(1, pill.turn - 1);
       pill.quality = qualityAtTurn(pill.turn);
-      const retain = guardCasket ? 0.95 : crackNoDrop ? 0.92 : 0.72;
+      const retain = guardCasket ? 0.95 : crackNoDrop ? 0.92 : (state.furnaceType === 'fierce' ? 0.90 : 0.72);
       pill.value = Math.max(8, Math.round(pill.value * retain));
       pill.valueFactor *= retain;
       if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
@@ -7644,6 +7800,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         if (hasTool('red_nail') && preStepValue >= 120) { yieldRate *= 1.75; fired.push('red_nail'); }
         if (hasTool('fissure_cone') && preStepValue >= 180) { yieldRate *= 1.55; fired.push('fissure_cone'); }
         if (hasTool('scorch_seal')) yieldRate *= 1 + 0.24 * Math.min(4, pill.scars);
+        if (state.furnaceType === 'fierce') yieldRate *= 2;
         pill.yuanPool += pill.value * yieldRate;
         pill.yuanHigh = pill.value;
       }
@@ -7749,7 +7906,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (tutGreedWarned && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.showInnerVoice === 'function') {
         window.SpotJuice.showInnerVoice('炉身发烫、旧镇符直冒青烟——再催怕要炸炉！', 3800);
       }
-      if (showFirstRiteToast) showToast('护炉符亮起：连催 9 次满符可开免炸冲刺');
+      if (showFirstRiteToast) showToast(`护炉符亮起：连催 ${ritualMax} 次满符可开免炸冲刺`);
       if (pill.ended) checkRepToolMilestone();
 
       if (typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.onRefine === 'function') {
@@ -7985,7 +8142,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       pill.patternTrayGranted = true;
       collectNotes.push('回纹托 · 下炉3步免炸');
     }
-    pill.ritualCharge = Math.min(9, Math.max(0, pill.ritualCharge || 0));
+    pill.ritualCharge = Math.min(getRitualChargeMax(state), Math.max(0, pill.ritualCharge || 0));
     pill.ended = true;
     pill.endReason = 'collected';
     pill.grossValue = Math.round(pill.value + (pill.yuanBonus || 0));
@@ -8101,7 +8258,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     pill.scars = Number.isFinite(pill.scars) ? pill.scars : 0;
     pill.riskPeak = Number.isFinite(pill.riskPeak) ? pill.riskPeak : 0;
     pill.refineCount = Number.isFinite(pill.refineCount) ? pill.refineCount : 0;
-    pill.ritualCharge = Math.min(9, Math.max(0, pill.ritualCharge || 0));
+    pill.ritualCharge = Math.min(getRitualChargeMax(state), Math.max(0, pill.ritualCharge || 0));
     pill.costPaid = Number.isFinite(pill.costPaid) ? pill.costPaid : 0;
     pill.toolUses = (pill.toolUses && typeof pill.toolUses === 'object') ? pill.toolUses : {};
     pill.triggers = Array.isArray(pill.triggers) ? pill.triggers : [];
@@ -8203,6 +8360,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     state.coins += earned;
     state.stats.sold++;
     state.stats.totalRevenue = (state.stats.totalRevenue || 0) + Math.max(0, rawCoins || 0);
+    if (state.stats.totalRevenue >= 15000) unlockMetaFurnace('merchant');
     if (state.stats.totalRevenue >= 25000) unlockMetaTool('stock_talisman');
     state.todaySummary.sold = (state.todaySummary.sold || 0) + 1;
     state.todaySummary.earned = (state.todaySummary.earned || 0) + earned;
@@ -8466,7 +8624,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const counter = getCounterTools();
     const isCounter = isCounterTool(toolId);
     const activeList = isCounter ? counter : state.equipped;
-    const activeCap = isCounter ? COUNTER_TOOL_SLOTS : state.slots;
+    const activeCap = isCounter ? getCounterToolSlots(state) : state.slots;
     const bothFull = activeList.length >= activeCap && reserve.length >= RESERVE_SLOTS;
     if (bothFull) {
       const targetList = replaceZone === 'reserve' ? reserve : activeList;
@@ -8576,6 +8734,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     clearRemovedPillSelection(fromRackIndex);
 
     if (cust.kind === 'final') {
+      state.finishWithCraft = Boolean(pill.craftKind);
       if (pill.craftKind) unlockMetaTool('kiln_heart');
       state.finished = true;
       state.finishOutcome = 'win';
@@ -8766,7 +8925,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const baseMap = { 6: 400, 8: 1200, 10: 3000 };
     const base = baseMap[threshold] || 400;
     const toolCount = Array.isArray(state?.equipped) ? state.equipped.length : 0;
-    const upgradeCount = Math.max(0, (state?.slots || 3) - 3)
+    const baseSlots = state?.furnaceType === 'merchant' ? 2 : 3;
+    const upgradeCount = Math.max(0, (state?.slots || baseSlots) - baseSlots)
       + (state?.upgrades?.furnaceSpeed || 0)
       + (state?.upgrades?.plaque || 0)
       + (state?.upgrades?.channel || 0);
@@ -8864,7 +9024,32 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (state.finished || (state.day !== 1 && state.day !== 2) || state.day1AdToolClaimed || state.pendingReward) return;
       state.day1AdToolClaimed = true;
-      openToolPickModal('稳过铺租 · 赠取法器', '第 3 天需交 150 文铺租，从三件法器中择一常驻丹炉', DAY1_STARTER_POOL);
+      let forcedPicks = null;
+      if (state.furnaceType === 'merchant') {
+        const starterDefs = TOOL_DEFS.filter(t => DAY1_STARTER_POOL.includes(t.id) && isToolUnlocked(t.id));
+        const unownedStarter = starterDefs.filter(t => !ownsTool(t.id));
+        const basePool = unownedStarter.length >= 3 ? unownedStarter : starterDefs;
+        const counterCandidates = basePool.filter(t => isCounterTool(t.id));
+        const fallbackCounter = counterCandidates.length > 0
+          ? counterCandidates
+          : starterDefs.filter(t => isCounterTool(t.id));
+        const globalCounter = fallbackCounter.length > 0
+          ? fallbackCounter
+          : TOOL_DEFS.filter(t => isCounterTool(t.id) && isToolUnlocked(t.id) && !ownsTool(t.id));
+        const anyCounter = globalCounter.length > 0
+          ? globalCounter
+          : TOOL_DEFS.filter(t => isCounterTool(t.id) && isToolUnlocked(t.id));
+        const picks = [];
+        if (anyCounter.length > 0) picks.push(shuffleList(anyCounter)[0]);
+        const rest = shuffleList(basePool.filter(t => !picks.some(p => p.id === t.id)));
+        while (picks.length < 3 && rest.length > 0) picks.push(rest.shift());
+        if (picks.length < 3) {
+          const extra = shuffleList(starterDefs.filter(t => !picks.some(p => p.id === t.id)));
+          while (picks.length < 3 && extra.length > 0) picks.push(extra.shift());
+        }
+        if (picks.length > 0) forcedPicks = shuffleList(picks);
+      }
+      openToolPickModal('稳过铺租 · 赠取法器', '第 3 天需交 150 文铺租，从三件法器中择一常驻丹炉', DAY1_STARTER_POOL, forcedPicks);
       render();
     });
   }
@@ -8874,6 +9059,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const idx = state.rack.findIndex(isFinalQualified);
     if (idx < 0) return false;
     const submitted = state.rack[idx];
+    state.finishWithCraft = Boolean(submitted?.craftKind);
     if (submitted?.craftKind) unlockMetaTool('kiln_heart');
     clearRemovedPillSelection(idx);
     state.finished = true;
@@ -8947,7 +9133,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const counter = getCounterTools();
     const isCounter = isCounterTool(toolId);
     const activeList = isCounter ? counter : state.equipped;
-    const activeCap = isCounter ? COUNTER_TOOL_SLOTS : state.slots;
+    const activeCap = isCounter ? getCounterToolSlots(state) : state.slots;
     if (activeList.length < activeCap) {
       activeList.push(toolId);
       if (state.runMetrics) {
@@ -9707,7 +9893,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       (state.day === 2 || state.day === 3) &&
       state.coins >= minCoins &&
       !state.tutorial.step5Dismissed &&
-      state.slots === 3 &&
+      state.slots === (state.furnaceType === 'merchant' ? 2 : 3) &&
       state.upgrades.furnaceSpeed === 0 &&
       state.upgrades.plaque === 0 &&
       state.upgrades.channel === 0
@@ -9733,7 +9919,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
   // 炉符归属单颗丹药，完成首单后开放免炸冲刺，避免打断收丹教学。
   function canUseRitual() {
-    return !!(state.furnace && !state.furnace.ended && (state.furnace.ritualCharge || 0) >= 9 && isTutorialStageAtLeast2());
+    return !!(state.furnace && !state.furnace.ended && (state.furnace.ritualCharge || 0) >= getRitualChargeMax(state) && isTutorialStageAtLeast2());
   }
 
   function currentTutorialBadge(key) {
@@ -9747,7 +9933,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     // 仅在冲刺满格且非首炉教学时保留极简功能提醒，其余交由 0s->3s纯视觉->6s轻心声 分级系统处理
     if (key === 'fire') {
       if (!isBrewing || state.furnace.quenched || state.furnace.turn >= 100) return '';
-      if (canUseRitual() && !state.furnace.ritualSafe) return '<div class="fs-tut-pill fs-fire-tut">护炉符已满 9/9，点火门开启免炸冲刺</div>';
+      if (canUseRitual() && !state.furnace.ritualSafe) {
+        const rMax = getRitualChargeMax(state);
+        return `<div class="fs-tut-pill fs-fire-tut">护炉符已满 ${rMax}/${rMax}，点火门开启免炸冲刺</div>`;
+      }
       return '';
     }
     if (key === 'demands') {
@@ -9880,6 +10069,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       (state.tutorial.step === '6' && activeCustomers.some(c => c.kind === 'milestone'))
     );
     const hideTopbarDistractions = !!(state.tutorial?.active && ['0', '1A', '1B', '1C', '1D'].includes(state.tutorial.step));
+    const activeFurnaceDef = state.furnaceType && state.furnaceType !== 'standard' ? getFurnaceDef(state.furnaceType) : null;
 
     topbar.innerHTML = `
       <div class="fs-nav-group fs-nav-tabs" role="tablist" aria-label="主界面切换">
@@ -9891,6 +10081,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         </button>
       </div>
       <div class="fs-top-stats">
+        ${activeFurnaceDef ? `<button type="button" class="fs-stat-chip fs-furnace-badge" id="btnFurnaceBadge" title="${esc(`${activeFurnaceDef.name}｜利：${activeFurnaceDef.pros}｜弊：${activeFurnaceDef.cons}`)}">${esc(activeFurnaceDef.name)}</button>` : ''}
         <span class="fs-stat-chip is-day-rent ${rentUrgent ? 'is-rent-today' : ''}" title="当前天数与交租/验丹倒计时">${stageChipText}</span>
         <span class="fs-stat-chip is-coin" title="现有铜钱"><i class="fs-stat-ico ico-coin" aria-hidden="true"></i><strong data-coin-value>${state.coins}</strong>文${state.debtCoins ? `<em class="fs-debt-tag">欠${state.debtCoins}</em>` : ''}</span>
         <span class="fs-stat-chip is-rep" title="丹坊名望（只升不降，提升售价、灵材折扣与豪客到访）"><i class="fs-stat-ico ico-rep" aria-hidden="true"></i>名望<strong>${state.rep}/10</strong></span>
@@ -9931,6 +10122,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (needFirstPillFirst && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.showInnerVoice === 'function') {
         window.SpotJuice.showInnerVoice('空手见客可换不来铜钱，先回炉前炼丹吧。', 3400);
       }
+    });
+    document.getElementById('btnFurnaceBadge')?.addEventListener('click', () => {
+      openMenu = null;
+      playTone('paper');
+      modal = { type: 'furnace-info' };
+      renderModal();
     });
     document.getElementById('btnOpenCompendiumTop')?.addEventListener('click', () => {
       openMenu = null;
@@ -10003,23 +10200,26 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
   function renderRiteArcSvg() {
     const pill = state.furnace;
+    const maxCharge = getRitualChargeMax(state);
     const isRush = !!(pill && !pill.ended && pill.ritualSafe > 0);
-    const charge = isRush ? 9 : (pill && !pill.ended ? (pill.ritualCharge || 0) : 0);
-    const pts = Array.from({ length: 9 }, (_, i) => {
-      const t = i / 8;
+    const charge = isRush ? maxCharge : (pill && !pill.ended ? Math.min(maxCharge, pill.ritualCharge || 0) : 0);
+    const denom = Math.max(1, maxCharge - 1);
+    const midIdx = Math.floor(maxCharge / 2);
+    const pts = Array.from({ length: maxCharge }, (_, i) => {
+      const t = i / denom;
       const x = 14 + t * 172;
       const y = 32 - Math.sin(t * Math.PI) * 16;
       return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), idx: i };
     });
-    const pathD = `M ${pts[0].x} ${pts[0].y} Q 100 8 ${pts[8].x} ${pts[8].y}`;
+    const pathD = `M ${pts[0].x} ${pts[0].y} Q 100 8 ${pts[pts.length - 1].x} ${pts[pts.length - 1].y}`;
     return `
-      <svg class="fs-rite-arc ${isRush ? 'is-rush' : canUseRitual() ? 'is-primed' : ''}" id="fsRiteArc" viewBox="0 0 200 44" aria-label="炉腹九枚护炉符（${charge}/9）">
+      <svg class="fs-rite-arc ${isRush ? 'is-rush' : canUseRitual() ? 'is-primed' : ''}" id="fsRiteArc" viewBox="0 0 200 44" aria-label="炉腹护炉符（${charge}/${maxCharge}）">
         <path class="fs-rite-line" d="${pathD}" />
         ${pts.map(p => {
           const lit = p.idx < charge;
           const fresh = lit && p.idx === lastFreshPinIdx;
           const cls = `fs-rite-pin ${lit ? (isRush ? 'is-rush' : 'is-lit') : ''} ${fresh ? 'is-fresh' : ''}`;
-          if (p.idx === 4) {
+          if (p.idx === midIdx) {
             return `<polygon class="${cls}" points="${p.x},${p.y - 5.2} ${p.x + 5.2},${p.y} ${p.x},${p.y + 5.2} ${p.x - 5.2},${p.y}" />`;
           }
           return `<circle class="${cls}" cx="${p.x}" cy="${p.y}" r="${lit ? 4.2 : 3.4}" />`;
@@ -10112,8 +10312,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         return `已蓄势 ${s}/2 层（下次成功/大成药力 +${s * 22}%）`;
       }
       if (tid === 'talisman_bell' && (pill.ritualCharge || 0) > 0) {
-        const c = Math.min(9, pill.ritualCharge);
-        return `护炉符 ${c}/9 格 · 炸炉率 -${c * 2}%`;
+        const rMax = getRitualChargeMax(state);
+        const c = Math.min(rMax, pill.ritualCharge);
+        return `护炉符 ${c}/${rMax} 格 · 炸炉率 -${c * 2}%`;
       }
       if (tid === 'spark_seal' && pill.sparkShield) return '余温护盾就绪 · 下次有险催炼炸炉率减半';
       if (tid === 'yin_yang_fan') {
@@ -10168,7 +10369,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (tid === 'ignite_pearl' && canUseRitual() && !pill.ritualSafe && pill.turn >= 9) return '赌';
       if (tid === 'pattern_tray' && (pill.safeBuffer || 0) > 0) return pill.safeBuffer;
       if (tid === 'ember_scale' && (pill.emberScaleStacks || 0) > 0) return `${Math.min(2, pill.emberScaleStacks)}/2`;
-      if (tid === 'talisman_bell' && (pill.ritualCharge || 0) > 0) return `-${Math.min(9, pill.ritualCharge) * 2}%`;
+      if (tid === 'talisman_bell' && (pill.ritualCharge || 0) > 0) return `-${Math.min(getRitualChargeMax(state), pill.ritualCharge) * 2}%`;
       if (tid === 'spark_seal' && pill.sparkShield) return '盾';
       if (tid === 'yin_yang_fan' && !pill.yinYangFlipped && (pill.nature === 'warm' || pill.nature === 'cool')) return '翻';
       if (tid === 'frost_core' && pill.nature === 'cool') return `${pill.frostCoreCount || 0}/5`;
@@ -10223,11 +10424,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
   function renderModalEquippedStripHtml(opts = {}) {
     const allowPawn = !!opts.allowPawn;
-    const slotCount = Math.max(3, Math.min(6, state.slots || 3));
+    const slotCount = Math.max(2, Math.min(6, state.slots || 3));
+    const counterCap = getCounterToolSlots(state);
     const counter = getCounterTools();
     const reserve = getReserveTools();
     if ((!state.equipped || state.equipped.length === 0) && counter.length === 0 && reserve.length === 0) {
-      return `<div class="fs-modal-owned-strip is-empty">携炉 ${0}/${slotCount} 槽 · 前堂 0/${COUNTER_TOOL_SLOTS} 槽 · 备匣 0/${RESERVE_SLOTS} 格</div>`;
+      return `<div class="fs-modal-owned-strip is-empty">携炉 ${0}/${slotCount} 槽 · 前堂 0/${counterCap} 槽 · 备匣 0/${RESERVE_SLOTS} 格</div>`;
     }
     const renderChip = (tid, zone = 'equipped') => {
       const isReserve = zone === 'reserve';
@@ -10248,7 +10450,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     };
     return `
       <div class="fs-modal-owned-strip" aria-label="当前携炉、前堂与备匣法器">
-        <span class="fs-modal-owned-label fs-num">携炉 ${state.equipped.length}/${slotCount} · 前堂 ${counter.length}/${COUNTER_TOOL_SLOTS}${reserve.length > 0 ? ` · 备匣 ${reserve.length}/${RESERVE_SLOTS}` : ''}</span>
+        <span class="fs-modal-owned-label fs-num">携炉 ${state.equipped.length}/${slotCount} · 前堂 ${counter.length}/${counterCap}${reserve.length > 0 ? ` · 备匣 ${reserve.length}/${RESERVE_SLOTS}` : ''}</span>
         <div class="fs-modal-owned-list">
           ${state.equipped.map(tid => renderChip(tid, 'equipped')).join('')}
           ${counter.map(tid => renderChip(tid, 'counter')).join('')}
@@ -10261,7 +10463,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   function renderFurnaceToolRailHtml() {
     const reserve = getReserveTools();
     if ((!state.equipped || state.equipped.length === 0) && reserve.length === 0) return '';
-    const slotCount = Math.max(3, Math.min(6, state.slots || 3));
+    const slotCount = Math.max(2, Math.min(6, state.slots || 3));
     const isDense = slotCount >= 5;
     const triggeredSet = new Set(state.lastTriggeredTools || []);
     const activeEqIdx = selectedToolId ? state.equipped.indexOf(selectedToolId) : -1;
@@ -10277,7 +10479,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (activeDef && activeZone === 'reserve') {
       if (isCounterTool(activeDef.id)) {
         const counter = getCounterTools();
-        swapSectionHtml = counter.length < COUNTER_TOOL_SLOTS
+        swapSectionHtml = counter.length < getCounterToolSlots(state)
           ? `<div class="fs-tool-swap-box"><button type="button" class="fs-btn-sm fs-btn-gold" data-equip-reserve-idx="${activeResIdx}">安放至前堂（有空槽）</button></div>`
           : `<div class="fs-tool-swap-box"><div class="fs-tool-swap-title">此为前堂器械，请切至前堂更换摆件槽。</div></div>`;
       } else if (state.equipped.length < slotCount) {
@@ -10554,7 +10756,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const isBrewing = !!(pill && !pill.ended);
     const stage2Plus = isTutorialStageAtLeast2();
     const availablePrimers = PRIMERS.filter(p => stage2Plus ? (p.tier === 0 || state.upgrades.channel >= 1) : p.id === 'warm_wood');
-    const availableCrafts = (state.upgrades.channel >= 2 || state.day >= 5) ? (Crafts?.defs || []) : [];
+    const availableCrafts = (state.furnaceType === 'artificer' || state.upgrades.channel >= 2 || state.day >= 5) ? (Crafts?.defs || []) : [];
     const selected = getPrimerDef(state.selectedPrimer);
     const heavyLocked = state.day < 4;
     const showMarket = stage2Plus;
@@ -10717,13 +10919,14 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
             ${productItems.map(({ item, idx }) => {
               const hasMatch = state.customers.some(c => matchCustomerForPill(c, item));
               const isFinal = isFinalQualified(item);
-              const rCharge = Math.min(9, Math.max(0, item.ritualCharge || 0));
+              const rMax = getRitualChargeMax(state);
+              const rCharge = Math.min(rMax, Math.max(0, item.ritualCharge || 0));
               return `
                 <button type="button" class="fs-pill-slot ${idx === selIdx ? 'is-selected' : ''} ${isFinal ? 'is-final-pill' : ''}" data-select-rack="${idx}" ${isFinal ? 'title="长生仙丹 · 已护持（防误卖）"' : ''}>
                   <canvas class="fs-rack-thumb" data-pill-canvas="${idx}" width="64" height="64"></canvas>
                   <strong class="fs-num">${item.turn}转</strong>
                   <small class="fs-num">${pillPotency(item)}</small>
-                  ${!item.craftKind ? `<small class="fs-ritual-tag fs-num ${rCharge >= 9 ? 'is-full' : ''}">符 ${rCharge}/9</small>` : ''}
+                  ${!item.craftKind ? `<small class="fs-ritual-tag fs-num ${rCharge >= rMax ? 'is-full' : ''}">符 ${rCharge}/${rMax}</small>` : ''}
                   ${isFinal ? '<small class="fs-final-tag">仙丹</small>' : ''}
                   ${hasMatch ? '<i class="fs-match-dot" title="匹配今日客求"></i>' : ''}
                 </button>
@@ -10733,7 +10936,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           ${selItem ? `
             <div class="fs-stock-selection">
               <div class="fs-sel-head">
-                <strong>${esc(selItem.name)} · ${selItem.turn}转 · 药力 ${pillPotency(selItem)}${!selItem.craftKind ? ` · 符 ${Math.min(9, Math.max(0, selItem.ritualCharge || 0))}/9` : ''}</strong>
+                <strong>${esc(selItem.name)} · ${selItem.turn}转 · 药力 ${pillPotency(selItem)}${!selItem.craftKind ? ` · 符 ${Math.min(getRitualChargeMax(state), Math.max(0, selItem.ritualCharge || 0))}/${getRitualChargeMax(state)}` : ''}</strong>
                 <button type="button" class="fs-btn-xs" id="btnClearRackSel" aria-label="取消选中">×</button>
               </div>
               ${isFinalQualified(selItem) ? `
@@ -11510,24 +11713,25 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           <div class="fs-counter-top-meta">
             ${showMarket ? `<div class="fs-market-line">今日行情：${esc(state.market.text)}${hasTool('broker_scale') && state.tomorrowMarket ? `<span class="fs-tomorrow-market" style="color:var(--muted);font-weight:600;"> · 明日预告：${esc(state.tomorrowMarket.text)}</span>` : ''}</div>` : ''}
             ${((state.equipped && state.equipped.length > 0) || getCounterTools().length > 0 || getReserveTools().length > 0) ? (() => {
-              const slotCount = Math.max(3, Math.min(6, state.slots || 3));
+              const slotCount = Math.max(2, Math.min(6, state.slots || 3));
+              const counterCap = getCounterToolSlots(state);
               const counter = getCounterTools();
               const reserve = getReserveTools();
               const previewPill = selectedDeskPill || (currentGuest ? state.rack.find(item => matchCustomerForPill(currentGuest, item)) : null);
               return `
                 <div class="fs-counter-tools-wrap" id="fsCounterToolsWrap">
                   <button type="button" class="fs-counter-tools-btn ${counterToolsOpen ? 'is-open' : ''}" id="btnCounterTools" aria-expanded="${counterToolsOpen}">
-                    <span class="fs-num">前堂 ${counter.length}/${COUNTER_TOOL_SLOTS}</span>
+                    <span class="fs-num">前堂 ${counter.length}/${counterCap}</span>
                     <em class="fs-counter-tools-res fs-num">携炉 ${state.equipped.length}/${slotCount}</em>
                     ${reserve.length > 0 ? `<em class="fs-counter-tools-res fs-num">备匣${reserve.length}/${RESERVE_SLOTS}</em>` : ''}
                   </button>
                   ${counterToolsOpen ? `
                     <div class="fs-counter-tools-pop" id="fsCounterToolsPop" role="dialog" aria-label="前堂器械、携炉法器与备匣">
                       <header class="fs-counter-tools-head">
-                        <strong class="fs-num">前堂器械（${counter.length}/${COUNTER_TOOL_SLOTS}）· 携炉（${state.equipped.length}/${slotCount}）· 备匣（${reserve.length}/${RESERVE_SLOTS}）</strong>
+                        <strong class="fs-num">前堂器械（${counter.length}/${counterCap}）· 携炉（${state.equipped.length}/${slotCount}）· 备匣（${reserve.length}/${RESERVE_SLOTS}）</strong>
                         <button type="button" class="fs-btn-xs" id="btnCloseCounterTools" aria-label="关闭法器列表">×</button>
                       </header>
-                      <div class="fs-counter-reserve-head fs-num">前堂摆件（${counter.length}/${COUNTER_TOOL_SLOTS} · 售丹与购料常驻生效，不占炼丹槽）</div>
+                      <div class="fs-counter-reserve-head fs-num">前堂摆件（${counter.length}/${counterCap} · 售丹与购料常驻生效，不占炼丹槽）</div>
                       ${counter.length === 0 ? `<div class="fs-counter-reserve-empty">暂无前堂器械，购得售丹或购料类器械时会自动安放于此。</div>` : `
                         <div class="fs-counter-tools-list">
                           ${counter.map((tid, idx) => {
@@ -11584,7 +11788,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
                               const isCounter = isCounterTool(tid);
                               const pawnPrice = getToolPawnPrice(tid);
                               const expanded = counterSwapToolId === tid;
-                              const hasEmptyActive = isCounter ? counter.length < COUNTER_TOOL_SLOTS : state.equipped.length < slotCount;
+                              const hasEmptyActive = isCounter ? counter.length < counterCap : state.equipped.length < slotCount;
                               return `
                                 <div class="fs-counter-reserve-card ${isCounter ? 'is-sale-tool' : ''}">
                                   <div class="fs-counter-tool-row is-reserve-row">
@@ -11700,24 +11904,26 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               const matchesActive = !!(currentGuest && matchCustomerForPill(currentGuest, item));
               const matchesAny = !matchesActive && unserved.some(c => matchCustomerForPill(c, item));
               const isDeskSelected = selectedCounterPillIdx === idx;
-              const rCharge = Math.min(9, Math.max(0, item.ritualCharge || 0));
+              const rMax = getRitualChargeMax(state);
+              const rCharge = Math.min(rMax, Math.max(0, item.ritualCharge || 0));
               return `
-                <button type="button" class="fs-desk-pill-btn ${isDeskSelected ? 'is-desk-selected' : matchesActive ? 'is-matches-guest' : matchesAny ? 'is-matches-any' : ''}" data-desk-sell="${idx}" title="${esc(item.name)} · ${item.turn}转 · 药力 ${pillPotency(item)}${!item.craftKind ? ` · 符 ${rCharge}/9` : ''}（点击筛选可收客或回炉续炼）">
+                <button type="button" class="fs-desk-pill-btn ${isDeskSelected ? 'is-desk-selected' : matchesActive ? 'is-matches-guest' : matchesAny ? 'is-matches-any' : ''}" data-desk-sell="${idx}" title="${esc(item.name)} · ${item.turn}转 · 药力 ${pillPotency(item)}${!item.craftKind ? ` · 符 ${rCharge}/${rMax}` : ''}（点击筛选可收客或回炉续炼）">
                   <canvas class="fs-desk-pill-canvas" data-pill-canvas="${idx}" width="64" height="64"></canvas>
                   <span class="fs-desk-pill-info fs-num">
                     <strong>${item.turn}转</strong>
                     <small>${isFinalQualified(item) ? '长生仙丹' : `${pillMarketQuote(item)}钱`}</small>
-                    ${!item.craftKind ? `<em class="fs-desk-ritual ${rCharge >= 9 ? 'is-full' : ''}">符 ${rCharge}/9</em>` : ''}
+                    ${!item.craftKind ? `<em class="fs-desk-ritual ${rCharge >= rMax ? 'is-full' : ''}">符 ${rCharge}/${rMax}</em>` : ''}
                   </span>
                 </button>
               `;
             }).join('')}
             ${selectedDeskPill ? (() => {
               const deskHasMatch = unserved.some(c => matchCustomerForPill(c, selectedDeskPill));
-              const rCharge = Math.min(9, Math.max(0, selectedDeskPill.ritualCharge || 0));
+              const rMax = getRitualChargeMax(state);
+              const rCharge = Math.min(rMax, Math.max(0, selectedDeskPill.ritualCharge || 0));
               return `
-                <span class="fs-desk-pick-hint ${!deskHasMatch ? 'is-no-match' : ''}">${deskHasMatch ? `已选 ${selectedDeskPill.turn}转丹 · 已切至可收来客，点名帖成交` : `暂无客收此 ${selectedDeskPill.turn}转丹${!selectedDeskPill.craftKind ? `（符${rCharge}/9）` : ''}`}</span>
-                ${canReforgePill(selectedDeskPill) ? `<button type="button" class="fs-btn-jade fs-btn-xs" id="btnReforgeDeskPill" data-reforge-desk="${selectedCounterPillIdx}">回炉续炼${!selectedDeskPill.craftKind ? `（符 ${rCharge}/9）` : ''}</button>` : ''}
+                <span class="fs-desk-pick-hint ${!deskHasMatch ? 'is-no-match' : ''}">${deskHasMatch ? `已选 ${selectedDeskPill.turn}转丹 · 已切至可收来客，点名帖成交` : `暂无客收此 ${selectedDeskPill.turn}转丹${!selectedDeskPill.craftKind ? `（符${rCharge}/${rMax}）` : ''}`}</span>
+                ${canReforgePill(selectedDeskPill) ? `<button type="button" class="fs-btn-jade fs-btn-xs" id="btnReforgeDeskPill" data-reforge-desk="${selectedCounterPillIdx}">回炉续炼${!selectedDeskPill.craftKind ? `（符 ${rCharge}/${rMax}）` : ''}</button>` : ''}
               `;
             })() : ''}
           </div>
@@ -11961,7 +12167,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         const metaLockedTools = TOOL_DEFS.filter(t => !discoveredSet.has(t.id) && !isToolUnlocked(t.id));
         const undiscoveredTools = TOOL_DEFS.filter(t => !discoveredSet.has(t.id) && isToolUnlocked(t.id));
         bodyHtml = `
-          <div class="fs-subtext" style="margin-top:6px;">本局已收录 ${discoveredSet.size} / ${TOOL_DEFS.length} 件法器（携炉 ${state.equipped.length}/${state.slots} 槽 · 前堂 ${counter.length}/${COUNTER_TOOL_SLOTS} 槽 · 备匣 ${reserve.length}/${RESERVE_SLOTS} 格）</div>
+          <div class="fs-subtext" style="margin-top:6px;">本局已收录 ${discoveredSet.size} / ${TOOL_DEFS.length} 件法器（携炉 ${state.equipped.length}/${state.slots} 槽 · 前堂 ${counter.length}/${getCounterToolSlots(state)} 槽 · 备匣 ${reserve.length}/${RESERVE_SLOTS} 格）</div>
           ${discoveredTools.length > 0 ? `
             <div class="fs-choice-list">
               ${discoveredTools.map(t => {
@@ -12066,11 +12272,32 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       return;
     }
 
+    if (modal.type === 'furnace-info') {
+      const fDef = getFurnaceDef(state.furnaceType);
+      el.innerHTML = `
+        <div class="fs-dock-head">
+          <h2>${esc(fDef.name)} <em class="fs-note-seal">${esc(fDef.tag)}</em></h2>
+          <button type="button" class="fs-btn-sm" id="btnCloseFurnaceInfo">合上 ×</button>
+        </div>
+        <div class="fs-receipt-box" style="margin-top:10px;text-align:left;line-height:1.6;">
+          <div><strong>正面特性：</strong>${esc(fDef.pros)}</div>
+          <div style="margin-top:6px;"><strong>对应代价：</strong>${esc(fDef.cons)}</div>
+        </div>
+        <div class="fs-choice-list" style="margin-top:10px;">
+          <button type="button" id="btnCloseFurnaceInfoBottom">知道了</button>
+        </div>
+      `;
+      document.getElementById('btnCloseFurnaceInfo')?.addEventListener('click', closeModal);
+      document.getElementById('btnCloseFurnaceInfoBottom')?.addEventListener('click', closeModal);
+      return;
+    }
+
     if (modal.type === 'upgrades') {
       const repInfo = repTierInfo(state.rep, state.day);
       const slotCap = maxSlotsUnlocked();
       const slotCost = state.slots < slotCap ? SLOT_EXPANSION_COSTS[state.slots] : null;
-      const slotLocked6 = state.slots === 5 && slotCap < 6;
+      const slotLocked6 = getMetaLevel('slot6_unlock') < 1 && state.slots >= slotCap;
+      const nextUnlockCap = slotCap + 1;
       const speedCost = state.upgrades.furnaceSpeed < 1 ? 260 : null;
       const plaqueCost = state.upgrades.plaque < 2 ? (state.upgrades.plaque === 0 ? 220 : 520) : null;
       const channelCost = state.upgrades.channel < 3 ? [160, 320, 480][state.upgrades.channel] : null;
@@ -12095,8 +12322,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <div class="fs-choice-list">
           <div class="fs-upgrade-group-title">一 · 丹炉与法器槽</div>
           <div class="fs-upgrade-row">
-            <div><strong class="fs-num">常驻法器槽（${state.slots}/${slotCap}）</strong><small>${slotLocked6 ? '可在「丹坊传承」中解锁第 6 槽扩建许可（局内售价 12,000 文）' : '多放一件法器在炉旁生效，无需来回换装'}</small></div>
-            <button type="button" class="fs-upgrade-btn fs-num ${slotCost !== null && state.coins >= slotCost ? 'fs-btn-gold' : ''}" data-up="slot" ${slotCost === null || state.coins < slotCost ? 'disabled' : ''}>${slotCost === null ? (slotLocked6 ? '传承解锁6槽' : `已满${slotCap}槽`) : `${slotCost} 文`}</button>
+            <div><strong class="fs-num">常驻法器槽（${state.slots}/${slotCap}）</strong><small>${slotLocked6 ? `可在「丹坊传承」中解锁第 ${nextUnlockCap} 槽扩建许可（局内售价 12,000 文）` : '多放一件法器在炉旁生效，无需来回换装'}</small></div>
+            <button type="button" class="fs-upgrade-btn fs-num ${slotCost !== null && state.coins >= slotCost ? 'fs-btn-gold' : ''}" data-up="slot" ${slotCost === null || state.coins < slotCost ? 'disabled' : ''}>${slotCost === null ? (slotLocked6 ? `传承解锁${nextUnlockCap}槽` : `已满${slotCap}槽`) : `${slotCost} 文`}</button>
           </div>
           <div class="fs-upgrade-row">
             <div><strong class="fs-num">极速丹炉（${state.upgrades.furnaceSpeed ? '2阶' : '1阶'}）</strong><small>${speedDesc}</small></div>
@@ -12140,7 +12367,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         const counter = getCounterTools();
         const isCounter = isCounterTool(toolId);
         const activeList = isCounter ? counter : state.equipped;
-        const activeCap = isCounter ? COUNTER_TOOL_SLOTS : state.slots;
+        const activeCap = isCounter ? getCounterToolSlots(state) : state.slots;
         const activeZone = isCounter ? 'counter' : 'equipped';
         const activeLabel = isCounter ? '前堂' : '常驻';
         el.innerHTML = `
@@ -12400,7 +12627,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         const counter = getCounterTools();
         const isCounter = isCounterTool(modal.pendingReplaceTool);
         const activeList = isCounter ? counter : state.equipped;
-        const activeCap = isCounter ? COUNTER_TOOL_SLOTS : state.slots;
+        const activeCap = isCounter ? getCounterToolSlots(state) : state.slots;
         const activeZone = isCounter ? 'counter' : 'equipped';
         const activeLabel = isCounter ? '前堂' : '常驻';
         el.innerHTML = `
@@ -12772,6 +12999,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const legacyInfo = settleRunLegacyPoints();
     const epilogues = buildCharacterEpilogues();
     const hasEntry = !!document.getElementById('spotEntry');
+    const unlockedNow = Array.isArray(state.newlyUnlockedFurnaces) ? state.newlyUnlockedFurnaces : [];
+    const unlockedNames = unlockedNow.map(id => getFurnaceDef(id).name);
 
     main.innerHTML = `
       <div class="fs-modal fs-finish-card" style="margin:28px auto;text-align:center;">
@@ -12782,6 +13011,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           <br>常驻法器 <strong>${state.equipped.length}/${state.slots} 件</strong> · 最终名望 <strong>${state.rep}/10</strong> · 结余铜钱 <strong>${state.coins} 文</strong>
           <br>本局获得传承点 <strong>+${legacyInfo.earned}</strong> · 当前总传承点 <strong>${legacyInfo.total}</strong>
         </div>
+        ${unlockedNames.length > 0 ? `<div class="fs-furnace-unlock-banner">解锁新丹炉：<strong>${esc(unlockedNames.join('、'))}</strong> · 下局开炉可选用</div>` : ''}
         ${state.equipped.length > 0 ? `<p class="fs-subtext">携炉法器：${state.equipped.map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、')}${getReserveTools().length > 0 ? ` · 备匣：${getReserveTools().map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、')}` : ''}</p>` : ''}
         ${epilogues.length > 0 ? `
           <div class="fs-epilogue-list" style="text-align:left;margin-top:10px;">
@@ -12976,6 +13206,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     checkRepToolMilestone,
     repTierInfo,
     getMeta: loadMetaState,
+    getFurnaceDefs: () => FURNACE_TYPE_DEFS.map(d => ({ ...d })),
+    isFurnaceUnlocked,
+    unlockMetaFurnace,
+    selectMetaFurnace,
+    getCounterToolSlots: () => getCounterToolSlots(state),
+    getRitualChargeMax: () => getRitualChargeMax(state),
+    maxSlotsUnlocked: () => maxSlotsUnlocked(state),
     buyMetaUpgrade,
     openLegacyModal,
     closeModal,
@@ -12992,13 +13229,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       selectedToolId = null;
       render();
     },
-    reset: (skip = true) => {
+    reset: (skip = true, furnaceType = 'standard') => {
       cancelPendingRefine();
       stopHoldRefine();
       resetJuiceEffects();
       lastRefineAppreciationMs = 0;
       clearToast();
-      state = newGameState(skip);
+      state = newGameState(skip, furnaceType);
       stockTab = 'materials';
       closeModal();
       openMenu = null;
@@ -13080,6 +13317,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           const info = inspectSlot(slot);
           button.textContent = `存档 ${slot} · ${info.summary}${slot === activeSaveSlot ? ' · 已选择' : ''}`;
           button.setAttribute('aria-pressed', String(slot === activeSaveSlot));
+        }
+        const furnaceNavBtn = document.getElementById('spotFurnaceButton');
+        if (furnaceNavBtn) {
+          const selDef = getFurnaceDef(loadMetaState().selectedFurnaceId);
+          furnaceNavBtn.textContent = `择炉·${selDef.name}`;
         }
       } catch (_) {
         startButton.disabled = false;
@@ -13342,8 +13584,93 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       panel.querySelector('[data-close]').addEventListener('click', () => panel.close());
     }
 
-    // 主菜单动态挂载「丹坊传承」入口与弹窗（不改 index.html）
+    // 主菜单动态挂载「择炉」与「丹坊传承」入口与弹窗（不改 index.html）
     const entryNav = entry.querySelector('.spot-menu nav');
+    let openFurnaceDialog = null;
+    if (entryNav && !document.getElementById('spotFurnaceButton')) {
+      const sepF = document.createElement('i');
+      sepF.setAttribute('aria-hidden', 'true');
+      const furnaceBtn = document.createElement('button');
+      furnaceBtn.type = 'button';
+      furnaceBtn.id = 'spotFurnaceButton';
+      furnaceBtn.textContent = `择炉·${getFurnaceDef(loadMetaState().selectedFurnaceId).name}`;
+      entryNav.appendChild(sepF);
+      entryNav.appendChild(furnaceBtn);
+
+      const furnaceDialog = document.createElement('dialog');
+      furnaceDialog.id = 'spotFurnaceDialog';
+      furnaceDialog.setAttribute('aria-label', '择炉开坊');
+      entry.appendChild(furnaceDialog);
+
+      let furnaceConfirmCallback = null;
+      const renderEntryFurnaceDialog = (confirmMode = false) => {
+        const meta = loadMetaState();
+        const selectedId = meta.selectedFurnaceId || 'standard';
+        furnaceDialog.innerHTML = `
+          <header>
+            <h2>${confirmMode ? '择炉开坊' : '丹炉图册'}</h2>
+            <button type="button" data-close>合上 ×</button>
+          </header>
+          <p class="spot-legacy-sub">已解锁 ${meta.unlockedFurnaces.length}/${FURNACE_TYPE_DEFS.length} 座 · 当前选用：<strong>${esc(getFurnaceDef(selectedId).name)}</strong></p>
+          <div class="spot-furnace-list">
+            ${FURNACE_TYPE_DEFS.map(f => {
+              const unlocked = f.id === 'standard' || meta.unlockedFurnaces.includes(f.id);
+              const selected = unlocked && selectedId === f.id;
+              const wins = meta.furnaceWins?.[f.id] || 0;
+              return `
+                <button type="button" class="spot-furnace-card ${selected ? 'is-selected' : ''} ${!unlocked ? 'is-locked' : ''}" data-select-furnace="${f.id}" ${!unlocked ? 'disabled' : ''}>
+                  <div class="spot-furnace-head">
+                    <strong>${esc(f.name)}</strong>
+                    <span class="spot-furnace-meta">
+                      <em class="fs-note-seal">${esc(f.tag)}</em>
+                      ${wins > 0 ? `<em class="spot-furnace-win fs-num">通关 ${wins}</em>` : ''}
+                      ${selected ? '<em class="spot-furnace-cur">已选用</em>' : !unlocked ? '<em class="spot-furnace-lock">未解锁</em>' : ''}
+                    </span>
+                  </div>
+                  <div class="spot-furnace-pros">利：${esc(f.pros)}</div>
+                  <div class="spot-furnace-cons">弊：${esc(f.cons)}</div>
+                  ${!unlocked ? `<div class="spot-furnace-unlock">解锁：${esc(f.unlockHint)}</div>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${confirmMode ? `
+            <div class="spot-furnace-confirm-bar">
+              <button type="button" class="fs-btn-primary" id="btnConfirmStartFurnace">确认开炉 · ${esc(getFurnaceDef(selectedId).name)}</button>
+            </div>
+          ` : ''}
+        `;
+        furnaceDialog.querySelector('[data-close]')?.addEventListener('click', () => {
+          furnaceConfirmCallback = null;
+          furnaceDialog.close();
+        });
+        furnaceDialog.querySelectorAll('[data-select-furnace]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (selectMetaFurnace(btn.dataset.selectFurnace)) {
+              playTone('ui_click');
+              updateEntry();
+              renderEntryFurnaceDialog(confirmMode);
+            } else {
+              playTone('ui_deny');
+            }
+          });
+        });
+        furnaceDialog.querySelector('#btnConfirmStartFurnace')?.addEventListener('click', () => {
+          const cb = furnaceConfirmCallback;
+          furnaceConfirmCallback = null;
+          furnaceDialog.close();
+          if (typeof cb === 'function') cb();
+        });
+      };
+
+      openFurnaceDialog = (onConfirm = null) => {
+        furnaceConfirmCallback = onConfirm;
+        renderEntryFurnaceDialog(typeof onConfirm === 'function');
+        if (!furnaceDialog.open) furnaceDialog.showModal();
+      };
+      furnaceBtn.addEventListener('click', () => openFurnaceDialog(null));
+    }
+
     if (entryNav && !document.getElementById('spotLegacyButton')) {
       const sep = document.createElement('i');
       sep.setAttribute('aria-hidden', 'true');
@@ -13456,25 +13783,44 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       else if (!state.finished) checkRepToolMilestone();
       updateEntry();
     }));
+    const launchEmptyNewRun = () => {
+      const skip = Boolean(skipTutCheckbox?.checked);
+      state = newGameState(skip);
+      firstMouthRippleShown = false;
+      stockTab = 'materials';
+      audioInputs.forEach(input => { state[input.dataset.audio] = input.checked; });
+      // 未勾选跳过引导的新局从 Step 0 播放六格冷开场分镜。
+      heldPrimer = null;
+      selectedRackIndex = -1;
+      selectedCounterPillIdx = -1;
+      selectedToolId = null;
+      selectedGuestId = null;
+      lastCollectedFinalBanner = null;
+      saveState();
+      syncJuiceAudioPrefs();
+      playTone('ui_click');
+      entry.hidden = true;
+      game.inert = false;
+      render();
+      const firstAction = document.querySelector('#fsOpeningOverlay:not([hidden]) button:not([disabled])')
+        || document.querySelector('#fsModalBackdrop:not([hidden]) button:not([disabled])')
+        || document.querySelector('#fsMain button.is-tut-focus:not([disabled])')
+        || document.querySelector('#fsMain button:not([disabled])');
+      if (firstAction) firstAction.focus();
+    };
     startButton.addEventListener('click', () => {
       if (selectedSlotState === 'corrupt') {
         wipeCurrentSlot();
         return;
       }
       if (selectedSlotState === 'empty') {
-        const skip = Boolean(skipTutCheckbox?.checked);
-        state = newGameState(skip);
-        firstMouthRippleShown = false;
-        stockTab = 'materials';
-        audioInputs.forEach(input => { state[input.dataset.audio] = input.checked; });
-        // 未勾选跳过引导的新局从 Step 0 播放六格冷开场分镜。
-        heldPrimer = null;
-        selectedRackIndex = -1;
-        selectedCounterPillIdx = -1;
-        selectedToolId = null;
-        selectedGuestId = null;
-        lastCollectedFinalBanner = null;
-        saveState();
+        const meta = loadMetaState();
+        if (meta.unlockedFurnaces.length >= 2 && typeof openFurnaceDialog === 'function') {
+          openFurnaceDialog(launchEmptyNewRun);
+          return;
+        }
+        launchEmptyNewRun();
+        return;
       }
       syncJuiceAudioPrefs();
       playTone('ui_click');
