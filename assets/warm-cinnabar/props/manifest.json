@@ -839,6 +839,510 @@
       ],
       "count": 67496,
       "edge": 0
+    },
+    "rite_censer": {
+      "src": "assets/warm-cinnabar/props/tool-rite_censer.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.078125,
+        "r": 0.9375,
+        "b": 0.921875
+      },
+      "sourceRect": [
+        52,
+        97,
+        233,
+        225
+      ],
+      "count": 37854,
+      "edge": 0
+    },
+    "rush_mirror": {
+      "src": "assets/warm-cinnabar/props/tool-rush_mirror.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.119140625,
+        "t": 0.0625,
+        "r": 0.880859375,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        389,
+        62,
+        237,
+        272
+      ],
+      "count": 33014,
+      "edge": 0
+    },
+    "talisman_bell": {
+      "src": "assets/warm-cinnabar/props/tool-talisman_bell.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.275390625,
+        "t": 0.0625,
+        "r": 0.724609375,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        118,
+        451,
+        178,
+        348
+      ],
+      "count": 32515,
+      "edge": 0
+    },
+    "rush_anvil": {
+      "src": "assets/warm-cinnabar/props/tool-rush_anvil.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.15234375,
+        "r": 0.9375,
+        "b": 0.84765625
+      },
+      "sourceRect": [
+        1039,
+        104,
+        267,
+        212
+      ],
+      "count": 31055,
+      "edge": 0
+    },
+    "spark_seal": {
+      "src": "assets/warm-cinnabar/props/tool-spark_seal.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.12890625,
+        "t": 0.0625,
+        "r": 0.87109375,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        60,
+        436,
+        216,
+        255
+      ],
+      "count": 34103,
+      "edge": 0
+    },
+    "ember_scale": {
+      "src": "assets/warm-cinnabar/props/tool-ember_scale.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.06640625,
+        "r": 0.9375,
+        "b": 0.93359375
+      },
+      "sourceRect": [
+        35,
+        37,
+        346,
+        343
+      ],
+      "count": 42496,
+      "edge": 0
+    },
+    "frost_core": {
+      "src": "assets/warm-cinnabar/props/tool-frost_core.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.21875,
+        "t": 0.0625,
+        "r": 0.78125,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        749,
+        423,
+        182,
+        283
+      ],
+      "count": 35500,
+      "edge": 0
+    },
+    "blazing_core": {
+      "src": "assets/warm-cinnabar/props/tool-blazing_core.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.173828125,
+        "t": 0.0625,
+        "r": 0.826171875,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        1080,
+        441,
+        192,
+        257
+      ],
+      "count": 32747,
+      "edge": 0
+    },
+    "yin_yang_fan": {
+      "src": "assets/warm-cinnabar/props/tool-yin_yang_fan.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.166015625,
+        "r": 0.9375,
+        "b": 0.833984375
+      },
+      "sourceRect": [
+        25,
+        89,
+        288,
+        220
+      ],
+      "count": 32183,
+      "edge": 0
+    },
+    "nine_fold_mirror": {
+      "src": "assets/warm-cinnabar/props/tool-nine_fold_mirror.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.06640625,
+        "t": 0.0625,
+        "r": 0.93359375,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        370,
+        59,
+        268,
+        271
+      ],
+      "count": 48497,
+      "edge": 0
+    },
+    "blood_jade": {
+      "src": "assets/warm-cinnabar/props/tool-blood_jade.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.080078125,
+        "r": 0.9375,
+        "b": 0.919921875
+      },
+      "sourceRect": [
+        465,
+        480,
+        318,
+        305
+      ],
+      "count": 69021,
+      "edge": 0
+    },
+    "gamble_dice": {
+      "src": "assets/warm-cinnabar/props/tool-gamble_dice.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.099609375,
+        "t": 0.0625,
+        "r": 0.900390625,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        1069,
+        80,
+        213,
+        233
+      ],
+      "count": 38772,
+      "edge": 0
+    },
+    "scar_blade": {
+      "src": "assets/warm-cinnabar/props/tool-scar_blade.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.095703125,
+        "r": 0.9375,
+        "b": 0.904296875
+      },
+      "sourceRect": [
+        37,
+        447,
+        257,
+        238
+      ],
+      "count": 14328,
+      "edge": 0
+    },
+    "forge_hammer": {
+      "src": "assets/warm-cinnabar/props/tool-forge_hammer.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.06640625,
+        "t": 0.0625,
+        "r": 0.93359375,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        382,
+        439,
+        254,
+        256
+      ],
+      "count": 21671,
+      "edge": 0
+    },
+    "spirit_mold": {
+      "src": "assets/warm-cinnabar/props/tool-spirit_mold.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.091796875,
+        "t": 0.0625,
+        "r": 0.908203125,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        710,
+        427,
+        259,
+        278
+      ],
+      "count": 45949,
+      "edge": 0
+    },
+    "kiln_heart": {
+      "src": "assets/warm-cinnabar/props/tool-kiln_heart.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.236328125,
+        "t": 0.0625,
+        "r": 0.763671875,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        1093,
+        431,
+        165,
+        273
+      ],
+      "count": 31431,
+      "edge": 0
+    },
+    "market_bell": {
+      "src": "assets/warm-cinnabar/props/tool-market_bell.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.23046875,
+        "t": 0.0625,
+        "r": 0.76953125,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        932,
+        34,
+        215,
+        350
+      ],
+      "count": 36856,
+      "edge": 0
+    },
+    "gold_plaque": {
+      "src": "assets/warm-cinnabar/props/tool-gold_plaque.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.162109375,
+        "r": 0.9375,
+        "b": 0.837890625
+      },
+      "sourceRect": [
+        370,
+        97,
+        268,
+        207
+      ],
+      "count": 46070,
+      "edge": 0
+    },
+    "guest_ledger": {
+      "src": "assets/warm-cinnabar/props/tool-guest_ledger.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.12109375,
+        "r": 0.9375,
+        "b": 0.87890625
+      },
+      "sourceRect": [
+        867,
+        473,
+        346,
+        299
+      ],
+      "count": 68822,
+      "edge": 0
+    },
+    "cellar_jar": {
+      "src": "assets/warm-cinnabar/props/tool-cellar_jar.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.146484375,
+        "t": 0.0625,
+        "r": 0.853515625,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        1076,
+        72,
+        201,
+        249
+      ],
+      "count": 39017,
+      "edge": 0
+    },
+    "broker_scale": {
+      "src": "assets/warm-cinnabar/props/tool-broker_scale.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.076171875,
+        "t": 0.0625,
+        "r": 0.923828125,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        464,
+        42,
+        320,
+        331
+      ],
+      "count": 32353,
+      "edge": 0
+    },
+    "abacus_jade": {
+      "src": "assets/warm-cinnabar/props/tool-abacus_jade.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.140625,
+        "t": 0.0625,
+        "r": 0.859375,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        404,
+        448,
+        200,
+        244
+      ],
+      "count": 36540,
+      "edge": 0
+    },
+    "vip_token": {
+      "src": "assets/warm-cinnabar/props/tool-vip_token.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.1484375,
+        "t": 0.0625,
+        "r": 0.8515625,
+        "b": 0.9375
+      },
+      "sourceRect": [
+        730,
+        435,
+        218,
+        272
+      ],
+      "count": 39535,
+      "edge": 0
+    },
+    "seal_ledger": {
+      "src": "assets/warm-cinnabar/props/tool-seal_ledger.webp",
+      "size": [
+        256,
+        256
+      ],
+      "bounds": {
+        "l": 0.0625,
+        "t": 0.103515625,
+        "r": 0.9375,
+        "b": 0.896484375
+      },
+      "sourceRect": [
+        1046,
+        453,
+        261,
+        236
+      ],
+      "count": 38727,
+      "edge": 0
     }
   },
   "props": {

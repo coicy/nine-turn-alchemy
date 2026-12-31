@@ -12,28 +12,104 @@
     1046.5, 1174.66, 1318.51, 1567.98
   ];
 
-  // 外置采样激活登记表：默认留空，仅对登记存在的文件发起 fetch；
+  // 外置采样激活登记表：仅对登记存在的文件发起 fetch；
   // 放入 assets/audio/ 后可在此登记或通过 window.AlchemyAudioFiles 覆写，如 { start: 'furnace_start.ogg' } 或 { start: true }
-  const AVAILABLE_AUDIO_FILES = {};
+  // 当前已启用 21 条正式 .ogg（8 条原创高光 SFX + 9 条 Sonniss GDC 2026 实录 + 4 条物理建模非弦类成品；仅 bgm 待补）
+  const AVAILABLE_AUDIO_FILES = {
+    start: true,
+    damage: true,
+    explode: true,
+    protect: true,
+    ritual_ready: true,
+    immortal_pill: true,
+    inspector_warn: true,
+    stamp: true,
+    collect: true,
+    sell: true,
+    equip_tool: true,
+    paper: true,
+    rush_start: true,
+    day_turn: true,
+    upgrade: true,
+    artifact_offer: true,
+    ui_deny: true,
+    ui_click: true,
+    guqin_note: true,
+    jade_qing_note: true,
+    ambience: true
+  };
   const AUDIO_FILE_DEFAULTS = {
     start: 'furnace_start.ogg',
     damage: 'pill_crack.ogg',
     explode: 'furnace_explode.ogg',
     protect: 'bronze_protect.ogg',
     ritual_ready: 'bell_ritual.ogg',
-    immortal_pill: 'bell_immortal.ogg',
+    immortal_pill: 'immortal_pill.ogg',
     inspector_warn: 'drum_inspector.ogg',
     sell: 'coins_sell.ogg',
     stamp: 'seal_stamp.ogg',
     collect: 'pill_jar.ogg',
+    equip_tool: 'equip_tool.ogg',
+    paper: 'paper_turn.ogg',
+    rush_start: 'rush_start.ogg',
+    day_turn: 'day_turn.ogg',
+    upgrade: 'upgrade.ogg',
+    artifact_offer: 'artifact_offer.ogg',
+    ui_deny: 'ui_deny.ogg',
+    ui_click: 'ui_click.ogg',
+    guqin_note: 'guqin_note.ogg',
+    jade_qing_note: 'jade_qing_note.ogg',
+    ambience: 'amb_hearth_loop.ogg',
     bgm: 'bgm_daily.ogg'
   };
+  // 分层混音增益表：轻交互(-30~-27dB) < 高频常规动作(-26~-24.8dB) < 中高光(-24~-23dB) < 仪式与危机高光(-22.8~-21.8dB)
+  const SAMPLE_PLAYBACK_GAIN = {
+    start: 0.23,
+    damage: 0.22,
+    explode: 0.34,
+    protect: 0.28,
+    ritual_ready: 0.28,
+    immortal_pill: 0.34,
+    inspector_warn: 0.19,
+    stamp: 0.18,
+    collect: 0.29,
+    sell: 0.48,
+    equip_tool: 0.25,
+    paper: 0.18,
+    rush_start: 0.25,
+    day_turn: 0.30,
+    upgrade: 0.34,
+    artifact_offer: 0.25,
+    ui_deny: 0.21,
+    ui_click: 0.15,
+    guqin_note: 0.28,
+    jade_qing_note: 0.38
+  };
+  // 旋律/钟磬类音效保持原音高，不叠加随机微变调
+  const FIXED_PITCH_KINDS = {
+    upgrade: true,
+    artifact_offer: true,
+    immortal_pill: true,
+    day_turn: true,
+    ritual_ready: true,
+    inspector_warn: true
+  };
+  const GUQIN_ROOT_HZ = 1320.3;     // guqin_note.ogg 实录硬木琴条单音（E6=1320.3Hz）
+  const JADE_QING_ROOT_HZ = 392.0;  // jade_qing_note.ogg 物理青玉磬单音（G4=392Hz）
+  const STEP_MOTIF_SAFE = [587.33, 523.25, 587.33, 659.25];  // 稳火期：D5-C5-D5-E5 锚点微摆
+  const STEP_MOTIF_WARM = [587.33, 659.25, 698.46, 659.25];  // 升温期：D5-E5-F5-E5 羽调微紧
+  const STEP_MOTIF_HIGH = [659.25, 698.46, 783.99, 698.46];  // 高险期：E5-F5-G5-F5 悬留蓄势
+  const RELAY_ANCHOR_NOTES = [587.33, 523.25, 659.25, 587.33, 880.0];
+  const DEFAULT_SAMPLE_GAIN = 0.24;
+  const AMBIENCE_SAMPLE_GAIN = 0.13;
+  const BGM_BUS_GAIN = 0.12;
 
   const SFX_THROTTLE_MS = {
     fan_whoosh: 80,
     hearth_roar: 100,
     relay: 55,
     ui_click: 45,
+    ui_deny: 60,
     paper: 50,
     step: 40,
     fan: 40
@@ -56,6 +132,7 @@
   const lastSfxAt = Object.create(null);
   const activeSfxNodes = new Set();
   let samplePitchIdx = 0;
+  let stepPhraseIdx = 0;
   let whooshModIdx = 0;
   let crackleIdx = 0;
 
@@ -278,7 +355,7 @@
       ambBus.connect(masterGain);
 
       const bgmBus = ac.createGain();
-      bgmBus.gain.setValueAtTime(audioPrefs.bgm ? 0.42 : 0.0001, ac.currentTime);
+      bgmBus.gain.setValueAtTime(audioPrefs.bgm ? BGM_BUS_GAIN : 0.0001, ac.currentTime);
       bgmBus.connect(masterGain);
 
       audioGraph = { ac, masterGain, compressor, sfxBus, ambBus, bgmBus };
@@ -335,6 +412,10 @@
           if (!decoded) throw new Error('decode');
           sampleBuffers[kind] = decoded;
           sampleStates[kind] = 'ready';
+          if (kind === 'ambience' && ambActive && audioPrefs.ambience && audioUnlocked && !document.hidden && !isReducedMotion() && (!ambNode || !ambNode.usingSample)) {
+            stopAmbience();
+            syncAmbience({ active: ambActive, scene: ambScene, riskExplode: ambRisk });
+          }
           return decoded;
         })
         .catch(() => tryNext());
@@ -528,11 +609,47 @@
     const o = opts || {};
     const scale = o.scale || 1;
     const dur = o.dur || 0.36;
+    const instKey = (o.instrument === 'jade_qing' && sampleBuffers.jade_qing_note)
+      ? 'jade_qing_note'
+      : (sampleBuffers.guqin_note ? 'guqin_note' : null);
+    if (instKey && sampleBuffers[instKey]) {
+      const startAt = time != null ? time : ac.currentTime;
+      const src = ac.createBufferSource();
+      src.buffer = sampleBuffers[instKey];
+      // 支持直接指定目标 Hz（rawFreq: true）或按既有高八度基频映射
+      let rate;
+      if (o.rawFreq) {
+        rate = Math.max(160, baseFreq) / (instKey === 'jade_qing_note' ? JADE_QING_ROOT_HZ : GUQIN_ROOT_HZ);
+      } else {
+        rate = instKey === 'jade_qing_note'
+          ? Math.max(196, baseFreq * 0.5) / JADE_QING_ROOT_HZ
+          : Math.max(260, baseFreq) / GUQIN_ROOT_HZ;
+      }
+      src.playbackRate.setValueAtTime(rate, startAt);
+      const gain = ac.createGain();
+      const baseGain = (SAMPLE_PLAYBACK_GAIN[instKey] != null ? SAMPLE_PLAYBACK_GAIN[instKey] : DEFAULT_SAMPLE_GAIN) * scale;
+      gain.gain.setValueAtTime(baseGain, startAt);
+      if (o.lpHz) {
+        const lp = ac.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(o.lpHz, startAt);
+        lp.Q.setValueAtTime(0.707, startAt);
+        src.connect(lp);
+        lp.connect(gain);
+      } else {
+        src.connect(gain);
+      }
+      gain.connect(getSfxOut(ac, o));
+      trackSfxNode(src);
+      src.start(startAt);
+      return;
+    }
+    const fallbackFreq = o.rawFreq ? baseFreq : baseFreq;
     playNoiseNode(ac, { filterType: 'bandpass', freq: 940, freqEnd: 460, q: 2.3, dur: 0.016, attack: 0.002, gain: 0.032 * scale, time });
-    playToneNode(ac, { type: 'triangle', freq: Math.max(90, baseFreq * 0.48), freqEnd: Math.max(60, baseFreq * 0.28), dur: 0.028, attack: 0.002, gain: 0.022 * scale, time });
-    playToneNode(ac, { type: 'sine', freq: baseFreq, dur, attack: 0.004, gain: 0.054 * scale, time });
-    playToneNode(ac, { type: 'sine', freq: baseFreq * 2.76, dur: dur * 0.46, attack: 0.003, gain: 0.019 * scale, time });
-    playToneNode(ac, { type: 'sine', freq: baseFreq * 5.4, dur: dur * 0.2, attack: 0.002, gain: 0.004 * scale, time });
+    playToneNode(ac, { type: 'triangle', freq: Math.max(90, fallbackFreq * 0.48), freqEnd: Math.max(60, fallbackFreq * 0.28), dur: 0.028, attack: 0.002, gain: 0.022 * scale, time });
+    playToneNode(ac, { type: 'sine', freq: fallbackFreq, dur, attack: 0.004, gain: 0.054 * scale, time });
+    playToneNode(ac, { type: 'sine', freq: fallbackFreq * 2.76, dur: dur * 0.46, attack: 0.003, gain: 0.019 * scale, time });
+    playToneNode(ac, { type: 'sine', freq: fallbackFreq * 5.4, dur: dur * 0.2, attack: 0.002, gain: 0.004 * scale, time });
   }
 
   function playSfx(kind, extra) {
@@ -552,19 +669,39 @@
     if (!ac) return;
     try {
       const now = ac.currentTime;
+      if (kind === 'start' || kind === 'explode' || kind === 'collect') {
+        stepPhraseIdx = 0;
+      }
       const cached = sampleBuffers[kind];
       if (cached) {
         const src = ac.createBufferSource();
         src.buffer = cached;
-        const rate = SAMPLE_PITCH_TABLE[samplePitchIdx % SAMPLE_PITCH_TABLE.length];
-        samplePitchIdx = (samplePitchIdx + 1) % SAMPLE_PITCH_TABLE.length;
+        const rate = FIXED_PITCH_KINDS[kind]
+          ? 1.0
+          : SAMPLE_PITCH_TABLE[samplePitchIdx % SAMPLE_PITCH_TABLE.length];
+        if (!FIXED_PITCH_KINDS[kind]) {
+          samplePitchIdx = (samplePitchIdx + 1) % SAMPLE_PITCH_TABLE.length;
+        }
         src.playbackRate.setValueAtTime(rate, now);
         const gain = ac.createGain();
-        gain.gain.setValueAtTime(0.88, now);
+        const sampleGain = SAMPLE_PLAYBACK_GAIN[kind] != null ? SAMPLE_PLAYBACK_GAIN[kind] : DEFAULT_SAMPLE_GAIN;
+        gain.gain.setValueAtTime(sampleGain, now);
         src.connect(gain);
         gain.connect(getSfxOut(ac));
         trackSfxNode(src);
         src.start(now);
+        // 大额卖出（>= 500 钱）叠加第二枚略高音硬币轻碰，拉开收益层级
+        if (kind === 'sell' && extra && Number(extra.earned || 0) >= 500) {
+          const src2 = ac.createBufferSource();
+          src2.buffer = cached;
+          src2.playbackRate.setValueAtTime(rate * 1.08, now + 0.072);
+          const g2 = ac.createGain();
+          g2.gain.setValueAtTime(sampleGain * 0.78, now + 0.072);
+          src2.connect(g2);
+          g2.connect(getSfxOut(ac));
+          trackSfxNode(src2);
+          src2.start(now + 0.072);
+        }
         return;
       }
 
@@ -661,27 +798,29 @@
           time: now + 0.085 + ro[3] * 0.06
         });
       } else if (kind === 'fan' || kind === 'step') {
-        const turnVal = extra && extra.turn != null ? Math.floor(Number(extra.turn) / 3) : null;
-        const rawStep = extra && extra.streak != null ? Number(extra.streak) : (turnVal != null ? turnVal : 0);
-        const stepNum = Math.max(0, Math.floor(rawStep));
-        // 前 9 阶沿五声上行；高转后锁在高位宫/徵并叠温润泛音，绝不硬回绕降调
-        const isHigh = stepNum >= PENTATONIC.length;
-        const baseFreq = isHigh
-          ? (stepNum % 2 === 0 ? PENTATONIC[8] : PENTATONIC[7])
-          : PENTATONIC[stepNum];
-        playGuqingStrike(ac, baseFreq, now, { dur: 0.36, scale: 0.92 });
-        if (isHigh) {
-          playToneNode(ac, { type: 'sine', freq: baseFreq * 1.5, dur: 0.3, attack: 0.008, gain: 0.02, time: now + 0.012 });
+        // 方案 B（悬留归元 + 动态风险调式）：围绕 D 羽/徵锚点克制微摆，随炸炉风险收紧调式与明暗，不再一路爬音阶
+        const risk = (extra && extra.riskExplode != null) ? Number(extra.riskExplode) : ambRisk;
+        const motif = risk >= 0.28 ? STEP_MOTIF_HIGH : risk >= 0.16 ? STEP_MOTIF_WARM : STEP_MOTIF_SAFE;
+        const idx = stepPhraseIdx % motif.length;
+        stepPhraseIdx = (stepPhraseIdx + 1) % 4096;
+        const noteHz = motif[idx];
+        const lpHz = Math.round(2700 + Math.min(0.45, Math.max(0, risk)) * 2100);
+        const stepScale = kind === 'fan' ? 0.72 : 0.84;
+        playGuqingStrike(ac, noteHz, now, { dur: 0.30, scale: stepScale, rawFreq: true, lpHz });
+        // 升温/高险期在悬留音上叠极轻低音 E4 青玉暗影，传达火候收紧
+        if (risk >= 0.18 && (idx === 2 || idx === 3) && sampleBuffers.jade_qing_note) {
+          const shadowScale = risk >= 0.28 ? 0.24 : 0.15;
+          playGuqingStrike(ac, 329.63, now + 0.006, { dur: 0.36, scale: shadowScale, instrument: 'jade_qing', rawFreq: true, lpHz: 1450 });
         }
       } else if (kind === 'big') {
-        const turnVal = extra && extra.turn != null ? Math.floor(Number(extra.turn) / 4) : 2;
-        const idx = Math.max(1, Math.min(PENTATONIC.length - 3, Math.floor(turnVal)));
-        const base = PENTATONIC[idx];
-        playGuqingStrike(ac, base, now, { dur: 0.54, scale: 1.08 });
-        playGuqingStrike(ac, PENTATONIC[Math.min(PENTATONIC.length - 1, idx + 2)], now + 0.052, { dur: 0.5, scale: 0.9 });
-        // 极轻高频金箔颤音延尾
-        playToneNode(ac, { type: 'sine', freq: base * 3, dur: 0.16, attack: 0.004, gain: 0.009, time: now + 0.095 });
-        playToneNode(ac, { type: 'sine', freq: base * 4, dur: 0.18, attack: 0.004, gain: 0.007, time: now + 0.145 });
+        // 方案 B：D5 + A5 宽厚纯五度同时合击 + 低音 D4 青玉磬托底（非上行琶音），和声瞬间撑开
+        playGuqingStrike(ac, 587.33, now, { dur: 0.46, scale: 0.90, rawFreq: true, lpHz: 3300 });
+        playGuqingStrike(ac, 880.00, now + 0.008, { dur: 0.44, scale: 0.56, rawFreq: true, lpHz: 2900 });
+        if (sampleBuffers.jade_qing_note) {
+          playGuqingStrike(ac, 293.66, now + 0.005, { dur: 0.62, scale: 0.62, instrument: 'jade_qing', rawFreq: true, lpHz: 2000 });
+        } else {
+          playGuqingStrike(ac, 293.66, now + 0.005, { dur: 0.48, scale: 0.46, rawFreq: true });
+        }
       } else if (kind === 'hold') {
         playToneNode(ac, { type: 'triangle', freq: 168, freqEnd: 142, dur: 0.11, gain: 0.02, time: now });
         playNoiseNode(ac, { filterType: 'lowpass', freq: 320, freqEnd: 185, q: 0.9, dur: 0.09, gain: 0.018, time: now });
@@ -704,10 +843,13 @@
         });
         playNoiseNode(ac, { filterType: 'highpass', freq: 2200, freqEnd: 900, q: 1.2, dur: 0.22, attack: 0.01, gain: 0.032, time: now + 0.14 });
       } else if (kind === 'node') {
-        const notes = [PENTATONIC[2], PENTATONIC[4], PENTATONIC[5]];
-        notes.forEach((f, i) => {
-          playGuqingStrike(ac, f, now + i * 0.078, { dur: 0.44, scale: 0.92 });
-        });
+        // 方案 B（慢拍下行归元）：A4 -> E4 -> D4 依次沉稳落回主音，渐强收束
+        playGuqingStrike(ac, 440.00, now, { dur: 0.56, scale: 0.62, instrument: 'jade_qing', rawFreq: true, lpHz: 2600 });
+        playGuqingStrike(ac, 329.63, now + 0.195, { dur: 0.62, scale: 0.72, instrument: 'jade_qing', rawFreq: true, lpHz: 2300 });
+        playGuqingStrike(ac, 293.66, now + 0.405, { dur: 0.92, scale: 0.96, instrument: 'jade_qing', rawFreq: true, lpHz: 2100 });
+        if (sampleBuffers.guqin_note) {
+          playGuqingStrike(ac, 587.33, now + 0.405, { dur: 0.32, scale: 0.26, rawFreq: true, lpHz: 2200 });
+        }
       } else if (kind === 'ritual_ready') {
         // 护炉符满 9/9：三组高频金铃摇响 + 暖火轻腾
         [0, 0.068, 0.138].forEach((offset, idx) => {
@@ -766,8 +908,7 @@
       } else if (kind === 'relay') {
         const rawIdx = Math.max(0, Math.floor(Number((extra && extra.index) || 0)));
         if (rawIdx >= 5) return;
-        const pIdx = Math.min(PENTATONIC.length - 1, rawIdx + 2);
-        playGuqingStrike(ac, PENTATONIC[pIdx], now, { dur: 0.22, scale: 0.68 });
+        playGuqingStrike(ac, RELAY_ANCHOR_NOTES[rawIdx], now, { dur: 0.20, scale: 0.44, rawFreq: true, lpHz: 2500 });
       } else if (kind === 'equip_tool') {
         playToneNode(ac, { type: 'triangle', freq: 148, freqEnd: 64, dur: 0.1, attack: 0.003, gain: 0.062, time: now });
         playNoiseNode(ac, { filterType: 'lowpass', freq: 460, freqEnd: 180, q: 1.0, dur: 0.05, attack: 0.002, gain: 0.024, time: now });
@@ -778,9 +919,13 @@
       } else if (kind === 'paper') {
         playNoiseNode(ac, { filterType: 'bandpass', freq: 1580, freqEnd: 920, q: 1.15, dur: 0.12, attack: 0.014, gain: 0.022, time: now });
       } else if (kind === 'ending_win') {
-        [PENTATONIC[0], PENTATONIC[2], PENTATONIC[3], PENTATONIC[5], PENTATONIC[7], PENTATONIC[8]].forEach((f, i) => {
-          playGuqingStrike(ac, f, now + i * 0.085, { dur: 0.62, scale: 0.86 });
-        });
+        // 庄重沉稳的四拍落定收束（D5 -> E5 -> A5 -> D4+A4+D5 宽厚归元），不急促爬音阶
+        playGuqingStrike(ac, 587.33, now, { dur: 0.56, scale: 0.78, rawFreq: true, lpHz: 3000 });
+        playGuqingStrike(ac, 659.25, now + 0.19, { dur: 0.56, scale: 0.80, rawFreq: true, lpHz: 3000 });
+        playGuqingStrike(ac, 440.00, now + 0.38, { dur: 0.72, scale: 0.76, instrument: 'jade_qing', rawFreq: true, lpHz: 2600 });
+        playGuqingStrike(ac, 293.66, now + 0.62, { dur: 1.05, scale: 1.0, instrument: 'jade_qing', rawFreq: true, lpHz: 2200 });
+        playGuqingStrike(ac, 587.33, now + 0.63, { dur: 0.72, scale: 0.72, rawFreq: true, lpHz: 2800 });
+        playGuqingStrike(ac, 880.00, now + 0.64, { dur: 0.68, scale: 0.46, rawFreq: true, lpHz: 2600 });
       } else if (kind === 'ending_lose') {
         playNoiseNode(ac, { filterType: 'lowpass', freq: 520, freqEnd: 130, q: 0.85, dur: 0.85, attack: 0.06, gain: 0.042, time: now });
         playToneNode(ac, { type: 'sine', freq: 220, freqEnd: 196, dur: 1.1, attack: 0.012, gain: 0.048, time: now + 0.08 });
@@ -803,13 +948,49 @@
           playToneNode(ac, { type: 'sine', freq: 74, freqEnd: 44, dur: 0.12, attack: 0.008, gain: 0.068, time: now + Math.min(durSec * 0.54, 0.18) });
         }
       } else if (kind === 'milestone') {
-        const chord = [PENTATONIC[2], PENTATONIC[4], PENTATONIC[5], PENTATONIC[7]];
-        chord.forEach((f, i) => {
-          playGuqingStrike(ac, f, now + i * 0.06, { dur: 0.48, scale: 0.88 });
-        });
+        // 沉稳两拍五度归元（A4 -> D4 + A5 轻合），不爬四音阶
+        playGuqingStrike(ac, 440.00, now, { dur: 0.48, scale: 0.56, instrument: 'jade_qing', rawFreq: true, lpHz: 2500 });
+        playGuqingStrike(ac, 293.66, now + 0.165, { dur: 0.70, scale: 0.76, instrument: 'jade_qing', rawFreq: true, lpHz: 2200 });
+        playGuqingStrike(ac, 587.33, now + 0.17, { dur: 0.45, scale: 0.50, rawFreq: true, lpHz: 2800 });
       } else if (kind === 'stamp') {
         playToneNode(ac, { type: 'triangle', freq: 148, freqEnd: 62, dur: 0.14, gain: 0.085, time: now });
         playNoiseNode(ac, { filterType: 'lowpass', freq: 620, freqEnd: 220, q: 0.9, dur: 0.09, gain: 0.038, time: now });
+      } else if (kind === 'upgrade') {
+        // 铺面升级与扩槽：轻微木石落定 + 清亮五声双音上扬 (<= 0.45s)
+        playToneNode(ac, { type: 'triangle', freq: 156, freqEnd: 78, dur: 0.085, attack: 0.002, gain: 0.052, time: now });
+        playNoiseNode(ac, { filterType: 'lowpass', freq: 480, freqEnd: 190, q: 1.0, dur: 0.055, attack: 0.002, gain: 0.022, time: now });
+        playGuqingStrike(ac, PENTATONIC[3], now + 0.035, { dur: 0.24, scale: 0.85 });
+        playGuqingStrike(ac, PENTATONIC[5], now + 0.115, { dur: 0.32, scale: 0.96 });
+        playToneNode(ac, { type: 'sine', freq: PENTATONIC[8], dur: 0.18, attack: 0.004, gain: 0.011, time: now + 0.145 });
+      } else if (kind === 'rush_start') {
+        // 护炉冲刺激活：短促金铃双振 + 暖风起势上扫 (<= 0.35s)
+        [0, 0.052].forEach((dt, idx) => {
+          const base = idx === 0 ? PENTATONIC[5] : PENTATONIC[7];
+          playToneNode(ac, { type: 'sine', freq: base, dur: 0.22 - idx * 0.02, attack: 0.002, gain: 0.042, time: now + dt });
+          playToneNode(ac, { type: 'sine', freq: base * 2.18, dur: 0.13, attack: 0.002, gain: 0.016, time: now + dt });
+        });
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 380, freqMid: 1320, freqEnd: 780, midRatio: 0.58, q: 1.35, dur: 0.28, attack: 0.022, gain: 0.046, time: now + 0.015 });
+        playToneNode(ac, { type: 'triangle', freq: 140, freqEnd: 245, dur: 0.22, attack: 0.015, gain: 0.036, time: now + 0.02 });
+      } else if (kind === 'ui_deny') {
+        // 操作受阻与钱不够：极轻的低闷双顿音，克制不刺耳 (<= 0.15s)
+        playToneNode(ac, { type: 'triangle', freq: 196, freqEnd: 162, dur: 0.052, attack: 0.002, gain: 0.032, time: now });
+        playNoiseNode(ac, { filterType: 'lowpass', freq: 420, freqEnd: 220, q: 1.0, dur: 0.036, attack: 0.002, gain: 0.014, time: now });
+        playToneNode(ac, { type: 'triangle', freq: 158, freqEnd: 126, dur: 0.068, attack: 0.002, gain: 0.030, time: now + 0.068 });
+        playNoiseNode(ac, { filterType: 'lowpass', freq: 340, freqEnd: 180, q: 1.0, dur: 0.042, attack: 0.002, gain: 0.012, time: now + 0.068 });
+      } else if (kind === 'day_turn') {
+        // 日结与新一天：轻柔木梆轻叩 + 暖晨钟短余韵 (<= 0.60s)
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 920, q: 6.2, dur: 0.038, attack: 0.002, gain: 0.036, time: now });
+        playToneNode(ac, { type: 'triangle', freq: 680, freqEnd: 540, dur: 0.062, attack: 0.002, gain: 0.026, time: now });
+        playToneNode(ac, { type: 'sine', freq: 392, dur: 0.52, attack: 0.008, gain: 0.034, time: now + 0.055 });
+        playToneNode(ac, { type: 'sine', freq: 394.1, dur: 0.48, attack: 0.008, gain: 0.022, time: now + 0.055 });
+        playToneNode(ac, { type: 'sine', freq: 783.99, dur: 0.28, attack: 0.006, gain: 0.011, time: now + 0.06 });
+      } else if (kind === 'artifact_offer') {
+        // 法器三选一弹出：轻脆开匣瞬态 + 清亮五声双音上行泛音 (<= 0.50s)
+        playNoiseNode(ac, { filterType: 'bandpass', freq: 1680, freqEnd: 940, q: 3.4, dur: 0.024, attack: 0.001, gain: 0.032, time: now });
+        playToneNode(ac, { type: 'triangle', freq: 420, freqEnd: 260, dur: 0.032, attack: 0.001, gain: 0.022, time: now });
+        playGuqingStrike(ac, PENTATONIC[4], now + 0.038, { dur: 0.30, scale: 0.88 });
+        playGuqingStrike(ac, PENTATONIC[6], now + 0.118, { dur: 0.36, scale: 0.96 });
+        playToneNode(ac, { type: 'sine', freq: PENTATONIC[6] * 2, dur: 0.24, attack: 0.004, gain: 0.012, time: now + 0.135 });
       }
     } catch (_) {}
   }
@@ -889,14 +1070,15 @@
         sceneGain.gain.setValueAtTime(ambScene === 'counter' ? 0.25 : 1, now);
         sceneGain.connect(master);
 
+        const useRealAmbience = !!sampleBuffers.ambience;
         const noiseSrc = ac.createBufferSource();
-        noiseSrc.buffer = getPinkNoiseBuffer(ac);
+        noiseSrc.buffer = useRealAmbience ? sampleBuffers.ambience : getPinkNoiseBuffer(ac);
         noiseSrc.loop = true;
         const lp = ac.createBiquadFilter();
         lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(320, now);
+        lp.frequency.setValueAtTime(useRealAmbience ? 3600 : 320, now);
         const bedGain = ac.createGain();
-        bedGain.gain.setValueAtTime(0.038, now);
+        bedGain.gain.setValueAtTime(useRealAmbience ? AMBIENCE_SAMPLE_GAIN : 0.038, now);
         noiseSrc.connect(lp);
         lp.connect(bedGain);
         bedGain.connect(sceneGain);
@@ -924,8 +1106,8 @@
         humOsc.start(now);
         lfoOsc.start(now);
 
-        ambNode = { ac, master, sceneGain, noiseSrc, humOsc, lfoOsc, humBaseGain, humDepthGain, lp };
-        scheduleCrackle();
+        ambNode = { ac, master, sceneGain, noiseSrc, humOsc, lfoOsc, humBaseGain, humDepthGain, lp, usingSample: useRealAmbience };
+        if (!useRealAmbience) scheduleCrackle();
       } catch (_) {
         ambNode = null;
         return;
@@ -940,7 +1122,8 @@
         ambNode.sceneGain.gain.setTargetAtTime(targetSceneGain, now, 0.22);
         ambNode.humBaseGain.gain.setTargetAtTime(baseThrob, now, 0.18);
         ambNode.humDepthGain.gain.setTargetAtTime(highRisk ? baseThrob * 0.55 : 0.0001, now, 0.18);
-        ambNode.lp.frequency.setTargetAtTime(highRisk ? 410 : 320, now, 0.18);
+        const targetLp = ambNode.usingSample ? (highRisk ? 5200 : 3600) : (highRisk ? 410 : 320);
+        ambNode.lp.frequency.setTargetAtTime(targetLp, now, 0.18);
       } catch (_) {}
     }
   }
@@ -2655,7 +2838,167 @@
     }
   }
 
+  let cascadeState = null;
+
+  function stopMultiplierCascade(jumpToFinal) {
+    if (!cascadeState) return;
+    const cs = cascadeState;
+    cascadeState = null;
+    if (cs.skipHandler) {
+      document.removeEventListener('pointerdown', cs.skipHandler, true);
+    }
+    cs.timers.forEach(id => clearTimeout(id));
+    cs.timers.length = 0;
+    if (jumpToFinal && cs.counterEl && cs.counterEl.parentNode) {
+      const valEl = cs.counterEl.querySelector('.fs-fx-cascade-value');
+      if (valEl) valEl.textContent = String(Math.round(cs.finalValue));
+      if (cs.powerEl && document.body.contains(cs.powerEl)) {
+        cs.powerEl.textContent = String(Math.round(cs.finalValue));
+      }
+      cs.counterEl.classList.add('is-leaving');
+      const elToRemove = cs.counterEl;
+      scheduleCleanup(() => {
+        if (elToRemove.parentNode) elToRemove.parentNode.removeChild(elToRemove);
+      }, 220);
+    } else if (cs.counterEl && cs.counterEl.parentNode) {
+      cs.counterEl.parentNode.removeChild(cs.counterEl);
+    }
+    cs.chips.forEach(ch => { if (ch.parentNode) ch.parentNode.removeChild(ch); });
+    cs.chips.length = 0;
+    document.querySelectorAll('.is-cascade-pop').forEach(el => el.classList.remove('is-cascade-pop'));
+  }
+
+  function playCascadeNote(kind, stepIdx) {
+    if (!audioPrefs.sfx) return;
+    const ac = getAudioCtx(false);
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      const instKey = kind === 'collect' ? 'jade_qing_note' : 'guqin_note';
+      const rate = 1.0 + stepIdx * 0.08;
+      if (sampleBuffers[instKey]) {
+        const src = ac.createBufferSource();
+        src.buffer = sampleBuffers[instKey];
+        src.playbackRate.setValueAtTime(rate, now);
+        const gain = ac.createGain();
+        const baseGain = SAMPLE_PLAYBACK_GAIN[instKey] != null ? SAMPLE_PLAYBACK_GAIN[instKey] : DEFAULT_SAMPLE_GAIN;
+        gain.gain.setValueAtTime(baseGain * 0.92, now);
+        src.connect(gain);
+        gain.connect(getSfxOut(ac));
+        trackSfxNode(src);
+        src.start(now);
+      } else {
+        const baseHz = kind === 'collect' ? 440 : 523.25;
+        playToneNode(ac, { type: 'sine', freq: baseHz * rate, dur: 0.22, attack: 0.005, gain: 0.055, time: now });
+      }
+    } catch (_) {}
+  }
+
+  function formatCascadeStepLabel(step) {
+    const mult = Number(step.mult || 1);
+    const add = Number(step.add || 0);
+    if (add > 0 && Math.abs(mult - 1) < 1e-6) {
+      return `${step.name} +${Math.round(add)}`;
+    }
+    const multText = Number.isInteger(mult) ? String(mult) : mult.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    return `${step.name} ×${multText}`;
+  }
+
+  function playMultiplierCascade(opts) {
+    if (!opts || !Array.isArray(opts.steps) || !opts.steps.length) return;
+    if (isAutomatedSkip() || isReducedMotion()) return;
+    if (!ensureLayer() || !fxDom) return;
+
+    stopMultiplierCascade(false);
+
+    const steps = opts.steps;
+    const baseValue = Number(opts.baseValue || 0);
+    const finalValue = Number(opts.finalValue != null ? opts.finalValue : steps[steps.length - 1].after);
+    const unit = opts.unit ? String(opts.unit) : '';
+    const kind = opts.kind === 'sale' ? 'sale' : 'collect';
+
+    const anchorRect = safeRect(opts.anchorEl);
+    const cx = anchorRect ? anchorRect.left + anchorRect.width * 0.5 : viewW * 0.5;
+    const cy = anchorRect ? Math.max(96, anchorRect.top + anchorRect.height * 0.25) : viewH * 0.34;
+    const stepMs = steps.length <= 5
+      ? Math.max(180, Math.min(240, Math.floor(1050 / steps.length)))
+      : Math.max(80, Math.floor(1200 / steps.length));
+
+    const counterEl = document.createElement('div');
+    counterEl.className = `fs-fx-cascade-counter is-${kind}`;
+    counterEl.style.left = Math.min(viewW - 96, Math.max(96, cx)) + 'px';
+    counterEl.style.top = Math.min(viewH - 96, Math.max(84, cy)) + 'px';
+    counterEl.innerHTML = `<span class="fs-fx-cascade-value fs-num">${Math.round(baseValue)}</span>${unit ? `<em class="fs-fx-cascade-unit">${unit}</em>` : ''}`;
+    fxDom.appendChild(counterEl);
+
+    const powerEl = kind === 'collect' ? document.querySelector('#fsFurnaceJudgment [data-judge-power]') : null;
+    const cs = {
+      timers: [],
+      chips: [],
+      counterEl,
+      powerEl,
+      finalValue,
+      skipHandler: null
+    };
+    cs.skipHandler = () => stopMultiplierCascade(true);
+    document.addEventListener('pointerdown', cs.skipHandler, { capture: true, passive: true });
+    cascadeState = cs;
+
+    steps.forEach((step, idx) => {
+      const tid = setTimeout(() => {
+        if (cascadeState !== cs) return;
+        const valEl = cs.counterEl.querySelector('.fs-fx-cascade-value');
+        if (valEl) {
+          valEl.textContent = String(Math.round(Number(step.after || 0)));
+          valEl.classList.remove('is-num-pop');
+          void valEl.offsetWidth;
+          valEl.classList.add('is-num-pop');
+        }
+        if (cs.powerEl && document.body.contains(cs.powerEl)) {
+          cs.powerEl.textContent = String(Math.round(Number(step.after || 0)));
+          cs.powerEl.classList.remove('is-num-pop');
+          void cs.powerEl.offsetWidth;
+          cs.powerEl.classList.add('is-num-pop');
+        }
+        const toolNode = step.id
+          ? (document.querySelector(`.fs-mini-tool[data-tool-id="${step.id}"]`)
+            || document.querySelector(`.fs-room-tool-slot[data-tool-id="${step.id}"]`)
+            || document.querySelector(`[data-tool-id="${step.id}"]`))
+          : null;
+        if (toolNode) {
+          toolNode.classList.remove('is-cascade-pop');
+          void toolNode.offsetWidth;
+          toolNode.classList.add('is-cascade-pop');
+          const removeTid = setTimeout(() => toolNode.classList.remove('is-cascade-pop'), 260);
+          cs.timers.push(removeTid);
+        }
+        const chip = document.createElement('div');
+        chip.className = `fs-fx-cascade-chip is-${kind}`;
+        const jitterX = (idx % 2 === 0 ? -1 : 1) * Math.min(48, 18 + (idx % 3) * 14);
+        chip.style.left = Math.min(viewW - 92, Math.max(92, cx + jitterX)) + 'px';
+        chip.style.top = Math.max(54, cy - 36 - (idx % 2) * 18) + 'px';
+        chip.textContent = formatCascadeStepLabel(step);
+        fxDom.appendChild(chip);
+        cs.chips.push(chip);
+        const chipTid = setTimeout(() => {
+          if (chip.parentNode) chip.parentNode.removeChild(chip);
+        }, 620);
+        cs.timers.push(chipTid);
+
+        playCascadeNote(kind, idx);
+      }, idx * stepMs);
+      cs.timers.push(tid);
+    });
+
+    const endTid = setTimeout(() => {
+      if (cascadeState !== cs) return;
+      stopMultiplierCascade(true);
+    }, steps.length * stepMs + 280);
+    cs.timers.push(endTid);
+  }
+
   function resetEffects() {
+    stopMultiplierCascade(false);
     activeTimers.forEach(id => clearTimeout(id));
     activeTimers.clear();
     clearWindupTimers();
@@ -2711,7 +3054,7 @@
         const now = audioGraph.ac.currentTime;
         audioGraph.sfxBus.gain.setTargetAtTime(audioPrefs.sfx ? 1 : 0.0001, now, 0.04);
         audioGraph.ambBus.gain.setTargetAtTime(audioPrefs.ambience ? 1 : 0.0001, now, 0.08);
-        audioGraph.bgmBus.gain.setTargetAtTime(audioPrefs.bgm ? 0.42 : 0.0001, now, 0.12);
+        audioGraph.bgmBus.gain.setTargetAtTime(audioPrefs.bgm ? BGM_BUS_GAIN : 0.0001, now, 0.12);
       } catch (_) {}
     }
     if (!audioPrefs.sfx) stopActiveSfxNodes();
@@ -2730,6 +3073,7 @@
     setSoundEnabled,
     setAudioPrefs,
     getAudioPrefs: () => ({ ...audioPrefs }),
+    getAudioSampleStates: () => ({ ...sampleStates }),
     syncAmbience,
     playBgm,
     beginFanWindup,
@@ -2746,6 +3090,7 @@
     showRentGapBar,
     onSell,
     onRentPaid,
+    playMultiplierCascade,
     resetEffects,
     getLastCraftStats: () => ({ ...craftStats })
   };

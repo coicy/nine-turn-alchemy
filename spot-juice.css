@@ -892,7 +892,106 @@ body:has(.fs-fx-rent-gap) .fs-toast {
   50% { filter: brightness(1.12); }
 }
 
+.fs-mini-tool.is-cascade-pop,
+.fs-room-tool-slot.is-cascade-pop {
+  border-color: #d99126 !important;
+  background: rgba(255, 238, 188, 0.96) !important;
+  box-shadow: 0 0 0 3px rgba(242, 184, 62, 0.62), 0 6px 16px rgba(138, 72, 12, 0.3) !important;
+  animation: fsFxCascadePop 0.24s cubic-bezier(0.22, 1.55, 0.36, 1);
+  z-index: 20;
+}
+
+.fs-fx-cascade-counter {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 2px solid #c88628;
+  background: linear-gradient(180deg, rgba(255, 250, 236, 0.96), rgba(246, 232, 196, 0.95));
+  box-shadow: 0 8px 24px rgba(58, 28, 8, 0.26), 0 0 18px rgba(246, 196, 84, 0.38);
+  color: #8a2c17;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  font-weight: 900;
+  pointer-events: none;
+  z-index: 70;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.fs-fx-cascade-counter.is-leaving {
+  opacity: 0;
+  transform: translate(-50%, -72%) scale(0.95);
+}
+
+.fs-fx-cascade-value {
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+.fs-fx-cascade-unit {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 800;
+  color: #6b411d;
+}
+
+.fs-fx-cascade-chip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #c88628;
+  background: linear-gradient(180deg, #fff4cb, #f6cf78);
+  color: #5e2212;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(72, 34, 8, 0.28);
+  pointer-events: none;
+  z-index: 71;
+  animation: fsFxCascadeChip 0.62s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.fs-fx-cascade-chip.is-sale {
+  border-color: #b63b22;
+  background: linear-gradient(180deg, #ffe8a6, #f4be54);
+  color: #6c1c10;
+}
+
+@keyframes fsFxCascadePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22) translateY(-3px); }
+  100% { transform: scale(1); }
+}
+
+@keyframes fsFxCascadeChip {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -58%) scale(1.08);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -105%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -140%) scale(0.92);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .fs-fx-cascade-counter,
+  .fs-fx-cascade-chip {
+    display: none !important;
+  }
   .fs-fx-float,
   .fs-fx-banner,
   .fs-fx-stamp {

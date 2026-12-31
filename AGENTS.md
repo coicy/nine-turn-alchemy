@@ -15,7 +15,6 @@
 
 ## 子目录
 
-- .qa/AGENTS.md
 - archive/AGENTS.md
 - archive/consolidated-v220/AGENTS.md
 - archive/merged-warm-cinnabar/AGENTS.md

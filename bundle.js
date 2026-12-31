@@ -618,15 +618,15 @@ window.AlchemySpotTools = [
     "tier": "core",
     "price": 18000,
     "summary": "炸炉时保住丹药不毁",
-    "description": "每炉前 2 次炸炉改为受损（会掉转、扣药力，不炸毁丹药、不计伤痕）。"
+    "description": "每炉前 2 次炸炉改为受损，不炸毁丹药。"
   },
   {
     "id": "ward",
     "name": "避火佩",
     "tier": "core",
     "price": 16000,
-    "summary": "全程更不易炸炉",
-    "description": "炸炉率降低 28%。"
+    "summary": "全程降低炸炉率",
+    "description": "炸炉率降低 30%。"
   },
   {
     "id": "stone",
@@ -634,7 +634,7 @@ window.AlchemySpotTools = [
     "tier": "common",
     "price": 7500,
     "summary": "催炼更容易成功",
-    "description": "催炼更容易成功（+16）。"
+    "description": "催炼成功权重 +16。"
   },
   {
     "id": "lucky",
@@ -642,39 +642,39 @@ window.AlchemySpotTools = [
     "tier": "common",
     "price": 9000,
     "summary": "更容易炼出大成",
-    "description": "催炼更容易大成（+14）。"
+    "description": "催炼大成权重 +14。"
   },
   {
     "id": "chain",
     "name": "双仪环",
     "tier": "core",
     "price": 24000,
-    "summary": "连成时跳涨转数和药力",
-    "description": "连续两次成功或大成时，第二次额外 +2 转，且本丹药力 +6%。出现维持或受损时断连。"
+    "summary": "连成时加转并放大药力",
+    "description": "连续两次成功或大成时，额外 +2 转且本丹药力 ×1.15。"
   },
   {
     "id": "repair",
     "name": "淬火盏",
     "tier": "common",
     "price": 8500,
-    "summary": "受损后连保几步稳火",
-    "description": "每次受损后，接下来 3 次有炸炉风险的催炼，炸炉率降低 45%。再次受损时重置为 3 次；由抵挡炸炉转为的受损不触发，免炸冲刺期间不消耗次数。"
+    "summary": "受损后连保三步稳火",
+    "description": "每次受损后，接下来 3 步炸炉率减半。"
   },
   {
     "id": "phoenix",
     "name": "返生鼎符",
     "tier": "legendary",
     "price": 36000,
-    "summary": "炸炉时免爆且不掉转",
-    "description": "每炉前 2 次炸炉改为维持，本丹药力 -12%。"
+    "summary": "炸炉时改为维持",
+    "description": "每炉前 2 次炸炉改为维持，本丹药力降至 88%。"
   },
   {
     "id": "breath_pearl",
     "name": "纳息珠",
     "tier": "common",
     "price": 6500,
-    "summary": "收丹时把余火折进药力",
-    "description": "收丹时将当前余火的 40% 并入药力，至少 10 点，最多 600 点。丹器同样生效。"
+    "summary": "收丹全并余火再放大药力",
+    "description": "收丹时将全部余火并入药力，再使本丹药力 ×1.2。"
   },
   {
     "id": "guard_casket",
@@ -682,447 +682,447 @@ window.AlchemySpotTools = [
     "tier": "common",
     "price": 8000,
     "summary": "受损时护住转数与药力",
-    "description": "每炉前 2 次受损不掉转数，药力保留 95%。由抵挡炸炉转为受损时同样生效。"
+    "description": "每炉前 2 次受损不掉转数，药力保留 95%。"
   },
   {
     "id": "still_incense",
     "name": "定息香",
     "tier": "core",
     "price": 15000,
-    "summary": "维持后下一步更稳且有望加转",
-    "description": "维持时必定使下一次有炸炉风险的催炼炸炉率减半，并有 55% 概率额外 +1 转。免炸冲刺期间不消耗此效果。"
+    "summary": "维持后稳火并助下次加转",
+    "description": "每次维持后，下 1 步炸炉率减半，且下次成功额外 +1 转。"
   },
   {
     "id": "hearth_pin",
     "name": "安炉钉",
     "tier": "common",
     "price": 6000,
-    "summary": "开炉强稳火，后期常驻防炸",
-    "description": "每炉前 5 次催炼炸炉率降低 40%，第 6 次起常驻降低 15%。"
+    "summary": "开炉前五步炸炉率减半",
+    "description": "每炉前 5 次催炼炸炉率减半。"
   },
   {
     "id": "cooling_tag",
     "name": "收火签",
     "tier": "common",
     "price": 5500,
-    "summary": "卖丹时直接抬高售价",
-    "description": "售丹成交时，售价 +10%（换宝与献丹除外）。"
+    "summary": "当日出炉立售加价",
+    "description": "当日出炉立刻售出时，售价 ×1.35。"
   },
   {
     "id": "quiet_lamp",
     "name": "静火盏",
     "tier": "core",
     "price": 17000,
-    "summary": "稳步炼丹时更不易炸炉",
-    "description": "连续两次未受损，或当前转数为 3 的倍数时，炸炉率降低 32%。同一步只生效一次。"
+    "summary": "连稳三步放大药力",
+    "description": "每连续 3 步未受损，本丹药力 ×1.3。"
   },
   {
     "id": "pulse_ring",
     "name": "守脉环",
     "tier": "common",
     "price": 9500,
-    "summary": "20 转前强防炸，后期常驻稳火",
-    "description": "20 转前炸炉率降低 40%，20 转起常驻降低 16%。"
+    "summary": "每跨十转放大药力",
+    "description": "每跨过 10 转（10/20/30…），本丹药力 ×1.5。"
   },
   {
     "id": "steady_talisman",
     "name": "稳元符",
     "tier": "core",
     "price": 22000,
-    "summary": "每次跨九转节点保底增药力",
-    "description": "每跨过一个九转节点，本节点余火入药保底逐阶抬升（9转保底 30、18转保底 120、27转保底 270，以此类推）。"
+    "summary": "跨过九转节点放大药力",
+    "description": "每次跨过九转节点，本丹药力 ×1.4。"
   },
   {
     "id": "slow_plate",
     "name": "缓升盘",
     "tier": "core",
     "price": 18000,
-    "summary": "更不易炸炉，适合稳步冲高转",
-    "description": "炸炉率降低 26%。"
+    "summary": "每次维持放大药力",
+    "description": "每次维持时，本丹药力 ×1.25。"
   },
   {
     "id": "pressure_plate",
     "name": "炉压盘",
     "tier": "common",
     "price": 9000,
-    "summary": "小幅担险，换更快攒余火",
-    "description": "炸炉率提高 2%，药力创新高时所攒余火 +65%。"
+    "summary": "略增风险换每次成丹倍率",
+    "description": "炸炉率提高 5%，每次成功或大成使本丹药力 ×1.25。"
   },
   {
     "id": "red_nail",
     "name": "赤焰钉",
     "tier": "core",
     "price": 15000,
-    "summary": "高药力时大幅加快攒余火",
-    "description": "6 转起炸炉率提高 2%。催炼前药力满 120 时，药力创新高所攒余火 +75%。"
+    "summary": "大成额外积蓄余火",
+    "description": "每次大成时，额外积蓄当前药力 50% 的余火。"
   },
   {
     "id": "fissure_cone",
     "name": "裂炉锥",
     "tier": "legendary",
     "price": 38000,
-    "summary": "按炸炉率猛提药力与余火",
-    "description": "① 有炸炉风险时，每次成功或大成按当前炸炉率等比提高药力（如 30% 炸炉率则药力 +30%，不限次数）。② 催炼前药力满 180 时，药力创新高所攒余火 +55%。"
+    "summary": "按当前炸炉率放大药力",
+    "description": "有炸炉风险时成功或大成，按当前炸炉率放大药力（如 40% 风险则 ×1.4）。"
   },
   {
     "id": "reverse_lamp",
     "name": "逆命灯",
     "tier": "core",
     "price": 20000,
-    "summary": "受损或挡爆时把凶险化成余火",
-    "description": "受损或抵挡炸炉时，按当前基础药力与炸炉率积蓄余火（换算比例 85%）。同一步最多触发一次。"
+    "summary": "高险受损或挡炸大攒余火",
+    "description": "炸炉率 ≥ 35% 时，受损或挡炸攒当前药力 100% 的余火。"
   },
   {
     "id": "scorch_seal",
     "name": "焦痕印",
     "tier": "core",
     "price": 22000,
-    "summary": "伤痕越多越稳火、余火攒越快",
-    "description": "每层伤痕使药力创新高时所攒余火 +24%，且炸炉率降低 9%，最多叠 4 层。由抵挡炸炉转为的伤痕不计。"
+    "summary": "伤痕越多炸炉率越低",
+    "description": "每有 1 层伤痕，炸炉率降低 12%。"
   },
   {
     "id": "ignite_pearl",
     "name": "引爆珠",
     "tier": "legendary",
     "price": 42000,
-    "summary": "高危满符时燃符赌炼跳转",
-    "description": "9 转后护炉符已满且炸炉率满 30% 时，可消耗满格护炉符直接赌炼，若成功或大成则额外 +7 转（不限次数）。"
+    "summary": "满符燃符赌炼直跳八转",
+    "description": "护炉符已满时可燃符赌炼，成功或大成直接 +8 转且本丹药力 ×2。"
   },
   {
     "id": "risk_ruler",
     "name": "归险尺",
     "tier": "legendary",
     "price": 45000,
-    "summary": "跨节点时花少量余火换高额跳转",
-    "description": "从 18 转起，跨过九转节点且当前余火满 400 时，先扣除 25% 余火、将其余 75% 入药，再额外 +4 转（不限次数）。"
+    "summary": "跨节点跳转并放大药力",
+    "description": "每次跨过九转节点，额外 +3 转且本丹药力 ×1.3。"
   },
   {
     "id": "ash_contract",
     "name": "灰烬契",
     "tier": "common",
     "price": 7000,
-    "summary": "高危炼成的好丹卖得更贵",
-    "description": "本丹若曾历经 45% 炸炉率，售丹成交时，超出药力门槛的部分额外加价 15%。"
+    "summary": "高转丹售出大幅加价",
+    "description": "27 转及以上丹药售出时，售价 ×1.6。"
   },
   {
     "id": "crack_bowl",
     "name": "裂纹钵",
     "tier": "common",
     "price": 6500,
-    "summary": "每次受损顺手攒一笔余火",
-    "description": "每次受损，积蓄当前基础药力 24% 的余火（至少 6 点）。由抵挡炸炉转为的受损不触发。"
+    "summary": "每次受损攒一笔余火",
+    "description": "每次受损，攒当前药力 30% 的余火。"
   },
   {
     "id": "reverse_fire",
     "name": "逆火符",
     "tier": "core",
     "price": 19000,
-    "summary": "受损后借势反推高转数",
-    "description": "受损时必定使下次成功或大成额外 +2 转，并有 60% 概率立刻 +1 转。由抵挡炸炉转为的受损不触发，待触发效果不叠加。"
+    "summary": "受损后下次成丹额外加三转",
+    "description": "每次受损后，下一次成功或大成额外 +3 转。"
   },
   {
     "id": "broken_link",
     "name": "断续索",
     "tier": "core",
     "price": 18000,
-    "summary": "稳住连成不断线，失手后易翻回",
-    "description": "维持或受损后，下一步催炼更容易成功（+10）。同时装备双仪环时，维持与单次受损均不断连，连续两次受损才断连。"
+    "summary": "失手后易成且保连段不断",
+    "description": "维持或受损后，下 1 步成功权重 +16，且不会打断连续成功与连续未受损。"
   },
   {
     "id": "scar_ruler",
     "name": "伤痕尺",
     "tier": "common",
     "price": 8500,
-    "summary": "带伤受损时按伤痕猛攒余火",
-    "description": "受损时按伤痕层数加攒余火，每层增加当前基础药力 15%（至少每层 3 点），最多计 4 层。由抵挡炸炉转为的受损不触发。"
+    "summary": "伤痕越多越容易大成",
+    "description": "每有 1 层伤痕，催炼大成权重 +6。"
   },
   {
     "id": "ash_box",
     "name": "灰烬匣",
     "tier": "legendary",
     "price": 35000,
-    "summary": "炸炉后为下一炉保留大量底子",
-    "description": "未被挡下的炸炉后，将炸炉前总药力的 45% 留作下炉初始余火（上限 15000），并使下炉继承的转数由默认 20% 提至 40%（封顶 25 转）。"
+    "summary": "炸炉后保留半数药力与转数",
+    "description": "炸炉后，将炸炉前 50% 药力留作下炉初始余火，并继承 40% 转数。"
   },
   {
     "id": "ember_tray",
     "name": "余火盘",
     "tier": "common",
     "price": 6000,
-    "summary": "带伤痕的丹药卖得更贵",
-    "description": "带有伤痕的丹药售丹成交时，售价 +15%。由抵挡炸炉转为的伤痕不计。"
+    "summary": "带伤丹售出大幅加价",
+    "description": "带伤痕的丹药售出时，售价 ×1.5。"
   },
   {
     "id": "failed_contract",
     "name": "败炉契",
     "tier": "common",
     "price": 5000,
-    "summary": "炸炉后退回大半本钱止损",
-    "description": "未被挡下的炸炉后，返还本炉实付投料成本的 75%。赊账与免费粗草不返款。"
+    "summary": "炸炉后退回大半料本",
+    "description": "炸炉后，返还本炉 75% 的投料费用。"
   },
   {
     "id": "pattern_tray",
     "name": "回纹托",
     "tier": "core",
     "price": 21000,
-    "summary": "收带伤丹后，下炉开局免炸",
-    "description": "带有伤痕的丹药或丹器收丹后，下一炉前 3 次催炼不会炸炉。由抵挡炸炉转为的伤痕不计。"
+    "summary": "收带伤丹后下炉前几步免炸",
+    "description": "带伤痕的丹药或丹器收丹后，下一炉前 3 次催炼不会炸炉。"
   },
   {
     "id": "market_tag",
     "name": "市价签",
     "tier": "core",
     "price": 16000,
-    "summary": "卖丹加价，卖多了还能助炼丹",
-    "description": "① 售丹成交时，售价 +12%。② 装备期间累计售丹满 6 笔后，催炼更容易成功和大成（各 +6，换宝不计）。"
+    "summary": "售丹直接乘算加价",
+    "description": "售丹时，售价 ×1.25。"
   },
   {
     "id": "medicine_seal",
     "name": "药商印",
     "tier": "common",
     "price": 8000,
-    "summary": "卖好丹时抬高客人出价",
-    "description": "售丹成交时，超出药力门槛的部分额外加价 18%。"
+    "summary": "超出客求药力门槛翻倍计价",
+    "description": "售丹时，超出客求药力门槛的部分翻倍计价。"
   },
   {
     "id": "material_pouch",
     "name": "余料囊",
     "tier": "legendary",
     "price": 32000,
-    "summary": "卖丹省药材钱，还能越卖越防炸",
-    "description": "① 每日首 2 笔售丹成交，各得 1 次常规主引减免 15 钱（最低付 1 钱，每炉限 1 次，最多存 2 次）。② 装备期间每完成 1 笔售丹成交，整局炸炉率降低 9%（最多 5 层，装备时生效，换宝不计）。"
+    "summary": "购料一律半价",
+    "description": "购买药引、灵材与丹器坯料时一律半价。"
   },
   {
     "id": "consign_plate",
     "name": "藏香牌",
     "tier": "common",
     "price": 7500,
-    "summary": "留到次日卖的首枚丹更值钱",
-    "description": "装备期间收丹会留下香印；每日首枚隔夜留香丹售丹成交时，售价 +25%。香印随丹保存，多枚按实际成交顺序结算。"
+    "summary": "卖给豪客大幅加价",
+    "description": "卖给豪客时，售价 ×1.8。"
   },
   {
     "id": "craft_mold",
     "name": "丹器模",
     "tier": "common",
     "price": 5500,
-    "summary": "卖丹器时抬高售价",
-    "description": "符合客求的丹器售出时，售价 +20%。"
+    "summary": "丹器售出大幅加价",
+    "description": "丹器售出时，售价 ×1.6。"
   },
   {
     "id": "material_scale",
     "name": "工料秤",
     "tier": "common",
     "price": 9000,
-    "summary": "买药引与坯料统一省钱",
-    "description": "购买常规主引、灵材与丹器坯料时，实付成本打 75 折（最低 1 钱）。免费粗草与赊账不适用。"
+    "summary": "每日首次开炉免投料费",
+    "description": "每日首次开炉免收投料费用。"
   },
   {
     "id": "client_contract",
     "name": "客契册",
     "tier": "core",
     "price": 25000,
-    "summary": "按客求药性卖丹加价，越卖越稳",
-    "description": "① 售丹匹配明确要求热性或寒性的客求时，售价 +12%。② 装备期间每完成 1 笔药性匹配成交，整局炸炉率降低 7%（最多 4 层）。"
+    "summary": "符合客求药性时大幅加价",
+    "description": "售丹符合客人指定药性时，售价 ×1.4。"
   },
   {
     "id": "stock_talisman",
     "name": "进货符",
     "tier": "legendary",
     "price": 40000,
-    "summary": "卖丹省灵材钱，还能越卖药力越高",
-    "description": "① 每日首 2 笔售丹成交，各得 1 次灵材减免 25 钱（最低付 1 钱，每炉限 1 次，最多存 2 次）。② 装备期间每完成 1 笔售丹成交，整局药力 +10%（最多 5 层，装备时生效，换宝不计）。"
+    "summary": "越卖丹药力越高",
+    "description": "每卖成 1 枚丹药，本轮炼丹药力永久 ×1.1。"
   },
   {
     "id": "rite_censer",
     "name": "聚符炉",
     "tier": "core",
     "price": 18000,
-    "summary": "大成或维持时额外充能护炉符",
-    "description": "大成或维持时，若护炉符未满 9 格，额外 +1 格充能（免炸冲刺期间不触发）。"
+    "summary": "大成或维持额外充能护炉符",
+    "description": "大成或维持时，护炉符额外 +1 格充能。"
   },
   {
     "id": "rush_mirror",
     "name": "连锋镜",
     "tier": "legendary",
     "price": 38000,
-    "summary": "加长免炸冲刺并在冲刺中攒余火",
-    "description": "开启免炸冲刺时，安全冲刺步数 +1（由 5 步增至 6 步）；免炸冲刺期间每次成功或大成，额外按当前基础药力的 12% 积蓄余火。"
+    "summary": "加长冲刺并连乘放大药力",
+    "description": "免炸冲刺步数 +2，冲刺期间每次成功或大成使本丹药力 ×1.2。"
   },
   {
     "id": "forge_hammer",
     "name": "锻器锤",
     "tier": "core",
     "price": 16000,
-    "summary": "炼丹器时大幅稳火并更易大成",
-    "description": "炼制丹器坯料时，炸炉率降低 22%，且催炼更容易大成（+12）。"
+    "summary": "炼丹器时稳火且更易大成",
+    "description": "炼制丹器时，炸炉率降低 22%，大成权重 +12。"
   },
   {
     "id": "ember_scale",
     "name": "衡火秤",
     "tier": "core",
     "price": 19000,
-    "summary": "维持蓄势，下次成丹爆发提药力",
-    "description": "每次维持积蓄 1 层蓄势（最多 2 层）；下次成功或大成时消耗全部层数，每层使药力提高 22%。"
+    "summary": "维持蓄势成丹连乘爆发",
+    "description": "每次维持积蓄 1 层蓄势，下次成功或大成每层使药力 ×1.3。"
   },
   {
     "id": "market_bell",
     "name": "风向铃",
     "tier": "core",
     "price": 17000,
-    "summary": "顺行情翻倍加价，逆行情也稳赚",
-    "description": "售丹符合今日行情时，行情加价幅度翻倍；不符合今日行情的普通售丹，也额外获得 +5% 售价。"
+    "summary": "顺行情加价效果翻倍",
+    "description": "售丹符合今日行情时，行情加价效果翻倍。"
   },
   {
     "id": "gold_plaque",
     "name": "金字匾",
     "tier": "legendary",
     "price": 36000,
-    "summary": "放大名望售价加成，高转成交涨名望",
-    "description": "名望提供的售丹倍率增益额外提高 50%；每日首笔 18 转及以上丹药成交时，额外 +1 名望。"
+    "summary": "名望售价增幅翻倍",
+    "description": "名望带来的售丹倍率增幅翻倍。"
   },
   {
     "id": "guest_ledger",
     "name": "招客簿",
     "tier": "core",
     "price": 18000,
-    "summary": "放宽普通客转数门槛，每日免费刷新货单",
-    "description": "前堂普通客人的最低转数要求放宽 2 转（最低 1 转）；每日首次刷新换宝客货单免费（不扣铜钱）。"
+    "summary": "放宽普通客转数要求",
+    "description": "前堂普通客人的最低转数要求降低 3 转。"
   },
   {
     "id": "cellar_jar",
     "name": "陈香坛",
     "tier": "common",
     "price": 9000,
-    "summary": "隔夜存丹逐日增价，不限每日首枚",
-    "description": "丹架上隔夜留存的丹药，每多留存 1 日在普通售丹成交时售价 +8%，最多叠 3 日（+24%，不限每日首枚）。"
+    "summary": "隔夜存丹逐日连乘加价",
+    "description": "丹药每放过夜 1 天，售出时售价 ×1.4。"
   },
   {
     "id": "talisman_bell",
     "name": "符息铃",
     "tier": "common",
     "price": 8500,
-    "summary": "护炉符越多越不易炸炉",
-    "description": "护炉符每充能 1 格，当前炸炉率降低 2%（满 9 格时降低 18%）。开启免炸冲刺清零后归零重攒。"
+    "summary": "收丹按护炉符连乘放大药力",
+    "description": "收丹时，护炉符每有 1 格充能，本丹药力 ×1.1。"
   },
   {
     "id": "rush_anvil",
     "name": "冲锋砧",
     "tier": "core",
     "price": 19000,
-    "summary": "免炸冲刺收尾爆发加转提药力",
-    "description": "免炸冲刺的最后 1 步若成功或大成，本丹药力提高 35%，且该步额外 +2 转。"
+    "summary": "免炸冲刺收尾爆发加转",
+    "description": "免炸冲刺最后 1 步成功或大成时，额外 +2 转且本丹药力 ×1.35。"
   },
   {
     "id": "spark_seal",
     "name": "引灵印",
     "tier": "legendary",
     "price": 38000,
-    "summary": "冲刺每步加转，结束后赠余温护盾",
-    "description": "免炸冲刺期间每次催炼额外 +1 转（不含受损）；免炸冲刺结束时获得 1 次余温护盾，使下 1 次有炸炉风险的催炼炸炉率减半（冲刺期间不消耗）。"
+    "summary": "冲刺每步加转并赠护盾",
+    "description": "免炸冲刺每步额外 +1 转，冲刺结束后下 1 步炸炉率减半。"
   },
   {
     "id": "yin_yang_fan",
     "name": "阴阳扇",
     "tier": "core",
     "price": 20000,
-    "summary": "每炉手动翻一次药性并提药力",
-    "description": "每炉收丹前可手动翻转本丹药性 1 次（热性与寒性互转，平性不可翻），翻转后本丹药力立即提高 15%。"
+    "summary": "每炉可翻一次药性并提力",
+    "description": "每炉可手动翻转寒热药性 1 次，并使本丹药力 ×1.15。"
   },
   {
     "id": "frost_core",
     "name": "寒髓灯",
     "tier": "core",
     "price": 18000,
-    "summary": "炼寒丹连稳步步提药力",
-    "description": "炼制寒性丹时，每连续 2 步未受损使本丹药力提高 8%（单炉最多触发 5 次；受损仅重置连击计数，已得药力保留）。"
+    "summary": "炼寒丹连稳放大药力",
+    "description": "炼制寒性丹时，每连续 2 步未受损，本丹药力 ×1.15。"
   },
   {
     "id": "blazing_core",
     "name": "炽阳核",
     "tier": "core",
     "price": 18000,
-    "summary": "炼热丹大成加转且按险提药力",
-    "description": "炼制热性丹时，每次大成额外 +1 转，且当前炸炉率每满 10%，本次大成额外使本丹药力提高 5%。"
+    "summary": "炼热丹大成加转并放大药力",
+    "description": "炼制热性丹时，每次大成额外 +1 转且本丹药力 ×1.5。"
   },
   {
     "id": "nine_fold_mirror",
     "name": "九转镜",
     "tier": "legendary",
     "price": 42000,
-    "summary": "跨九转无伤翻倍入药，带伤跳转",
-    "description": "跨过九转节点（9/18/27/36…）时，若本炉无伤痕，本节点余火入药翻倍；若带伤痕，改为立刻额外 +2 转。"
+    "summary": "跨九转无伤爆药力带伤跳转",
+    "description": "跨过九转节点时，无伤则药力 ×1.8，带伤则额外 +3 转。"
   },
   {
     "id": "blood_jade",
     "name": "血玉釜",
     "tier": "legendary",
     "price": 40000,
-    "summary": "18 转起大成压转暴涨药力并攒余火",
-    "description": "从 18 转起，每次大成改为不增加转数，改为把本步正常加转与大成应得药力增量的 2.4 倍折入本丹药力，同时积蓄当前基础药力 30% 的余火。"
+    "summary": "大成压转直接双倍药力",
+    "description": "大成不再增加转数，改为本丹药力 ×2。"
   },
   {
     "id": "gamble_dice",
     "name": "险运骰",
     "tier": "core",
     "price": 17000,
-    "summary": "高险维持不再空过，对半赌大成",
-    "description": "非免炸冲刺期间且当前炸炉率满 25% 时，催炼判定为维持时改为 50% 转为大成、50% 转为受损。"
+    "summary": "高险维持对半赌大成",
+    "description": "炸炉率满 25% 时，维持改为 50% 转为大成、50% 转为受损。"
   },
   {
     "id": "scar_blade",
     "name": "淬疤刀",
     "tier": "core",
     "price": 21000,
-    "summary": "带伤收丹暴提药力，下炉初催微增险",
-    "description": "带有伤痕的丹药或丹器收丹时，每层伤痕使最终药力提高 18%（最多计 4 层，抵挡炸炉转为的伤痕不计）；同时使下一炉前 3 次有炸炉风险的催炼，每层提高 2% 炸炉率。"
+    "summary": "收丹按伤痕连乘放大药力",
+    "description": "收丹时，本丹每有 1 层伤痕，药力 ×1.35。"
   },
   {
     "id": "spirit_mold",
     "name": "灵坯匣",
     "tier": "common",
     "price": 8000,
-    "summary": "炼丹器攒器灵，满 3 层收丹提力减伤",
-    "description": "炼制丹器坯料时，每次大成积蓄 1 层器灵（最多 4 层）；收丹时若器灵满 3 层，丹器药力提高 25% 且免计 1 层伤痕（最低 0 层）。"
+    "summary": "丹器大成三次收丹爆力清疤",
+    "description": "炼制丹器时，本炉大成满 3 次，收丹药力 ×1.5 且清 1 层伤痕。"
   },
   {
     "id": "kiln_heart",
     "name": "镇器心",
     "tier": "legendary",
     "price": 39000,
-    "summary": "高转丹器燃余火入药并抬售价",
-    "description": "炼制丹器坯料达 18 转及以上收丹且当前余火满 300 时，消耗全部余火并将其 120% 并入丹器药力（单次上限 12000），且该丹器售丹成交时售价提高 25%。"
+    "summary": "丹器收丹燃余火放大并入",
+    "description": "炼制丹器收丹时，将全部余火 ×1.5 并入药力。"
   },
   {
     "id": "broker_scale",
     "name": "倒爷秤",
     "tier": "common",
     "price": 8500,
-    "summary": "预告明日行情，隔夜顺行情加价",
-    "description": "装备时显示明日行情预告；隔夜留存（至少 1 日）的丹药命中今日行情普通售丹成交时，额外加价 16%。"
+    "summary": "预告明日行情并顺市加价",
+    "description": "显示明日行情预告，顺行情售丹时售价 ×1.6。"
   },
   {
     "id": "abacus_jade",
     "name": "玉算盘",
     "tier": "core",
     "price": 18000,
-    "summary": "展架留丹加价，换宝购器打折",
-    "description": "普通售丹成交时，若售出后展架仍留有至少 1 枚未售丹药，本次售价提高 14%；装备期间换宝客商店所有法器购价降低 12%。"
+    "summary": "换宝客商店购器打七折",
+    "description": "换宝客商店所有法器售价打 7 折。"
   },
   {
     "id": "vip_token",
     "name": "贵宾帖",
     "tier": "core",
     "price": 20000,
-    "summary": "每日多迎高阶豪客，顺性售丹涨名望",
-    "description": "每日刷客额外追加 1 位豪客，且所有豪客出价加成额外提高 15%；完成明确要求热/寒药性或丹器的普通售丹成交时，额外 +1 名望（每日限 1 次）。"
+    "summary": "每日额外多来一位豪客",
+    "description": "每日额外多来 1 位豪客。"
   },
   {
     "id": "seal_ledger",
     "name": "镇店账",
     "tier": "legendary",
     "price": 38000,
-    "summary": "展陈高转丹收茶水费、涨名望且逐日增价",
-    "description": "每日切日开市时，展架上每留存 1 枚 18 转及以上丹药发放 300 文茶水费（每日上限 1200 文），并使当日额外 +1 名望（每日限 1 次）；18 转及以上丹药每展陈 1 日，普通售丹成交售价额外提高 10%（最多叠 3 日）。"
+    "summary": "展架留丹越多售价越高",
+    "description": "售丹时，展架每多留存 1 枚丹药，售价 ×1.2。"
   }
 ];
 ;
@@ -3970,7 +3970,167 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     }
   }
 
+  let cascadeState = null;
+
+  function stopMultiplierCascade(jumpToFinal) {
+    if (!cascadeState) return;
+    const cs = cascadeState;
+    cascadeState = null;
+    if (cs.skipHandler) {
+      document.removeEventListener('pointerdown', cs.skipHandler, true);
+    }
+    cs.timers.forEach(id => clearTimeout(id));
+    cs.timers.length = 0;
+    if (jumpToFinal && cs.counterEl && cs.counterEl.parentNode) {
+      const valEl = cs.counterEl.querySelector('.fs-fx-cascade-value');
+      if (valEl) valEl.textContent = String(Math.round(cs.finalValue));
+      if (cs.powerEl && document.body.contains(cs.powerEl)) {
+        cs.powerEl.textContent = String(Math.round(cs.finalValue));
+      }
+      cs.counterEl.classList.add('is-leaving');
+      const elToRemove = cs.counterEl;
+      scheduleCleanup(() => {
+        if (elToRemove.parentNode) elToRemove.parentNode.removeChild(elToRemove);
+      }, 220);
+    } else if (cs.counterEl && cs.counterEl.parentNode) {
+      cs.counterEl.parentNode.removeChild(cs.counterEl);
+    }
+    cs.chips.forEach(ch => { if (ch.parentNode) ch.parentNode.removeChild(ch); });
+    cs.chips.length = 0;
+    document.querySelectorAll('.is-cascade-pop').forEach(el => el.classList.remove('is-cascade-pop'));
+  }
+
+  function playCascadeNote(kind, stepIdx) {
+    if (!audioPrefs.sfx) return;
+    const ac = getAudioCtx(false);
+    if (!ac) return;
+    try {
+      const now = ac.currentTime;
+      const instKey = kind === 'collect' ? 'jade_qing_note' : 'guqin_note';
+      const rate = 1.0 + stepIdx * 0.08;
+      if (sampleBuffers[instKey]) {
+        const src = ac.createBufferSource();
+        src.buffer = sampleBuffers[instKey];
+        src.playbackRate.setValueAtTime(rate, now);
+        const gain = ac.createGain();
+        const baseGain = SAMPLE_PLAYBACK_GAIN[instKey] != null ? SAMPLE_PLAYBACK_GAIN[instKey] : DEFAULT_SAMPLE_GAIN;
+        gain.gain.setValueAtTime(baseGain * 0.92, now);
+        src.connect(gain);
+        gain.connect(getSfxOut(ac));
+        trackSfxNode(src);
+        src.start(now);
+      } else {
+        const baseHz = kind === 'collect' ? 440 : 523.25;
+        playToneNode(ac, { type: 'sine', freq: baseHz * rate, dur: 0.22, attack: 0.005, gain: 0.055, time: now });
+      }
+    } catch (_) {}
+  }
+
+  function formatCascadeStepLabel(step) {
+    const mult = Number(step.mult || 1);
+    const add = Number(step.add || 0);
+    if (add > 0 && Math.abs(mult - 1) < 1e-6) {
+      return `${step.name} +${Math.round(add)}`;
+    }
+    const multText = Number.isInteger(mult) ? String(mult) : mult.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    return `${step.name} ×${multText}`;
+  }
+
+  function playMultiplierCascade(opts) {
+    if (!opts || !Array.isArray(opts.steps) || !opts.steps.length) return;
+    if (isAutomatedSkip() || isReducedMotion()) return;
+    if (!ensureLayer() || !fxDom) return;
+
+    stopMultiplierCascade(false);
+
+    const steps = opts.steps;
+    const baseValue = Number(opts.baseValue || 0);
+    const finalValue = Number(opts.finalValue != null ? opts.finalValue : steps[steps.length - 1].after);
+    const unit = opts.unit ? String(opts.unit) : '';
+    const kind = opts.kind === 'sale' ? 'sale' : 'collect';
+
+    const anchorRect = safeRect(opts.anchorEl);
+    const cx = anchorRect ? anchorRect.left + anchorRect.width * 0.5 : viewW * 0.5;
+    const cy = anchorRect ? Math.max(96, anchorRect.top + anchorRect.height * 0.25) : viewH * 0.34;
+    const stepMs = steps.length <= 5
+      ? Math.max(180, Math.min(240, Math.floor(1050 / steps.length)))
+      : Math.max(80, Math.floor(1200 / steps.length));
+
+    const counterEl = document.createElement('div');
+    counterEl.className = `fs-fx-cascade-counter is-${kind}`;
+    counterEl.style.left = Math.min(viewW - 96, Math.max(96, cx)) + 'px';
+    counterEl.style.top = Math.min(viewH - 96, Math.max(84, cy)) + 'px';
+    counterEl.innerHTML = `<span class="fs-fx-cascade-value fs-num">${Math.round(baseValue)}</span>${unit ? `<em class="fs-fx-cascade-unit">${unit}</em>` : ''}`;
+    fxDom.appendChild(counterEl);
+
+    const powerEl = kind === 'collect' ? document.querySelector('#fsFurnaceJudgment [data-judge-power]') : null;
+    const cs = {
+      timers: [],
+      chips: [],
+      counterEl,
+      powerEl,
+      finalValue,
+      skipHandler: null
+    };
+    cs.skipHandler = () => stopMultiplierCascade(true);
+    document.addEventListener('pointerdown', cs.skipHandler, { capture: true, passive: true });
+    cascadeState = cs;
+
+    steps.forEach((step, idx) => {
+      const tid = setTimeout(() => {
+        if (cascadeState !== cs) return;
+        const valEl = cs.counterEl.querySelector('.fs-fx-cascade-value');
+        if (valEl) {
+          valEl.textContent = String(Math.round(Number(step.after || 0)));
+          valEl.classList.remove('is-num-pop');
+          void valEl.offsetWidth;
+          valEl.classList.add('is-num-pop');
+        }
+        if (cs.powerEl && document.body.contains(cs.powerEl)) {
+          cs.powerEl.textContent = String(Math.round(Number(step.after || 0)));
+          cs.powerEl.classList.remove('is-num-pop');
+          void cs.powerEl.offsetWidth;
+          cs.powerEl.classList.add('is-num-pop');
+        }
+        const toolNode = step.id
+          ? (document.querySelector(`.fs-mini-tool[data-tool-id="${step.id}"]`)
+            || document.querySelector(`.fs-room-tool-slot[data-tool-id="${step.id}"]`)
+            || document.querySelector(`[data-tool-id="${step.id}"]`))
+          : null;
+        if (toolNode) {
+          toolNode.classList.remove('is-cascade-pop');
+          void toolNode.offsetWidth;
+          toolNode.classList.add('is-cascade-pop');
+          const removeTid = setTimeout(() => toolNode.classList.remove('is-cascade-pop'), 260);
+          cs.timers.push(removeTid);
+        }
+        const chip = document.createElement('div');
+        chip.className = `fs-fx-cascade-chip is-${kind}`;
+        const jitterX = (idx % 2 === 0 ? -1 : 1) * Math.min(48, 18 + (idx % 3) * 14);
+        chip.style.left = Math.min(viewW - 92, Math.max(92, cx + jitterX)) + 'px';
+        chip.style.top = Math.max(54, cy - 36 - (idx % 2) * 18) + 'px';
+        chip.textContent = formatCascadeStepLabel(step);
+        fxDom.appendChild(chip);
+        cs.chips.push(chip);
+        const chipTid = setTimeout(() => {
+          if (chip.parentNode) chip.parentNode.removeChild(chip);
+        }, 620);
+        cs.timers.push(chipTid);
+
+        playCascadeNote(kind, idx);
+      }, idx * stepMs);
+      cs.timers.push(tid);
+    });
+
+    const endTid = setTimeout(() => {
+      if (cascadeState !== cs) return;
+      stopMultiplierCascade(true);
+    }, steps.length * stepMs + 280);
+    cs.timers.push(endTid);
+  }
+
   function resetEffects() {
+    stopMultiplierCascade(false);
     activeTimers.forEach(id => clearTimeout(id));
     activeTimers.clear();
     clearWindupTimers();
@@ -4062,6 +4222,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     showRentGapBar,
     onSell,
     onRentPaid,
+    playMultiplierCascade,
     resetEffects,
     getLastCraftStats: () => ({ ...craftStats })
   };
@@ -5094,52 +5255,52 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   const TURN_THRESHOLDS = [1, 3, 5, 9, 10, 15, 30, 45, 60, 80, 100];
   const TOOL_TIER_LABELS = { common: '普通', core: '核心', legendary: '神品' };
   const META_UPGRADE_DEFS = [
-    { id: 'reroll_unlock', group: '进阶机制解锁', name: '行商重随', maxLevel: 1, costs: [100], desc: '解锁法器选购花钱重随（首次 1,000 文起翻倍）。' },
-    { id: 'slot6_unlock', group: '进阶机制解锁', name: '六槽扩建许可', maxLevel: 1, costs: [180], desc: '解锁丹坊扩建中的第 6 法器格位（局内售价 12,000 文）。' },
-    { id: 'start_coins', group: '开局遗产', name: '祖传盘缠', maxLevel: 2, costs: [60, 120], desc: '开局铜钱 +150 文/级（最多 2 级）。' },
-    { id: 'free_reroll', group: '开局遗产', name: '熟客凭信', maxLevel: 1, costs: [80], desc: '每局首次重随法器免费（1 级）。' },
-    { id: 'base_potency', group: '保底底蕴', name: '古法丹基', maxLevel: 3, costs: [90, 160, 240], desc: '基础药力 +5%/级（最多 3 级）。' },
-    { id: 'high_turn_guard', group: '保底底蕴', name: '老火控炉', maxLevel: 2, costs: [110, 200], desc: '30 转后炸炉率 -2%/级（最多 2 级）。' },
-    { id: 'tool_discount', group: '保底底蕴', name: '行会折券', maxLevel: 2, costs: [100, 180], desc: '法器购价 -5%/级（最多 2 级）。' }
+    { id: 'reroll_unlock', group: '丹坊进阶', name: '行商换货', maxLevel: 1, costs: [100], desc: '解锁法器选购花钱换货（首次 1,000 文起翻倍）。' },
+    { id: 'slot6_unlock', group: '丹坊进阶', name: '六槽扩建许可', maxLevel: 1, costs: [180], desc: '解锁丹坊扩建中的第 6 法器槽位（坊内扩建价 12,000 文）。' },
+    { id: 'start_coins', group: '祖传家底', name: '祖传盘缠', maxLevel: 2, costs: [60, 120], desc: '起手盘缠 +150 文/级（最多 2 级）。' },
+    { id: 'free_reroll', group: '祖传家底', name: '熟客凭信', maxLevel: 1, costs: [80], desc: '每轮首次换货免费（1 级）。' },
+    { id: 'base_potency', group: '炉火底蕴', name: '古法丹基', maxLevel: 3, costs: [90, 160, 240], desc: '炼丹药力 +5%/级（最多 3 级）。' },
+    { id: 'high_turn_guard', group: '炉火底蕴', name: '老火控炉', maxLevel: 2, costs: [110, 200], desc: '30 转后炸炉率 -2%/级（最多 2 级）。' },
+    { id: 'tool_discount', group: '炉火底蕴', name: '行会折券', maxLevel: 2, costs: [100, 180], desc: '法器购价 -5%/级（最多 2 级）。' }
   ];
 
   const META_TOOL_UNLOCKS = {
-    rush_mirror: { name: '连锋镜', hint: '单局累计开启免炸冲刺满 3 次' },
+    rush_mirror: { name: '连锋镜', hint: '一轮内累计开启免炸冲刺满 3 次' },
     ember_scale: { name: '衡火秤', hint: '单炉连续 6 步未受损' },
-    gold_plaque: { name: '金字匾', hint: '单局名望达到 6' },
-    guest_ledger: { name: '招客簿', hint: '单局累计普通售丹成交满 12 笔' },
+    gold_plaque: { name: '金字匾', hint: '一轮内名望达到 6' },
+    guest_ledger: { name: '招客簿', hint: '一轮内累计客商售丹成交满 12 笔' },
     broken_link: { name: '断续索', hint: '单炉连续成功或大成满 4 次' },
-    market_bell: { name: '风向铃', hint: '单局命中今日行情普通售丹成交满 4 笔' },
-    client_contract: { name: '客契册', hint: '单局按客求药性匹配成交满 5 笔' },
+    market_bell: { name: '风向铃', hint: '一轮内符合今日行情售丹成交满 4 笔' },
+    client_contract: { name: '客契册', hint: '一轮内按客求药性匹配成交满 5 笔' },
     scorch_seal: { name: '焦痕印', hint: '带着至少 3 层伤痕成功收丹 1 次' },
-    reverse_fire: { name: '逆火符', hint: '单局累计受损满 8 次' },
+    reverse_fire: { name: '逆火符', hint: '一轮内累计受损满 8 次' },
     reverse_lamp: { name: '逆命灯', hint: '在炸炉率 ≥ 40% 时受损或挡爆后成功收丹 1 次' },
-    pattern_tray: { name: '回纹托', hint: '单局售出 3 枚带伤痕的丹药' },
-    material_pouch: { name: '余料囊', hint: '单局累计投料开炉满 10 次' },
-    phoenix: { name: '返生鼎符', hint: '单局经历或抵挡炸炉累计满 3 次' },
+    pattern_tray: { name: '回纹托', hint: '一轮内售出 3 枚带伤痕的丹药' },
+    material_pouch: { name: '余料囊', hint: '一轮内累计投料开炉满 10 次' },
+    phoenix: { name: '返生鼎符', hint: '一轮内经历或抵挡炸炉累计满 3 次' },
     fissure_cone: { name: '裂炉锥', hint: '在炸炉率 ≥ 50% 时催炼成功或大成 1 次' },
-    ignite_pearl: { name: '引爆珠', hint: '单局累计开启免炸冲刺满 5 次' },
+    ignite_pearl: { name: '引爆珠', hint: '一轮内累计开启免炸冲刺满 5 次' },
     risk_ruler: { name: '归险尺', hint: '单炉余火满 800 以上时跨过九转节点 1 次' },
-    ash_box: { name: '灰烬匣', hint: '单局经历 2 次未被挡下的炸炉' },
-    stock_talisman: { name: '进货符', hint: '单局累计售丹总收入达到 25000 文' },
-    yin_yang_fan: { name: '阴阳扇', hint: '单局分别售出热性丹与寒性丹各至少 2 枚' },
-    abacus_jade: { name: '玉算盘', hint: '单局在换宝客处累计购买 3 件法器' },
+    ash_box: { name: '灰烬匣', hint: '一轮内经历 2 次未被挡下的炸炉' },
+    stock_talisman: { name: '进货符', hint: '一轮内累计售丹总收入达到 25000 文' },
+    yin_yang_fan: { name: '阴阳扇', hint: '一轮内分别售出热性丹与寒性丹各至少 2 枚' },
+    abacus_jade: { name: '玉算盘', hint: '一轮内在换宝客处累计购买 3 件法器' },
     rush_anvil: { name: '冲锋砧', hint: '在免炸冲刺期间跨过 27 转' },
     scar_blade: { name: '淬疤刀', hint: '带着伤痕突破 27 转并成功收丹' },
-    vip_token: { name: '贵宾帖', hint: '单笔普通售丹成交额达到 5000 文' },
+    vip_token: { name: '贵宾帖', hint: '单笔客商售丹成交额达到 5000 文' },
     spark_seal: { name: '引灵印', hint: '单炉开启 2 次免炸冲刺并成功收丹' },
     nine_fold_mirror: { name: '九转镜', hint: '单丹突破 36 转并成功收丹' },
     blood_jade: { name: '血玉釜', hint: '单丹收丹最终药力达到 1500 以上' },
     kiln_heart: { name: '镇器心', hint: '用丹器通过终考（或炼成单件药力 ≥ 800 的丹器）' },
-    seal_ledger: { name: '镇店账', hint: '单局累计售出 3 枚隔夜留存（≥ 1 日）的丹药' }
+    seal_ledger: { name: '镇店账', hint: '一轮内累计售出 3 枚隔夜留存（≥ 1 日）的丹药' }
   };
 
   const FURNACE_TYPE_DEFS = [
     {
       id: 'standard',
       name: '青铜标准炉',
-      tag: '基准平衡',
-      pros: '基准规则，无额外修正',
+      tag: '中正平和',
+      pros: '寻常规制，无额外增减',
       cons: '无',
       unlockHint: '默认已解锁'
     },
@@ -5148,45 +5309,45 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       name: '凶火裂炉',
       tag: '高险余火',
       pros: '每步余火积蓄翻倍；常规受损药力保留率 72% → 90%',
-      cons: '常规催炼基础炸炉率 ×1.25',
-      unlockHint: '累计通关 ≥ 1 局，或单局累计炸炉/挡炸 ≥ 3 次'
+      cons: '常规催炼炸炉率 ×1.25',
+      unlockHint: '完成终考满 1 次，或一轮内累计炸炉/挡炸 ≥ 3 次'
     },
     {
       id: 'merchant',
       name: '商贾百宝炉',
       tag: '前堂经营',
-      pros: '前堂器械槽 2 → 3；今日行情匹配加成 ×1.5；第 1 天赠宝保底含前堂器械',
-      cons: '炉前法器槽开局 2 格且上限 -1',
-      unlockHint: '累计通关 ≥ 1 局，或单局总收入 ≥ 15,000 文'
+      pros: '前堂器械槽 2 → 3；今日行情匹配加成 ×1.5；首日赠宝必含前堂器械',
+      cons: '炉前法器槽初始 2 格且上限 -1',
+      unlockHint: '完成终考满 1 次，或一轮内总收入 ≥ 15,000 文'
     },
     {
       id: 'artificer',
       name: '玄铁器炉',
       tag: '丹器专精',
-      pros: '第 1 天即解锁丹器页签；丹器坯料永久 7 折；丹器大成权重 +25%',
-      cons: '普通丹药基础估值 -10%',
-      unlockHint: '累计通关 ≥ 2 局，或使用丹器通过终考'
+      pros: '首日即可炼制丹器；丹器坯料永久 7 折；丹器大成权重 +25%',
+      cons: '寻常丹药估值 -10%',
+      unlockHint: '完成终考满 2 次，或使用丹器通过终考'
     },
     {
       id: 'talisman',
       name: '符箓灵炉',
       tag: '冲刺爆发',
-      pros: '护炉符满格阈值 9 → 8；免炸冲刺期每次成功/大成药力倍率 ×1.08',
-      cons: '非免炸冲刺期基础炸炉率 ×1.12',
-      unlockHint: '累计通关 ≥ 3 局，或单局开启免炸冲刺 ≥ 3 次且通关'
+      pros: '护炉符 8 格即满；免炸冲刺期间每次成功或大成药力 ×1.08',
+      cons: '非冲刺期炸炉率 ×1.12',
+      unlockHint: '完成终考满 3 次，或一轮内开启免炸冲刺 ≥ 3 次并完成终考'
     }
   ];
   const FURNACE_TYPE_IDS = new Set(FURNACE_TYPE_DEFS.map(f => f.id));
 
   const EXAM_RANK_MAX = 8;
   const EXAM_RANK_DEFS = [
-    { rank: 0, name: '常规考', summary: '基准规则，无额外考级压迫' },
+    { rank: 0, name: '常规考', summary: '常规考期，无额外苛政' },
     { rank: 1, name: '严租考', summary: '全部 6 期铺租 +15%' },
     { rank: 2, name: '紧料考', summary: '重料第 2 炉起加价 +40%' },
     { rank: 3, name: '高标考', summary: '终考门槛提至 68 转或 225,000 药力' },
     { rank: 4, name: '燥火考', summary: '25 转起常规催炼炸炉率 ×1.10' },
     { rank: 5, name: '择性考', summary: '终考指定单一药性（玄铁器炉改为须交丹器）' },
-    { rank: 6, name: '行市考', summary: '普通成交命中今日行情 +10%，未命中 -10%' },
+    { rank: 6, name: '行市考', summary: '客商售丹符合今日行情售价提高 10%，不符则降低 10%' },
     { rank: 7, name: '御器考', summary: '终考提至 72 转或 280,000 药力；法器进价 +15%' },
     { rank: 8, name: '九转宗师考', summary: '铺租总涨幅 +25%（覆盖 1 阶 +15%）；终考 75 转或 320,000 药力，带伤痕须 350,000 药力' }
   ];
@@ -5323,7 +5484,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (!state.newlyUnlockedFurnaces.includes(id)) state.newlyUnlockedFurnaces.push(id);
     }
     const def = getFurnaceDef(id);
-    showToast(`解锁新丹炉：${def.name}，下局开炉可选用`);
+    showToast(`解锁新丹炉：${def.name}，下轮开坊可选用`);
     return true;
   }
 
@@ -5465,7 +5626,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   const PROTOTYPES = {
     steady: { label: '稳', cls: 'proto-steady', desc: '炸炉率降低 15%，维持概率略高，更容易稳步炼成。' },
     crack: { label: '裂', cls: 'proto-crack', desc: '受损时不会倒退转数；每留下一道伤痕，售价提高 12%。' },
-    fierce: { label: '烈', cls: 'proto-fierce', desc: '炸炉率提高 22%；2 转起基础药力提高 12%，且每次成功或大成额外提高 3% 药力。' }
+    fierce: { label: '烈', cls: 'proto-fierce', desc: '炸炉率提高 22%；2 转起药力提高 12%，且每次成功或大成额外提高 3% 药力。' }
   };
 
   const PRIMERS = [
@@ -5766,14 +5927,14 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const bonusPct = Math.round((c.bonusRate || 0) * 100);
     const turnReqStr = effMinTurn > 1 ? `${effMinTurn} 转及以上、` : '';
     if (c.fixedMinPayout) {
-      return `收购${turnReqStr}${natLabel}，药力需达到 ${c.minValue} 以上，成交保底赏 ${c.fixedMinPayout} 钱（售价提高 ${bonusPct}%）。`;
+      return `收购${turnReqStr}${natLabel}，药力需达到 ${c.minValue} 以上，成交至少赏 ${c.fixedMinPayout} 钱（售价提高 ${bonusPct}%）。`;
     }
     return `收购${turnReqStr}${natLabel}，药力需达到 ${c.minValue} 以上，按全额药力计价，成交售价提高 ${bonusPct}%。`;
   }
 
   function repTierInfo(rep, day = 4) {
     const heavyUnlocked = day >= 4;
-    if (rep <= 2) return { name: '初立门户', mult: 1.0, richBonus: 0, primerDisc: 1, desc: '来客正常登门，按药力基准价收购。' };
+    if (rep <= 2) return { name: '初立门户', mult: 1.0, richBonus: 0, primerDisc: 1, desc: '来客正常登门，按药力寻常市价收购。' };
     if (rep <= 5) return { name: '小有名气', mult: 1.1, richBonus: 0.20, primerDisc: 0.95, desc: heavyUnlocked ? '售价提高 10%，豪客更易登门，进购灵材享 95 折。' : '售价提高 10%，豪客更易登门。' };
     if (rep <= 8) return { name: '远近闻名', mult: 1.25, richBonus: 0.40, primerDisc: 0.90, desc: heavyUnlocked ? '售价提高 25%，可迎来双豪客，进购灵材享 9 折。' : '售价提高 25%，可迎来双豪客。' };
     return { name: '名震京畿', mult: 1.4, richBonus: 0.65, primerDisc: 0.85, desc: heavyUnlocked ? '售价提高 40%，双豪客频至，进购灵材享 85 折。' : '售价提高 40%，双豪客频至。' };
@@ -6168,17 +6329,6 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         bonusRate: vipBonusRate,
         fulfilled: false
       });
-      for (const item of list) {
-        if (item && item.kind === 'rich') {
-          item.bonusRate = Number(((item.bonusRate || 0) + 0.15).toFixed(2));
-          const pctStr = `+${Math.round(item.bonusRate * 100)}%`;
-          item.tag = item.isCraftBuyer
-            ? `收丹器或 ${item.minTurn} 转+丹 · ${pctStr}`
-            : item.richTrack === 'potency'
-              ? `高药力豪客 · 药力≥${item.minValue} (${pctStr})`
-              : `高转豪客 · ${item.minTurn}转+ (${pctStr})`;
-        }
-      }
     }
     return sortCustomerQueue(list);
   }
@@ -6244,6 +6394,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       guestLedgerRerollDay: 0,
       vipTokenRepDay: 0,
       sealLedgerRepDay: 0,
+      firstFurnaceFreeDay: 0,
       nextScarBladePenalty: null,
       freeGrassUsedDay: 0,
       debtCoins: 0,
@@ -6376,6 +6527,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         if (!Number.isFinite(raw.guestLedgerRerollDay)) raw.guestLedgerRerollDay = 0;
         if (!Number.isFinite(raw.vipTokenRepDay)) raw.vipTokenRepDay = 0;
         if (!Number.isFinite(raw.sealLedgerRepDay)) raw.sealLedgerRepDay = 0;
+        if (!Number.isFinite(raw.firstFurnaceFreeDay)) raw.firstFurnaceFreeDay = 0;
         if (!raw.nextScarBladePenalty || typeof raw.nextScarBladePenalty !== 'object') raw.nextScarBladePenalty = null;
         if (raw.legacyAwarded === undefined) raw.legacyAwarded = !!raw.finished;
         if (!Number.isFinite(raw.legacyEarnedThisRun)) raw.legacyEarnedThisRun = 0;
@@ -6405,12 +6557,15 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           if (!Number.isFinite(raw.furnace.frostCoreStreak)) raw.furnace.frostCoreStreak = 0;
           if (!Number.isFinite(raw.furnace.frostCoreCount)) raw.furnace.frostCoreCount = 0;
           if (raw.furnace.sparkShield === undefined) raw.furnace.sparkShield = false;
+          if (raw.furnace.stillTurnBonus === undefined) raw.furnace.stillTurnBonus = false;
           if (!Number.isFinite(raw.furnace.spiritMoldStacks)) raw.furnace.spiritMoldStacks = 0;
           if (!Number.isFinite(raw.furnace.scarBladePenaltyLayers)) raw.furnace.scarBladePenaltyLayers = 0;
           if (!Number.isFinite(raw.furnace.scarBladePenaltySteps)) raw.furnace.scarBladePenaltySteps = 0;
           if (!Number.isFinite(raw.furnace.winStreak)) raw.furnace.winStreak = 0;
           if (raw.furnace.highRiskSurvived === undefined) raw.furnace.highRiskSurvived = false;
           if (!Number.isFinite(raw.furnace.rushCount)) raw.furnace.rushCount = 0;
+          if (!Number.isFinite(raw.furnace.pulseTenNode)) raw.furnace.pulseTenNode = Math.floor((raw.furnace.turn || 1) / 10);
+          if (!Number.isFinite(raw.furnace.quietLampStreak)) raw.furnace.quietLampStreak = 0;
         }
         delete raw.ritualCharge;
         for (const p of raw.rack) {
@@ -6643,14 +6798,14 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const used = pill.toolUses || {};
     if (tid === 'seal' && (used.seal || 0) >= 2) return '免爆次数已用尽 · 换下无损失';
     if (tid === 'phoenix' && (used.phoenix || 0) >= 2) return '返生次数已用尽 · 换下无损失';
-    if (tid === 'guard_casket' && (used.guard_casket || 0) >= 2) return '保底次数已用尽 · 换下无损失';
+    if (tid === 'guard_casket' && (used.guard_casket || 0) >= 2) return '护炉次数已用尽 · 换下无损失';
     return '';
   }
 
   function simulateFurnaceSwapImpact(equippedIdx, reserveToolId) {
     const outId = state.equipped[equippedIdx];
     const pill = state.furnace;
-    if (!outId || !reserveToolId) return { tone: 'neutral', text: '无即时数值变化', recommended: false };
+    if (!outId || !reserveToolId) return { tone: 'neutral', text: '当下炉火与药力无变化', recommended: false };
     if (isCounterTool(reserveToolId)) return { tone: 'warn', text: '前堂器械请安放至前堂槽', recommended: false };
     if (!pill || pill.ended) {
       return { tone: 'neutral', text: '未开炉 · 可随时调整', recommended: false };
@@ -6859,16 +7014,21 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return false;
   }
 
+  function isFirstFurnaceFreeToday() {
+    return Boolean(state && hasTool('material_scale') && state.firstFurnaceFreeDay !== state.day);
+  }
+
   function effectivePrimerPrice(primer, tier) {
     if (tier === 'free_grass') return 0;
-    const scaleDisc = hasTool('material_scale') ? 0.75 : 1;
+    if (isFirstFurnaceFreeToday()) return 0;
+    const pouchDisc = hasTool('material_pouch') ? 0.5 : 1;
     if (primer.isCraft) {
-      const baseCraftCost = Math.round(primer.baseCost * (state.upgrades.channel >= 3 ? 0.8 : 1) * scaleDisc);
+      const baseCraftCost = Math.round(primer.baseCost * (state.upgrades.channel >= 3 ? 0.8 : 1) * pouchDisc);
       return Math.max(1, state.furnaceType === 'artificer' ? Math.round(baseCraftCost * 0.7) : baseCraftCost);
     }
     const repDisc = repTierInfo(state.rep).primerDisc;
     const chDisc = state.upgrades.channel >= 3 ? 0.8 : 1;
-    const base = Math.round(primer.baseCost * repDisc * chDisc * scaleDisc);
+    const base = Math.round(primer.baseCost * repDisc * chDisc * pouchDisc);
     let cost = tier === 'heavy' ? Math.round(base * 4.2) : base;
     if (tier === 'heavy') {
       const rank = clampExamRank(state.examRank || 0);
@@ -6878,8 +7038,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       const surchargeRate = rank >= 2 ? 0.40 : 0.30;
       if (extraHeavy > 0) cost = Math.round(cost * (1 + surchargeRate * extraHeavy));
     }
-    const discount = tier === 'heavy' ? state.heavyDiscount : state.regularDiscount;
-    return Math.max(1, cost - (discount || 0));
+    return Math.max(1, cost);
   }
 
   function pillPotency(pill) {
@@ -6930,35 +7089,24 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (pill.proto === 'fierce') explode *= 1.22;
     if (pill.tier === 'heavy') explode *= 0.92;
     if (pill.stillDamp) explode *= 0.50;
-    if (hasTool('ward')) explode *= 0.72;
-    if (hasTool('hearth_pin')) explode *= pill.refineCount < 5 ? 0.60 : 0.85;
-    if (hasTool('pulse_ring')) explode *= pill.turn < 20 ? 0.60 : 0.84;
-    if (hasTool('quiet_lamp') && (pill.safeStreak >= 2 || pill.turn >= 3 && pill.turn % 3 === 0)) explode *= 0.68;
+    if (hasTool('ward')) explode *= 0.70;
+    if (hasTool('hearth_pin') && (pill.refineCount || 0) < 5) explode *= 0.50;
     if (hasTool('forge_hammer') && pill.craftKind) explode *= 0.78;
-    if (hasTool('slow_plate')) explode *= 0.74;
-    if (hasTool('pressure_plate')) explode *= 1.02;
-    if (hasTool('red_nail') && pill.turn >= 6) explode *= 1.02;
-    if (hasTool('fissure_cone') && pill.turn >= 9) explode *= 1.00;
-    if (hasTool('scorch_seal') && (pill.scars || 0) > 0) explode *= Math.max(0.1, 1 - 0.09 * Math.min(4, pill.scars));
-    if (hasTool('talisman_bell') && (pill.ritualCharge || 0) > 0) explode *= Math.max(0.1, 1 - 0.02 * Math.min(getRitualChargeMax(state), pill.ritualCharge || 0));
+    if (hasTool('pressure_plate')) explode *= 1.05;
+    if (hasTool('scorch_seal') && (pill.scars || 0) > 0) explode *= Math.pow(0.88, pill.scars);
     if (state.furnaceType === 'fierce') explode *= 1.25;
     if (state.furnaceType === 'talisman' && !(pill.ritualSafe > 0)) explode *= 1.12;
     if (clampExamRank(state.examRank || 0) >= 4 && (pill.turn || 1) >= 25) explode *= 1.10;
     if (pill.sparkShield) explode *= 0.50;
-    if ((pill.scarBladePenaltySteps || 0) > 0 && (pill.scarBladePenaltyLayers || 0) > 0) {
-      explode *= 1 + 0.02 * Math.min(4, pill.scarBladePenaltyLayers);
-    }
-    if ((pill.pouchStacks || 0) > 0) explode *= Math.pow(0.91, pill.pouchStacks);
-    if ((pill.contractStacks || 0) > 0) explode *= Math.pow(0.93, pill.contractStacks);
-    if (hasTool('repair') && pill.repairSteps > 0) explode *= 0.55;
+    if (hasTool('repair') && pill.repairSteps > 0) explode *= 0.50;
     if (pill.turn >= 30) {
       const guardLv = getMetaLevel('high_turn_guard');
       if (guardLv > 0) explode -= 0.02 * guardLv;
     }
     explode = Math.max(0, Math.min(0.85, explode));
 
-    let successW = 49 + (hasTool('stone') ? 16 : 0) + (pill.marketTagActive ? 6 : 0) + (hasTool('broken_link') && pill.brokenLinkBoost ? 10 : 0);
-    let bigW = 8.2 + (hasTool('lucky') ? 14 : 0) + (pill.marketTagActive ? 6 : 0) + (hasTool('forge_hammer') && pill.craftKind ? 12 : 0);
+    let successW = 49 + (hasTool('stone') ? 16 : 0) + (hasTool('broken_link') && pill.brokenLinkBoost ? 16 : 0);
+    let bigW = 8.2 + (hasTool('lucky') ? 14 : 0) + (hasTool('forge_hammer') && pill.craftKind ? 12 : 0) + (hasTool('scar_ruler') && (pill.scars || 0) > 0 ? 6 * pill.scars : 0);
     if (state.furnaceType === 'artificer' && pill.craftKind) bigW *= 1.25;
     let holdW = 25 + (pill.proto === 'steady' ? 5 : 0);
     let damageW = 8.2 + (pill.proto === 'crack' ? 4 : 0);
@@ -6998,30 +7146,25 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     return Math.round((24 + 9 * t + 2.4 * t * t + 0.09 * t * t * t) * (1 + quality * 0.08) * factor * tierMult * protoMult * metaMult);
   }
 
-  function pillMarketQuote(pill, customer = null) {
-    if (!pill) return 0;
+  function pillMarketQuoteBreakdown(pill, customer = null) {
+    if (!pill) return { baseValue: 0, steps: [], total: 0 };
     const gross = pillPotency(pill);
     const effectiveGross = gross;
-    const marketMatched = state.market?.match?.(pill);
-    const ordinarySale = customer && customer.kind !== 'treasure' && customer.kind !== 'final' && customer.kind !== 'notice';
-    let toolBonus = 0;
-    if (ordinarySale && hasTool('market_tag')) toolBonus += 0.12;
-    if (ordinarySale && hasTool('craft_mold') && pill.craftKind) toolBonus += 0.20;
-    if (ordinarySale && hasTool('ember_tray') && (pill.scars || 0) > 0) toolBonus += 0.15;
-
+    const marketMatched = Boolean(state.market?.match?.(pill));
+    const ordinarySale = Boolean(customer && customer.kind !== 'treasure' && customer.kind !== 'final' && customer.kind !== 'notice');
     const scarBonus = pill.proto === 'crack' && (pill.scars || 0) > 0 ? 0.12 * pill.scars : 0;
     const rawMarketBonus = marketMatched ? (state.market?.bonus || 0) * (state.furnaceType === 'merchant' ? 1.5 : 1) : 0;
-    let marketBonus = (ordinarySale && hasTool('market_bell'))
-      ? (marketMatched ? rawMarketBonus * 2 : 0.05)
+    let marketBonus = (ordinarySale && hasTool('market_bell') && marketMatched)
+      ? rawMarketBonus * 2
       : rawMarketBonus;
     const examRank = clampExamRank(state.examRank || 0);
     if (ordinarySale && examRank >= 6 && marketMatched) {
       marketBonus += 0.10;
     }
     const custBonus = customer ? (customer.bonusRate ?? Math.max(0, (customer.bonusMult || 1) - 1)) : (pill.rackBidBonus || 0);
-    const addBonus = toolBonus + scarBonus + marketBonus + custBonus;
+    const addBonus = scarBonus + marketBonus + custBonus;
     const baseRepMult = repTierInfo(state.rep).mult;
-    const repMult = hasTool('gold_plaque') ? (1 + (baseRepMult - 1) * 1.5) : baseRepMult;
+    const repMult = hasTool('gold_plaque') ? (1 + (baseRepMult - 1) * 2) : baseRepMult;
 
     let total = Math.round(effectiveGross * (1 + addBonus) * repMult);
     if (state.furnaceType === 'artificer' && !pill.craftKind) {
@@ -7030,40 +7173,69 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (ordinarySale && examRank >= 6 && !marketMatched && customer.kind !== 'milestone') {
       total = Math.round(total * 0.90);
     }
+    if (ordinarySale && customer.kind === 'milestone' && customer.traitRule && traitMatches(customer.traitRule, pill)) {
+      total += customer.traitBonus || 24;
+    }
+
+    const baseValue = Math.max(1, total);
+    const steps = [];
     if (ordinarySale) {
-      if (customer.kind === 'milestone' && customer.traitRule && traitMatches(customer.traitRule, pill)) {
-        total += customer.traitBonus || 24;
+      const pushMult = (id, name, mult) => {
+        total = Math.round(total * mult);
+        steps.push({ id, name, mult, add: 0, after: total });
+      };
+      if (hasTool('medicine_seal') && effectiveGross > (customer.minValue || 0)) {
+        const add = Math.round(effectiveGross - (customer.minValue || 0));
+        if (add > 0) {
+          total += add;
+          steps.push({ id: 'medicine_seal', name: '药商印', mult: 1, add, after: total });
+        }
       }
-      if (hasTool('medicine_seal') && effectiveGross > customer.minValue) {
-        total += Math.round((effectiveGross - customer.minValue) * 0.18);
+      if (hasTool('cooling_tag') && Number.isFinite(pill.collectedDay) && pill.collectedDay === state.day) {
+        pushMult('cooling_tag', '收火签', 1.35);
       }
-      if (hasTool('ash_contract') && (pill.riskPeak || 0) >= 0.45 && effectiveGross > customer.minValue) {
-        total += Math.round((effectiveGross - customer.minValue) * 0.15);
+      if (hasTool('market_tag')) {
+        pushMult('market_tag', '市价签', 1.25);
       }
-      let totalBonus = 0;
-      if (hasTool('cooling_tag')) totalBonus += 0.10;
-      if (hasTool('client_contract') && customer.nature && customer.nature === pill.nature) totalBonus += 0.12;
-      if (pill.scented && pill.collectedDay < state.day && state.scentSaleDay !== state.day) totalBonus += 0.25;
+      if (hasTool('ember_tray') && (pill.scars || 0) > 0) {
+        pushMult('ember_tray', '余火盘', 1.5);
+      }
+      if (hasTool('ash_contract') && (pill.turn || 1) >= 27) {
+        pushMult('ash_contract', '灰烬契', 1.6);
+      }
+      if (hasTool('craft_mold') && pill.craftKind) {
+        pushMult('craft_mold', '丹器模', 1.6);
+      }
+      if (hasTool('client_contract') && customer.nature && customer.nature === pill.nature) {
+        pushMult('client_contract', '客契册', 1.4);
+      }
       if (hasTool('cellar_jar') && Number.isFinite(pill.collectedDay) && pill.collectedDay < state.day) {
-        const agedDays = Math.min(3, Math.max(0, state.day - pill.collectedDay));
-        totalBonus += 0.08 * agedDays;
+        const agedDays = Math.max(0, state.day - pill.collectedDay);
+        if (agedDays > 0) pushMult('cellar_jar', '陈香坛', Math.pow(1.4, agedDays));
       }
-      if (pill.kilnHeartForged) totalBonus += 0.25;
-      if (hasTool('broker_scale') && marketMatched && Number.isFinite(pill.collectedDay) && pill.collectedDay < state.day) {
-        totalBonus += 0.16;
+      if (hasTool('broker_scale') && marketMatched) {
+        pushMult('broker_scale', '倒爷秤', 1.6);
       }
-      const hasRackReserve = Array.isArray(state.rack) && (state.rack.includes(pill) ? state.rack.length >= 2 : state.rack.length >= 1);
-      if (hasTool('abacus_jade') && hasRackReserve) totalBonus += 0.14;
-      if (hasTool('seal_ledger') && (pill.turn || 1) >= 18 && Number.isFinite(pill.collectedDay) && pill.collectedDay < state.day) {
-        const displayDays = Math.min(3, Math.max(0, state.day - pill.collectedDay));
-        totalBonus += 0.10 * displayDays;
+      if (hasTool('consign_plate') && customer.kind === 'rich') {
+        pushMult('consign_plate', '藏香牌', 1.8);
       }
-      total = Math.round(total * (1 + totalBonus));
+      if (hasTool('seal_ledger')) {
+        const remainingCount = Array.isArray(state.rack)
+          ? (state.rack.includes(pill) ? Math.max(0, state.rack.length - 1) : state.rack.length)
+          : 0;
+        if (remainingCount > 0) {
+          pushMult('seal_ledger', '镇店账', Math.pow(1.2, remainingCount));
+        }
+      }
       if (customer.fixedMinPayout && total < customer.fixedMinPayout) {
         total = customer.fixedMinPayout;
       }
     }
-    return Math.max(1, total);
+    return { baseValue, steps, total: Math.max(1, total) };
+  }
+
+  function pillMarketQuote(pill, customer = null) {
+    return pillMarketQuoteBreakdown(pill, customer).total;
   }
 
   const SALE_TOOL_IDS = new Set([
@@ -7077,27 +7249,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (!pill || !customer) return [];
     const ordinarySale = customer.kind !== 'treasure' && customer.kind !== 'final' && customer.kind !== 'notice';
     if (!ordinarySale) return [];
-    const effectiveGross = pillPotency(pill);
     const names = [];
-    if (hasTool('cooling_tag')) names.push('收火签');
-    if (hasTool('market_tag')) names.push('市价签');
-    if (hasTool('craft_mold') && pill.craftKind) names.push('丹器模');
-    if (hasTool('ember_tray') && (pill.scars || 0) > 0) names.push('余火盘');
-    if (hasTool('medicine_seal') && effectiveGross > customer.minValue) names.push('药商印');
-    if (hasTool('ash_contract') && (pill.riskPeak || 0) >= 0.45 && effectiveGross > customer.minValue) names.push('灰烬契');
-    if (hasTool('client_contract') && customer.nature && customer.nature === pill.nature) names.push('客契册');
-    if (pill.scented && pill.collectedDay < state.day && state.scentSaleDay !== state.day) names.push('藏香牌');
-    if (hasTool('cellar_jar') && Number.isFinite(pill.collectedDay) && pill.collectedDay < state.day) names.push('陈香坛');
-    if (hasTool('market_bell')) names.push('风向铃');
-    if (hasTool('gold_plaque') && (repTierInfo(state.rep).mult > 1 || ((pill.turn || 1) >= 18 && state.goldPlaqueRepDay !== state.day))) names.push('金字匾');
-    if (hasTool('material_pouch')) names.push('余料囊');
-    if (hasTool('stock_talisman')) names.push('进货符');
-    if (pill.kilnHeartForged) names.push('镇器心');
-    if (hasTool('broker_scale') && state.market?.match?.(pill) && Number.isFinite(pill.collectedDay) && pill.collectedDay < state.day) names.push('倒爷秤');
-    const hasRackReserve = Array.isArray(state.rack) && (state.rack.includes(pill) ? state.rack.length >= 2 : state.rack.length >= 1);
-    if (hasTool('abacus_jade') && hasRackReserve) names.push('玉算盘');
-    if (hasTool('seal_ledger') && (pill.turn || 1) >= 18 && Number.isFinite(pill.collectedDay) && pill.collectedDay < state.day) names.push('镇店账');
-    if (hasTool('vip_token') && state.vipTokenRepDay !== state.day && (((customer.nature === 'warm' || customer.nature === 'cool') && pill.nature === customer.nature) || Boolean(customer.isCraftBuyer && pill.craftKind))) names.push('贵宾帖');
+    if (hasTool('market_bell') && state.market?.match?.(pill)) names.push('风向铃');
+    if (hasTool('gold_plaque') && repTierInfo(state.rep).mult > 1) names.push('金字匾');
+    for (const step of pillMarketQuoteBreakdown(pill, customer).steps) {
+      if (!names.includes(step.name)) names.push(step.name);
+    }
+    if (hasTool('stock_talisman') && !names.includes('进货符')) names.push('进货符');
     return names;
   }
 
@@ -7155,22 +7313,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         return false;
       }
       payCoins(cost);
-      if (tier === 'heavy') {
-        if ((state.heavyDiscountCharges || 0) > 1) {
-          state.heavyDiscountCharges--;
-          state.heavyDiscount = 25;
-        } else {
-          state.heavyDiscountCharges = 0;
-          state.heavyDiscount = 0;
-        }
-      } else if (tier === 'regular' && !primer.isCraft) {
-        if ((state.regularDiscountCharges || 0) > 1) {
-          state.regularDiscountCharges--;
-          state.regularDiscount = 15;
-        } else {
-          state.regularDiscountCharges = 0;
-          state.regularDiscount = 0;
-        }
+      if (tier !== 'free_grass' && isFirstFurnaceFreeToday()) {
+        state.firstFurnaceFreeDay = state.day;
       }
     }
 
@@ -7180,10 +7324,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     state.ashTurnCarry = 0;
     const startTurn = tier === 'heavy' ? Math.min(35, 10 + carryTurns) : Math.max(1, carryTurns);
     const startQuality = qualityAtTurn(startTurn);
-    const pouchStacks = hasTool('material_pouch') ? Math.min(5, state.pouchRiskStacks || 0) : 0;
-    const talismanStacks = hasTool('stock_talisman') ? Math.min(5, state.talismanPotencyStacks || 0) : 0;
-    const contractStacks = hasTool('client_contract') ? Math.min(4, state.clientContractStacks || 0) : 0;
-    const marketTagActive = hasTool('market_tag') && (state.marketTagSales || 0) >= 6;
+    const talismanStacks = hasTool('stock_talisman') ? Math.max(0, state.talismanPotencyStacks || 0) : 0;
     const primerPotencyMult = (tier === 'free_grass' || !Number.isFinite(primer.potencyMult)) ? 1.0 : primer.potencyMult;
     const talismanMult = talismanStacks > 0 ? Math.pow(1.10, talismanStacks) : 1.0;
     const startFactor = 1.0 * primerPotencyMult * talismanMult;
@@ -7243,14 +7384,17 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       ritualCharge: 0,
       ritualSafe: 0,
       stillDamp: false,
+      stillTurnBonus: false,
       pendingReverseFire: false,
       brokenLinkBoost: false,
       emberScaleStacks: 0,
+      pulseTenNode: Math.floor(startTurn / 10),
+      quietLampStreak: 0,
       safeBuffer: safeBuf,
-      pouchStacks,
+      pouchStacks: 0,
       talismanStacks,
-      contractStacks,
-      marketTagActive,
+      contractStacks: 0,
+      marketTagActive: false,
       toolUses: {},
       triggers: [],
       lastOutcome: '',
@@ -7561,8 +7705,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const preStepTurn = pill.turn || 1;
     const inRitualRush = !(pill.safeBuffer > 0) && (pill.ritualSafe || 0) > 0;
     const isLastRushStep = !(pill.safeBuffer > 0) && (pill.ritualSafe || 0) === 1;
-    const wager = hasTool('ignite_pearl') && !safeRun &&
-      canUseRitual() && pill.turn >= 9 && rawExplode >= 0.3;
+    const wager = hasTool('ignite_pearl') && !safeRun && canUseRitual();
     if (wager) {
       pill.toolUses.ignite = (pill.toolUses.ignite || 0) + 1;
       pill.ritualCharge = 0;
@@ -7583,19 +7726,22 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     const fired = [];
     if (hasTool('ward')) fired.push('ward');
-    if (hasTool('hearth_pin')) fired.push('hearth_pin');
-    if (hasTool('pulse_ring')) fired.push('pulse_ring');
-    if (!safeRun && hasTool('quiet_lamp') && (pill.safeStreak >= 2 || pill.turn >= 3 && pill.turn % 3 === 0)) fired.push('quiet_lamp');
+    if (hasTool('hearth_pin') && (pill.refineCount - 1) < 5) fired.push('hearth_pin');
     if (hasTool('forge_hammer') && pill.craftKind) fired.push('forge_hammer');
-    if (!safeRun && hasTool('slow_plate')) fired.push('slow_plate');
     if (!safeRun && hasTool('scorch_seal') && (pill.scars || 0) > 0) fired.push('scorch_seal');
-    if (!safeRun && hasTool('talisman_bell') && (pill.ritualCharge || 0) > 0) fired.push('talisman_bell');
-    if (!safeRun && rawExplode > 0 && (pill.scarBladePenaltySteps || 0) > 0 && (pill.scarBladePenaltyLayers || 0) > 0) {
-      pill.scarBladePenaltySteps--;
-      if (pill.scarBladePenaltySteps <= 0) pill.scarBladePenaltyLayers = 0;
-      fired.push('scar_blade');
-    }
     if (repairActive) fired.push('repair');
+
+    const applyPulseRingCrossings = () => {
+      while (Math.floor((pill.turn || 1) / 10) > (pill.pulseTenNode || 0)) {
+        pill.pulseTenNode = (pill.pulseTenNode || 0) + 1;
+        if (hasTool('pulse_ring')) {
+          pill.valueFactor *= 1.5;
+          pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
+          fired.push('pulse_ring');
+          pill.triggers.push(`守脉环生效：跨过 ${pill.pulseTenNode * 10} 转，药力 ×1.5`);
+        }
+      }
+    };
 
     let ritualJustFilled = false;
     const ritualMax = getRitualChargeMax(state);
@@ -7678,8 +7824,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     }
     let juiceProtectedBy = protectedBy;
     pill.lastOutcome = outcome;
-    if (protectedBy?.source === 'phoenix' && hasTool('reverse_lamp')) {
-      pill.yuanPool += Math.round(preStepValue * rawExplode * 0.85);
+    if (protectedBy?.source === 'phoenix' && hasTool('reverse_lamp') && rawExplode >= 0.35) {
+      pill.yuanPool += Math.round(prePotency * 1.0);
       fired.push('reverse_lamp');
     }
 
@@ -7699,6 +7845,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       pill.winStreak = (pill.winStreak || 0) + 1;
       if (!safeRun && rawExplode >= 0.50) unlockMetaTool('fissure_cone');
       if (isBig && hasTool('lucky')) fired.push('lucky');
+      if (isBig && hasTool('scar_ruler') && (pill.scars || 0) > 0) fired.push('scar_ruler');
       if (!isBig && hasTool('stone')) fired.push('stone');
       let turnGain = isBig ? 2 : 1;
       if (isBig && safeRun) turnGain += 2;
@@ -7715,43 +7862,48 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (isBig && pill.nature === 'warm' && hasTool('blazing_core')) {
         turnGain += 1;
-        const tiers = Math.floor((rawExplode * 100 + 1e-9) / 10);
-        if (tiers > 0) pill.valueFactor *= (1 + 0.05 * tiers);
+        pill.valueFactor *= 1.5;
         fired.push('blazing_core');
-        pill.triggers.push(tiers > 0 ? `炽阳核生效：额外 +1 转，药力提高 ${tiers * 5}%` : '炽阳核生效：额外 +1 转');
+        pill.triggers.push('炽阳核生效：额外 +1 转，药力 ×1.5');
       }
       if (isBig && pill.craftKind && hasTool('spirit_mold')) {
-        pill.spiritMoldStacks = Math.min(4, (pill.spiritMoldStacks || 0) + 1);
+        pill.spiritMoldStacks = Math.min(3, (pill.spiritMoldStacks || 0) + 1);
         fired.push('spirit_mold');
-        pill.triggers.push(`灵坯匣器灵 ${pill.spiritMoldStacks}/4 层`);
+        pill.triggers.push(`灵坯匣：本炉丹器大成 ${Math.min(3, pill.spiritMoldStacks)}/3 次`);
       }
-      if (wager) { turnGain += 7; fired.push('ignite_pearl'); }
+      if (wager) {
+        turnGain += 8;
+        pill.valueFactor *= 2;
+        fired.push('ignite_pearl');
+        pill.triggers.push('引爆珠生效：+8 转，药力 ×2');
+      }
       if (hasTool('chain')) {
         pill.successChain++;
         if (pill.successChain % 2 === 0) {
           turnGain += 2;
-          pill.valueFactor *= 1.06;
+          pill.valueFactor *= 1.15;
           fired.push('chain');
-          pill.triggers.push('双仪环生效：额外升 2 转，药力提高 6%');
+          pill.triggers.push('双仪环生效：额外升 2 转，药力 ×1.15');
         }
       }
+      if (pill.stillTurnBonus) {
+        turnGain += 1;
+        pill.stillTurnBonus = false;
+        fired.push('still_incense');
+        pill.triggers.push('定息香生效：额外 +1 转');
+      }
       if (pill.pendingReverseFire) {
-        turnGain += 2;
+        turnGain += 3;
         pill.pendingReverseFire = false;
         fired.push('reverse_fire');
-        pill.triggers.push('逆火符生效：额外升 2 转');
+        pill.triggers.push('逆火符生效：额外 +3 转');
       }
-      const bloodJadeActive = isBig && hasTool('blood_jade') && preStepTurn >= 18;
+      const bloodJadeActive = isBig && hasTool('blood_jade');
       if (bloodJadeActive) {
         stepTurnGain = 0;
-        const beforePotency = Math.max(1, calcBaseValue(preStepTurn, qualityAtTurn(preStepTurn), pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0));
-        const hypTurn = Math.min(100, preStepTurn + turnGain);
-        const hypPotency = calcBaseValue(hypTurn, qualityAtTurn(hypTurn), pill.valueFactor * 1.11, pill.tier, pill.proto, pill.refineCount || 0);
-        const delta = Math.max(0, hypPotency - beforePotency);
-        if (delta > 0) pill.valueFactor *= (beforePotency + delta * 2.4) / beforePotency;
-        pill.yuanPool += Math.round(preStepValue * 0.30);
+        pill.valueFactor *= 2;
         fired.push('blood_jade');
-        pill.triggers.push('血玉釜生效：压转暴涨药力并积蓄 30% 余火');
+        pill.triggers.push('血玉釜生效：压转使本丹药力 ×2');
       } else {
         pill.turn = Math.min(100, pill.turn + turnGain);
         stepTurnGain = turnGain;
@@ -7759,7 +7911,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       pill.safeStreak++;
       if (isBig) {
-        if (!bloodJadeActive) pill.valueFactor *= 1.11;
+        if (!bloodJadeActive) pill.valueFactor *= 1.35;
         hitstop = 'is-hitstop-big';
         if (!opts.silentRender) playTone('big', { turn: pill.turn, riskExplode: rawExplode });
         triggerGuestBubble('big');
@@ -7767,28 +7919,43 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         if (!opts.silentRender) playTone('step', { turn: pill.turn, riskExplode: rawExplode });
       }
       if (pill.proto === 'fierce') pill.valueFactor *= 1.03;
+      if (hasTool('pressure_plate')) {
+        pill.valueFactor *= 1.25;
+        fired.push('pressure_plate');
+        pill.triggers.push('炉压盘生效：本丹药力 ×1.25');
+      }
       if (hasTool('fissure_cone') && !safeRun && rawExplode > 0) {
         fissureBonusPct = Math.round(rawExplode * 100);
         pill.valueFactor *= 1 + rawExplode;
         pill.toolUses.fissure = (pill.toolUses.fissure || 0) + 1;
         fired.push('fissure_cone');
-        pill.triggers.push(`裂炉锥生效：按当前炸炉率使药力提高 ${fissureBonusPct}%`);
+        pill.triggers.push(`裂炉锥生效：按当前炸炉率使药力 ×${(1 + rawExplode).toFixed(2)}`);
       }
       if (hasTool('ember_scale') && (pill.emberScaleStacks || 0) > 0) {
-        const stacks = Math.min(2, pill.emberScaleStacks);
-        pill.valueFactor *= 1 + 0.22 * stacks;
+        const stacks = pill.emberScaleStacks;
+        const mult = Math.pow(1.3, stacks);
+        pill.valueFactor *= mult;
         pill.emberScaleStacks = 0;
         fired.push('ember_scale');
-        pill.triggers.push(`衡火秤释放 ${stacks} 层蓄势：药力提高 ${stacks * 22}%`);
+        pill.triggers.push(`衡火秤释放 ${stacks} 层蓄势：药力 ×${mult.toFixed(2)}`);
+      }
+      if (hasTool('quiet_lamp')) {
+        pill.quietLampStreak = (pill.quietLampStreak || 0) + 1;
+        if (pill.quietLampStreak >= 3) {
+          pill.quietLampStreak = 0;
+          pill.valueFactor *= 1.3;
+          fired.push('quiet_lamp');
+          pill.triggers.push('静火盏生效：连稳 3 步，药力 ×1.3');
+        }
       }
       if (pill.nature === 'cool' && hasTool('frost_core')) {
         pill.frostCoreStreak = (pill.frostCoreStreak || 0) + 1;
-        if (pill.frostCoreStreak >= 2 && (pill.frostCoreCount || 0) < 5) {
+        if (pill.frostCoreStreak >= 2) {
           pill.frostCoreStreak = 0;
           pill.frostCoreCount = (pill.frostCoreCount || 0) + 1;
-          pill.valueFactor *= 1.08;
+          pill.valueFactor *= 1.15;
           fired.push('frost_core');
-          pill.triggers.push(`寒髓灯生效（${pill.frostCoreCount}/5）：药力提高 8%`);
+          pill.triggers.push(`寒髓灯生效（第 ${pill.frostCoreCount} 次）：药力 ×1.15`);
         }
       }
       if (isBig && hasTool('rite_censer') && !inRitualRush && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < ritualMax) {
@@ -7799,10 +7966,17 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (inRitualRush && state.furnaceType === 'talisman') {
         pill.valueFactor *= 1.08;
       }
-      pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
       if (inRitualRush && hasTool('rush_mirror')) {
-        pill.yuanPool += Math.round(preStepValue * 0.12);
+        pill.valueFactor *= 1.2;
         fired.push('rush_mirror');
+        pill.triggers.push('连锋镜生效：冲刺期间药力 ×1.2');
+      }
+      pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
+      if (isBig && hasTool('red_nail')) {
+        const nailGain = Math.round(pillPotency(pill) * 0.5);
+        pill.yuanPool += nailGain;
+        fired.push('red_nail');
+        pill.triggers.push(`赤焰钉生效：积蓄 ${nailGain} 余火`);
       }
       if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
       setTransientFeedback(
@@ -7812,7 +7986,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     } else if (outcome === 'hold') {
       pill.safeStreak++;
       pill.damageStreak = 0;
-      pill.winStreak = 0;
+      if (!hasTool('broken_link')) pill.winStreak = 0;
       if (inRitualRush && hasTool('spark_seal')) {
         pill.turn = Math.min(100, pill.turn + 1);
         stepTurnGain += 1;
@@ -7822,21 +7996,37 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         fired.push('spark_seal');
         pill.triggers.push('引灵印生效：冲刺期间额外 +1 转');
       }
+      if (hasTool('slow_plate')) {
+        pill.valueFactor *= 1.25;
+        pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
+        fired.push('slow_plate');
+        pill.triggers.push('缓升盘生效：维持时药力 ×1.25');
+      }
+      if (hasTool('quiet_lamp')) {
+        pill.quietLampStreak = (pill.quietLampStreak || 0) + 1;
+        if (pill.quietLampStreak >= 3) {
+          pill.quietLampStreak = 0;
+          pill.valueFactor *= 1.3;
+          pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
+          fired.push('quiet_lamp');
+          pill.triggers.push('静火盏生效：连稳 3 步，药力 ×1.3');
+        }
+      }
       if (pill.nature === 'cool' && hasTool('frost_core')) {
         pill.frostCoreStreak = (pill.frostCoreStreak || 0) + 1;
-        if (pill.frostCoreStreak >= 2 && (pill.frostCoreCount || 0) < 5) {
+        if (pill.frostCoreStreak >= 2) {
           pill.frostCoreStreak = 0;
           pill.frostCoreCount = (pill.frostCoreCount || 0) + 1;
-          pill.valueFactor *= 1.08;
+          pill.valueFactor *= 1.15;
           pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
           fired.push('frost_core');
-          pill.triggers.push(`寒髓灯生效（${pill.frostCoreCount}/5）：药力提高 8%`);
+          pill.triggers.push(`寒髓灯生效（第 ${pill.frostCoreCount} 次）：药力 ×1.15`);
         }
       }
       if (hasTool('ember_scale')) {
-        pill.emberScaleStacks = Math.min(2, (pill.emberScaleStacks || 0) + 1);
+        pill.emberScaleStacks = (pill.emberScaleStacks || 0) + 1;
         fired.push('ember_scale');
-        pill.triggers.push(`衡火秤蓄势 ${pill.emberScaleStacks}/2 层`);
+        pill.triggers.push(`衡火秤蓄势 ${pill.emberScaleStacks} 层`);
       }
       if (hasTool('rite_censer') && !inRitualRush && !wager && pill.tier !== 'free_grass' && (pill.ritualCharge || 0) < ritualMax) {
         pill.ritualCharge = Math.min(ritualMax, (pill.ritualCharge || 0) + 1);
@@ -7850,16 +8040,9 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (hasTool('still_incense')) {
         pill.stillDamp = true;
+        pill.stillTurnBonus = true;
         fired.push('still_incense');
-        if (Math.random() < 0.55) {
-          pill.turn = Math.min(100, pill.turn + 1);
-          pill.quality = qualityAtTurn(pill.turn);
-          pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
-          if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
-          pill.triggers.push('定息香生效：升 1 转，下一步炸炉率减半');
-        } else {
-          pill.triggers.push('定息香生效：下一步炸炉率减半');
-        }
+        pill.triggers.push('定息香生效：下一步炸炉率减半，下次成功额外 +1 转');
       }
       if (!opts.silentRender) playTone('hold');
       setTransientFeedback(
@@ -7867,14 +8050,17 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         ritualJustFilled ? 'good' : ''
       );
     } else if (outcome === 'damage') {
-      pill.safeStreak = 0;
-      pill.winStreak = 0;
-      pill.frostCoreStreak = 0;
+      if (!hasTool('broken_link')) {
+        pill.safeStreak = 0;
+        pill.quietLampStreak = 0;
+        pill.winStreak = 0;
+        pill.frostCoreStreak = 0;
+      }
       state.stats.damageCount = (state.stats.damageCount || 0) + 1;
       if (state.stats.damageCount >= 8) unlockMetaTool('reverse_fire');
       pill.damageStreak = (pill.damageStreak || 0) + 1;
-      if (!hasTool('broken_link') || pill.damageStreak >= 2) pill.successChain = 0;
-      if (hasTool('broken_link')) {
+      if (!hasTool('broken_link')) pill.successChain = 0;
+      else {
         pill.brokenLinkBoost = true;
         fired.push('broken_link');
       }
@@ -7892,34 +8078,27 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       pill.valueFactor *= retain;
       if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
       if (!protectedBy) {
-        pill.scars = Math.min(4, pill.scars + 1);
+        pill.scars = (pill.scars || 0) + 1;
         if (hasTool('repair')) { pill.repairSteps = 3; fired.push('repair'); }
         if (hasTool('reverse_fire')) {
           pill.pendingReverseFire = true;
           fired.push('reverse_fire');
-          if (Math.random() < 0.60) {
-            pill.turn = Math.min(100, pill.turn + 1);
-            pill.quality = qualityAtTurn(pill.turn);
-            pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
-            if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
-            pill.triggers.push('逆火符生效：立刻升 1 转');
-          }
         }
-        if (hasTool('crack_bowl')) { pill.yuanPool += Math.max(6, Math.round(preStepValue * 0.24)); fired.push('crack_bowl'); }
-        if (hasTool('scar_ruler')) { pill.yuanPool += Math.max(3 * pill.scars, Math.round(0.15 * pill.scars * preStepValue)); fired.push('scar_ruler'); }
+        if (hasTool('crack_bowl')) { pill.yuanPool += Math.max(6, Math.round(prePotency * 0.30)); fired.push('crack_bowl'); }
       }
-      if (hasTool('reverse_lamp')) {
-        pill.yuanPool += Math.round(preStepValue * rawExplode * 0.85);
+      if (hasTool('reverse_lamp') && rawExplode >= 0.35) {
+        pill.yuanPool += Math.round(prePotency * 1.0);
         fired.push('reverse_lamp');
       }
       if (!opts.silentRender) playTone('damage');
       triggerGuestBubble('damage');
       setTransientFeedback(
-        crackNoDrop ? `冰裂添纹(${pill.scars}) · 售价 +12%` : `丹体受损 · ${pill.turn} 转`,
+        crackNoDrop ? `冰裂添纹(${pill.scars}) · 售价提高 12%` : `丹体受损 · ${pill.turn} 转`,
         'bad'
       );
     } else if (outcome === 'quenched') {
       pill.safeStreak = 0;
+      pill.quietLampStreak = 0;
       pill.winStreak = 0;
       pill.frostCoreStreak = 0;
       pill.successChain = 0;
@@ -7931,10 +8110,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       pill.endReason = 'explode';
       const hasAshBox = hasTool('ash_box');
       const turnInheritRate = 0.20 + (hasAshBox ? 0.20 : 0);
-      const turnCarry = Math.min(hasAshBox ? 25 : 35, Math.floor((pill.turn || 1) * turnInheritRate));
+      const turnCarry = Math.min(35, Math.floor((pill.turn || 1) * turnInheritRate));
       state.ashTurnCarry = Math.max(state.ashTurnCarry || 0, turnCarry);
       if (hasTool('ash_box')) {
-        state.ashCarry = Math.max(state.ashCarry || 0, Math.min(15000, Math.round(pillPotency(pill) * 0.45)));
+        state.ashCarry = Math.max(state.ashCarry || 0, Math.round(pillPotency(pill) * 0.50));
         fired.push('ash_box');
       }
       state.stats.explosions++;
@@ -7961,14 +8140,11 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       if (isLastRushStep && hasTool('spark_seal')) {
         pill.sparkShield = true;
         fired.push('spark_seal');
-        pill.triggers.push('引灵印赋予余温护盾：下次有险催炼炸炉率减半');
+        pill.triggers.push('引灵印赋予余温护盾：下一步炸炉率减半');
       }
+      applyPulseRingCrossings();
       if (pill.value > pill.yuanHigh) {
         let yieldRate = rawExplode;
-        if (hasTool('pressure_plate')) { yieldRate *= 1.65; fired.push('pressure_plate'); }
-        if (hasTool('red_nail') && preStepValue >= 120) { yieldRate *= 1.75; fired.push('red_nail'); }
-        if (hasTool('fissure_cone') && preStepValue >= 180) { yieldRate *= 1.55; fired.push('fissure_cone'); }
-        if (hasTool('scorch_seal')) yieldRate *= 1 + 0.24 * Math.min(4, pill.scars);
         if (state.furnaceType === 'fierce') yieldRate *= 2;
         pill.yuanPool += pill.value * yieldRate;
         pill.yuanHigh = pill.value;
@@ -7976,44 +8152,51 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       while (Math.floor(pill.turn / 9) > pill.yuanNode) {
         const preNodeYuanPool = pill.yuanPool || 0;
         if (preNodeYuanPool >= 800) unlockMetaTool('risk_ruler');
-        const ruler = hasTool('risk_ruler') && pill.yuanNode >= 1 && pill.yuanPool >= 400;
-        if (ruler) pill.yuanPool *= 0.75;
         let nodeGain = Math.round(pill.yuanPool);
-        if (hasTool('steady_talisman')) {
-          const floorGain = 30 * (pill.yuanNode + 1) * (pill.yuanNode + 1);
-          if (nodeGain < floorGain) {
-            nodeGain = floorGain;
-            fired.push('steady_talisman');
-          }
-        }
-        if (hasTool('nine_fold_mirror') && (pill.scars || 0) === 0) {
-          nodeGain *= 2;
-          fired.push('nine_fold_mirror');
-          pill.triggers.push('九转镜生效：无伤跨节余火入药翻倍');
-        }
         pill.yuanBonus += nodeGain;
         stepNodeGain += nodeGain;
         pill.yuanPool = 0;
         pill.yuanNode++;
-        if (ruler) {
+        if (hasTool('steady_talisman')) {
+          pill.valueFactor *= 1.4;
+          pill.yuanBonus = Math.round((pill.yuanBonus || 0) * 1.4);
+          pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
+          pill.yuanHigh = Math.max(pill.yuanHigh, pill.value);
+          fired.push('steady_talisman');
+          pill.triggers.push('稳元符生效：跨过九转节点，药力 ×1.4');
+        }
+        if (hasTool('risk_ruler')) {
           pill.toolUses.ruler = (pill.toolUses.ruler || 0) + 1;
-          pill.turn = Math.min(100, pill.turn + 4);
+          pill.turn = Math.min(100, pill.turn + 3);
           pill.quality = qualityAtTurn(pill.turn);
+          pill.valueFactor *= 1.3;
+          pill.yuanBonus = Math.round((pill.yuanBonus || 0) * 1.3);
           pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
           if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
           pill.yuanHigh = Math.max(pill.yuanHigh, pill.value);
           fired.push('risk_ruler');
+          pill.triggers.push('归险尺生效：跨过九转节点，+3 转且药力 ×1.3');
         }
-        if (hasTool('nine_fold_mirror') && (pill.scars || 0) > 0) {
-          pill.turn = Math.min(100, pill.turn + 2);
-          pill.quality = qualityAtTurn(pill.turn);
-          pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
-          if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
-          pill.yuanHigh = Math.max(pill.yuanHigh, pill.value);
-          fired.push('nine_fold_mirror');
-          pill.triggers.push('九转镜生效：带伤跨节额外 +2 转');
+        if (hasTool('nine_fold_mirror')) {
+          if ((pill.scars || 0) === 0) {
+            pill.valueFactor *= 1.8;
+            pill.yuanBonus = Math.round((pill.yuanBonus || 0) * 1.8);
+            pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
+            pill.yuanHigh = Math.max(pill.yuanHigh, pill.value);
+            fired.push('nine_fold_mirror');
+            pill.triggers.push('九转镜生效：无伤跨节，药力 ×1.8');
+          } else {
+            pill.turn = Math.min(100, pill.turn + 3);
+            pill.quality = qualityAtTurn(pill.turn);
+            pill.value = calcBaseValue(pill.turn, pill.quality, pill.valueFactor, pill.tier, pill.proto, pill.refineCount || 0);
+            if (pill.craftKind) pill.name = Crafts.name({ craftKind: pill.craftKind, turn: pill.turn });
+            pill.yuanHigh = Math.max(pill.yuanHigh, pill.value);
+            fired.push('nine_fold_mirror');
+            pill.triggers.push('九转镜生效：带伤跨节额外 +3 转');
+          }
         }
       }
+      applyPulseRingCrossings();
     }
 
     state.lastTriggeredTools = [...new Set(fired)];
@@ -8086,34 +8269,39 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           if (tid === 'seal') return '改为受损';
           if (tid === 'phoenix') return '抵挡炸炉（药力88%）';
           if (tid === 'guard_casket') return '受损不退转';
-          if (tid === 'chain') return '+2转 · 药力+6%';
-          if (tid === 'fissure_cone') return fissureBonusPct > 0 ? `药力+${fissureBonusPct}%` : '+余火';
-          if (tid === 'still_incense') return matchedLine && matchedLine.includes('升 1 转') ? '+1转 · 下步险减半' : '下步险减半';
-          if (tid === 'reverse_fire') return matchedLine && matchedLine.includes('立刻') ? '立刻 +1转' : '额外 +2转';
+          if (tid === 'chain') return '+2转 · 药力×1.15';
+          if (tid === 'fissure_cone') return fissureBonusPct > 0 ? `药力×${(1 + fissureBonusPct / 100).toFixed(2)}` : '+药力';
+          if (tid === 'still_incense') return matchedLine && matchedLine.includes('炸炉率减半') ? '下步险减半·蓄+1转' : '额外 +1转';
+          if (tid === 'reverse_fire') return '额外 +3转';
           if (protectedBy && protectedBy.source === tid) return '抵挡炸炉';
-          if (tid === 'pressure_plate' || tid === 'red_nail' || tid === 'crack_bowl' || tid === 'scar_ruler' || tid === 'reverse_lamp') return '+余火';
-          if (tid === 'steady_talisman') return '余火保底';
-          if (tid === 'risk_ruler') return '+4转';
+          if (tid === 'red_nail' || tid === 'crack_bowl' || tid === 'reverse_lamp') return '+余火';
+          if (tid === 'scar_ruler') return '大成提升';
+          if (tid === 'pressure_plate') return '药力×1.25';
+          if (tid === 'slow_plate') return '维持×1.25';
+          if (tid === 'pulse_ring') return '十转×1.5';
+          if (tid === 'quiet_lamp') return '连稳×1.3';
+          if (tid === 'steady_talisman') return '跨节×1.4';
+          if (tid === 'risk_ruler') return '+3转 · ×1.3';
           if (tid === 'lucky' || tid === 'stone') return '吉运';
           if (tid === 'ward' || tid === 'repair') return '稳炉';
           if (tid === 'broken_link') return '续连';
-          if (tid === 'ignite_pearl') return '+7转';
+          if (tid === 'ignite_pearl') return '+8转 · ×2';
           if (tid === 'rite_censer') return '护炉符+1';
-          if (tid === 'rush_mirror') return '+余火';
+          if (tid === 'rush_mirror') return '冲刺×1.2';
           if (tid === 'forge_hammer') return '锻器稳火';
           if (tid === 'ember_scale') return '衡火蓄势';
-          if (tid === 'talisman_bell') return '符息降险';
-          if (tid === 'rush_anvil') return '+2转·药力+35%';
+          if (tid === 'talisman_bell') return '收丹×1.1/格';
+          if (tid === 'rush_anvil') return '+2转·×1.35';
           if (tid === 'spark_seal') return '引灵加转/护盾';
-          if (tid === 'yin_yang_fan') return '翻药性+15%';
-          if (tid === 'frost_core') return '寒髓+8%';
-          if (tid === 'blazing_core') return '炽阳爆发';
-          if (tid === 'nine_fold_mirror') return '九转镜';
-          if (tid === 'blood_jade') return '血玉压转暴涨';
+          if (tid === 'yin_yang_fan') return '翻药性×1.15';
+          if (tid === 'frost_core') return '寒髓×1.15';
+          if (tid === 'blazing_core') return '+1转·×1.5';
+          if (tid === 'nine_fold_mirror') return matchedLine && matchedLine.includes('带伤') ? '带伤+3转' : '无伤×1.8';
+          if (tid === 'blood_jade') return '血玉×2';
           if (tid === 'gamble_dice') return '险运骰';
-          if (tid === 'scar_blade') return '淬疤刀';
-          if (tid === 'spirit_mold') return '器灵+1';
-          if (tid === 'kiln_heart') return '镇器心';
+          if (tid === 'scar_blade') return '收丹×1.35/疤';
+          if (tid === 'spirit_mold') return '丹器大成';
+          if (tid === 'kiln_heart') return '收丹余火×1.5';
           if (tid === 'ash_box') return '留余火';
           if (tid === 'failed_contract') return '返还料本';
           if (matchedLine) {
@@ -8238,7 +8426,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (state.finished || !pill || pill.ended || pill.quenched || pill.ritualSafe > 0 || !canUseRitual()) return false;
     pill.ritualCharge = 0;
     state.seenRitualRush = true;
-    pill.ritualSafe = (state.upgrades.furnaceSpeed >= 1 ? 7 : 5) + (hasTool('rush_mirror') ? 1 : 0);
+    pill.ritualSafe = (state.upgrades.furnaceSpeed >= 1 ? 7 : 5) + (hasTool('rush_mirror') ? 2 : 0);
     pill.rushCount = (pill.rushCount || 0) + 1;
     state.rushCount = (state.rushCount || 0) + 1;
     if (state.tutorial.active) state.tutorial.p3Rushed = true;
@@ -8277,47 +8465,80 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
   function finalizePillForSale(pill) {
     const collectNotes = [];
+    const collectSteps = [];
+    const initialPotency = Math.round((pill.value || 0) + (pill.yuanBonus || 0));
+
+    // 第一步：先合并余火（镇器心 / 纳息珠）
+    if (hasTool('kiln_heart') && pill.craftKind && (pill.yuanPool || 0) > 0 && !pill.kilnHeartApplied) {
+      const gain = Math.round(pill.yuanPool * 1.5);
+      pill.value += gain;
+      pill.yuanPool = 0;
+      pill.kilnHeartApplied = true;
+      pill.kilnHeartForged = true;
+      collectNotes.push(`镇器心 +${gain}药力`);
+      collectSteps.push({ id: 'kiln_heart', name: '镇器心', mult: 1, add: gain, after: Math.round(pill.value + (pill.yuanBonus || 0)) });
+    }
+    let triggerBreathMult = false;
+    if (hasTool('breath_pearl') && !pill.breathPearlApplied) {
+      if ((pill.yuanPool || 0) > 0) {
+        const gain = Math.round(pill.yuanPool);
+        pill.value += gain;
+        pill.yuanPool = 0;
+        collectNotes.push(`纳息珠 +${gain}药力`);
+        collectSteps.push({ id: 'breath_pearl', name: '纳息珠', mult: 1, add: gain, after: Math.round(pill.value + (pill.yuanBonus || 0)) });
+      }
+      triggerBreathMult = true;
+    }
+
+    // 第二步：合并已入药的 yuanBonus 与 value 作为收丹乘区基数
+    let total = Math.round((pill.value || 0) + (pill.yuanBonus || 0));
+    const pushCollectMult = (id, name, mult) => {
+      total = Math.round(total * mult);
+      collectSteps.push({ id, name, mult, add: 0, after: total });
+    };
+
+    // 第三步：依次连乘收丹倍率法器
     if (hasTool('spirit_mold') && pill.craftKind && (pill.spiritMoldStacks || 0) >= 3 && !pill.spiritMoldApplied) {
-      pill.valueFactor *= 1.25;
-      pill.value = Math.round(pill.value * 1.25);
       pill.scars = Math.max(0, (pill.scars || 0) - 1);
+      pill.valueFactor *= 1.5;
       pill.spiritMoldApplied = true;
-      collectNotes.push('灵坯匣 药力+25% · 免1伤痕');
+      pushCollectMult('spirit_mold', '灵坯匣', 1.5);
+      collectNotes.push('灵坯匣 ×1.5 · 清1伤痕');
     }
     if (hasTool('scar_blade') && (pill.scars || 0) > 0 && !pill.scarBladeApplied) {
-      const layers = Math.min(4, pill.scars);
-      const mult = 1 + 0.18 * layers;
+      const mult = Math.pow(1.35, pill.scars);
       pill.valueFactor *= mult;
-      pill.value = Math.round(pill.value * mult);
       pill.scarBladeApplied = true;
-      state.nextScarBladePenalty = { layers, steps: 3 };
-      collectNotes.push(`淬疤刀 药力+${layers * 18}%`);
+      pushCollectMult('scar_blade', '淬疤刀', mult);
+      collectNotes.push(`淬疤刀 ×${mult.toFixed(2)}`);
     }
-    if (hasTool('kiln_heart') && pill.craftKind && (pill.turn || 1) >= 18 && (pill.yuanPool || 0) >= 300 && !pill.kilnHeartForged) {
-      const gain = Math.min(12000, Math.round(pill.yuanPool * 1.2));
-      pill.value += gain;
-      pill.yuanPool = 0;
-      pill.kilnHeartForged = true;
-      collectNotes.push(`镇器心 +${gain}药力 · 售价+25%`);
+    pill.ritualCharge = Math.min(getRitualChargeMax(state), Math.max(0, pill.ritualCharge || 0));
+    if (hasTool('talisman_bell') && pill.ritualCharge > 0 && !pill.talismanBellApplied) {
+      const mult = Math.pow(1.1, pill.ritualCharge);
+      pill.valueFactor *= mult;
+      pill.talismanBellApplied = true;
+      pushCollectMult('talisman_bell', '符息铃', mult);
+      collectNotes.push(`符息铃 ×${mult.toFixed(2)}`);
     }
-    if (hasTool('breath_pearl') && pill.yuanPool > 0) {
-      const gain = Math.min(600, Math.max(10, Math.round(pill.yuanPool * 0.4)));
-      pill.value += gain;
-      pill.yuanPool = 0;
-      collectNotes.push(`纳息珠 +${gain}药力`);
+    if (triggerBreathMult) {
+      pill.valueFactor *= 1.2;
+      pill.breathPearlApplied = true;
+      pushCollectMult('breath_pearl', '纳息珠', 1.2);
+      collectNotes.push('纳息珠 ×1.2');
     }
-    if (hasTool('pattern_tray') && pill.scars > 0 && !pill.patternTrayGranted) {
+
+    if (hasTool('pattern_tray') && (pill.scars || 0) > 0 && !pill.patternTrayGranted) {
       state.nextRiskBuffer = 3;
       pill.patternTrayGranted = true;
       collectNotes.push('回纹托 · 下炉3步免炸');
     }
-    pill.ritualCharge = Math.min(getRitualChargeMax(state), Math.max(0, pill.ritualCharge || 0));
     pill.ended = true;
     pill.endReason = 'collected';
-    pill.grossValue = Math.round(pill.value + (pill.yuanBonus || 0));
+    pill.grossValue = Math.max(1, total);
+    pill.collectSteps = collectSteps;
+    pill.collectBaseValue = initialPotency;
     pill.collectedDay = state.day;
-    pill.scented = hasTool('consign_plate');
-    if (pill.scented) collectNotes.push('藏香牌留香');
+    pill.scented = false;
     pill.rackBidMult = 1;
     return collectNotes;
   }
@@ -8366,7 +8587,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       clearTimeout(feedbackTimer);
       state.lastFeedback = { text: '', tone: '', until: 0 };
     } else if (isFinalQualified(pill)) {
-      setTransientFeedback('长生仙丹已成！可提前献丹通关', 'good');
+      setTransientFeedback('长生仙丹已成！可提前献丹交旨', 'good');
     } else {
       const noteSuffix = collectNotes.length > 0 ? ` · ${collectNotes.join(' · ')}` : '';
       setTransientFeedback(`已收丹上架${noteSuffix}`, 'good');
@@ -8379,6 +8600,16 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       window.SpotJuice.onCollect({
         fromRect,
         highlightCounter: !!(state.tutorial?.active && state.tutorial.step === '1D') || matchedCounter
+      });
+    }
+    if (pill.collectSteps && pill.collectSteps.length > 0 && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.playMultiplierCascade === 'function') {
+      window.SpotJuice.playMultiplierCascade({
+        anchorEl: fromEl,
+        baseValue: pill.collectBaseValue,
+        steps: pill.collectSteps,
+        finalValue: pill.grossValue,
+        unit: '药力',
+        kind: 'collect'
       });
     }
     playTone(isFinalQualified(pill) ? 'immortal_pill' : 'collect');
@@ -8437,9 +8668,12 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     pill.ritualSafe = 0;
     pill.safeBuffer = 0;
     pill.stillDamp = !!pill.stillDamp;
+    pill.stillTurnBonus = !!pill.stillTurnBonus;
     pill.pendingReverseFire = !!pill.pendingReverseFire;
     pill.brokenLinkBoost = !!pill.brokenLinkBoost;
     pill.emberScaleStacks = Number.isFinite(pill.emberScaleStacks) ? pill.emberScaleStacks : 0;
+    pill.pulseTenNode = Number.isFinite(pill.pulseTenNode) ? pill.pulseTenNode : Math.floor((pill.turn || 1) / 10);
+    pill.quietLampStreak = Number.isFinite(pill.quietLampStreak) ? pill.quietLampStreak : 0;
     pill.yinYangFlipped = !!pill.yinYangFlipped;
     pill.frostCoreStreak = Number.isFinite(pill.frostCoreStreak) ? pill.frostCoreStreak : 0;
     pill.frostCoreCount = Number.isFinite(pill.frostCoreCount) ? pill.frostCoreCount : 0;
@@ -8483,7 +8717,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   function effectiveCustomerMinTurn(cust) {
     const base = cust?.minTurn || 1;
     if (cust && cust.kind === 'demand' && hasTool('guest_ledger')) {
-      return Math.max(1, base - 2);
+      return Math.max(1, base - 3);
     }
     return base;
   }
@@ -8665,7 +8899,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const rankMult = clampExamRank(state?.examRank || 0) >= 7 ? 1.15 : 1;
     let price = Math.max(100, Math.round((base * escalation * discountMult * rankMult) / 100) * 100);
     if (state && hasTool('abacus_jade')) {
-      price = Math.max(1, Math.floor(price * 0.88));
+      price = Math.max(1, Math.floor(price * 0.70));
     }
     return price;
   }
@@ -8693,7 +8927,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
   }
 
   function hasGuestLedgerFreeReroll() {
-    return !!(state && hasTool('guest_ledger') && state.guestLedgerRerollDay !== state.day);
+    return false;
   }
 
   function canRerollToolShop() {
@@ -8734,7 +8968,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     const cost = getShopRerollCost(cust);
     if (cost > 0 && state.coins < cost) {
       playTone('ui_deny');
-      showToast(`铜钱不足，重随需 ${cost} 文`);
+      showToast(`铜钱不足，换货需 ${cost} 文`);
       return false;
     }
     const usedLedgerFree = cost === 0 && hasGuestLedgerFreeReroll();
@@ -8755,7 +8989,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     cust.shopPicks = nextPicks.map(t => t.id);
     if (modal && modal.type === 'tool-shop') modal.pendingReplaceTool = null;
     playTone('paper');
-    showToast(cost === 0 ? '已免费重随法器货单' : `花费 ${cost} 文重随法器货单`);
+    showToast(cost === 0 ? '已免费更换法器货单' : `花费 ${cost} 文更换法器货单`);
     saveState();
     render();
     renderModal();
@@ -8941,48 +9175,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       state.milestoneArcs[cust.arcId][stgKey] = 'done';
     }
 
-    const price = pillMarketQuote(pill, cust);
+    const quoteBreakdown = pillMarketQuoteBreakdown(pill, cust);
+    const price = quoteBreakdown.total;
     const saleBonusTools = getSaleBonusToolNames(pill, cust);
-    if (pill.scented && pill.collectedDay < state.day) state.scentSaleDay = state.day;
-    if (hasTool('material_pouch')) {
-      if (state.materialDiscountDay !== state.day) {
-        state.materialDiscountDay = state.day;
-        state.materialDiscountCount = 0;
-      }
-      if ((state.materialDiscountCount || 0) < 2) {
-        state.regularDiscountCharges = Math.min(2, (state.regularDiscountCharges || 0) + 1);
-        state.regularDiscount = 15;
-        state.materialDiscountCount++;
-      }
-      state.pouchRiskStacks = Math.min(5, (state.pouchRiskStacks || 0) + 1);
-    }
     if (hasTool('stock_talisman')) {
-      if (state.heavyDiscountDay !== state.day) {
-        state.heavyDiscountDay = state.day;
-        state.heavyDiscountCount = 0;
-      }
-      if ((state.heavyDiscountCount || 0) < 2) {
-        state.heavyDiscountCharges = Math.min(2, (state.heavyDiscountCharges || 0) + 1);
-        state.heavyDiscount = 25;
-        state.heavyDiscountCount++;
-      }
-      state.talismanPotencyStacks = Math.min(5, (state.talismanPotencyStacks || 0) + 1);
-    }
-    if (hasTool('market_tag')) {
-      state.marketTagSales = Math.min(6, (state.marketTagSales || 0) + 1);
-    }
-    if (hasTool('client_contract') && cust.nature && cust.nature === pill.nature) {
-      state.clientContractStacks = Math.min(4, (state.clientContractStacks || 0) + 1);
+      state.talismanPotencyStacks = (state.talismanPotencyStacks || 0) + 1;
     }
     let repGain = (cust.kind === 'milestone' || cust.kind === 'rich') ? 1 : 0;
-    if (hasTool('gold_plaque') && (pill.turn || 1) >= 18 && state.goldPlaqueRepDay !== state.day) {
-      state.goldPlaqueRepDay = state.day;
-      repGain += 1;
-    }
-    if (hasTool('vip_token') && state.vipTokenRepDay !== state.day && (((cust.nature === 'warm' || cust.nature === 'cool') && pill.nature === cust.nature) || Boolean(cust.isCraftBuyer && pill.craftKind))) {
-      state.vipTokenRepDay = state.day;
-      repGain += 1;
-    }
     if (repGain > 0) state.rep = Math.min(10, state.rep + repGain);
     if (state.rep >= 6) unlockMetaTool('gold_plaque');
     if (state.market?.match?.(pill)) {
@@ -9054,6 +9253,16 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       focusedGuestId = null;
     }
     render();
+    if (quoteBreakdown.steps.length > 0 && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.playMultiplierCascade === 'function') {
+      window.SpotJuice.playMultiplierCascade({
+        anchorEl: custEl,
+        baseValue: quoteBreakdown.baseValue,
+        steps: quoteBreakdown.steps,
+        finalValue: price,
+        unit: '钱',
+        kind: 'sale'
+      });
+    }
     if (isFirstEverSale && typeof window !== 'undefined' && window.SpotJuice && typeof window.SpotJuice.showRentGapBar === 'function') {
       window.SpotJuice.showRentGapBar({
         prevCoins: prevCoinsBeforeSale,
@@ -9522,19 +9731,6 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     state.market = (state.tomorrowMarket && MARKETS.find(m => m.id === state.tomorrowMarket.id)) || createDailyMarket(state.day, false);
     state.tomorrowMarket = state.day < 21 ? createDailyMarket(state.day + 1, false) : null;
     let sealLedgerNotice = '';
-    const highTurnRack = (state.rack || []).filter(p => p && (p.turn || 1) >= 18);
-    if (hasTool('seal_ledger') && highTurnRack.length > 0) {
-      const teaFee = Math.min(1200, highTurnRack.length * 300);
-      receiveOtherIncome(teaFee);
-      let repMsg = '';
-      if (state.sealLedgerRepDay !== state.day) {
-        state.sealLedgerRepDay = state.day;
-        state.rep = Math.min(10, state.rep + 1);
-        if (state.rep >= 6) unlockMetaTool('gold_plaque');
-        repMsg = '，名望 +1';
-      }
-      sealLedgerNotice = `镇店账展柜茶水费 +${teaFee} 文${repMsg}`;
-    }
     state.customers = createDailyCustomers(state.day, state.rep, state.market, state.upgrades.plaque, false, {
       milestoneArcs: state.milestoneArcs,
       treasureSeenDay: state.treasureSeenDay,
@@ -9765,31 +9961,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
   const TOOL_ICON_ALIAS = {
     material_pouch: 'surplus-pouch',
-    consign_plate: 'consignment-plaque',
-    rite_censer: 'still_incense',
-    rush_mirror: 'ignite_pearl',
-    forge_hammer: 'craft_mold',
-    ember_scale: 'slow_plate',
-    market_bell: 'lucky',
-    gold_plaque: 'market_tag',
-    guest_ledger: 'client_contract',
-    cellar_jar: 'crack_bowl',
-    talisman_bell: 'steady_talisman',
-    rush_anvil: 'hearth_pin',
-    spark_seal: 'seal',
-    yin_yang_fan: 'chain',
-    frost_core: 'quiet_lamp',
-    blazing_core: 'red_nail',
-    nine_fold_mirror: 'pulse_ring',
-    blood_jade: 'pressure_plate',
-    gamble_dice: 'reverse_fire',
-    scar_blade: 'fissure_cone',
-    spirit_mold: 'guard_casket',
-    kiln_heart: 'breath_pearl',
-    broker_scale: 'material_scale',
-    abacus_jade: 'medicine_seal',
-    vip_token: 'consign_plate',
-    seal_ledger: 'ash_contract'
+    consign_plate: 'consignment-plaque'
   };
 
   function toolImagePath(id) {
@@ -10251,7 +10423,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         : `考级·${activeExamRank}阶`;
     const ruleBadgeTitle = [
       activeFurnaceDef ? `${activeFurnaceDef.name}｜利：${activeFurnaceDef.pros}｜弊：${activeFurnaceDef.cons}` : '',
-      activeExamRank > 0 ? `${activeExamRank}阶 ${getExamRankDef(activeExamRank).name}（点击查看本局规则）` : ''
+      activeExamRank > 0 ? `${activeExamRank}阶 ${getExamRankDef(activeExamRank).name}（点击查看本轮考规）` : ''
     ].filter(Boolean).join('\n');
 
     topbar.innerHTML = `
@@ -10418,29 +10590,18 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
   function toolLiveStatus(tid, pill = state.furnace) {
     if (tid === 'material_pouch') {
-      const parts = [];
-      if (state.pouchRiskStacks) parts.push(`炸炉降幅 ${state.pouchRiskStacks}/5 层`);
-      const charges = state.regularDiscountCharges || 0;
-      parts.push(`常规主引减免券 ${charges}/2`);
-      return parts.join(' · ');
+      return '购买主引、灵材与丹器坯料一律半价';
+    }
+    if (tid === 'material_scale') {
+      return state.firstFurnaceFreeDay === state.day ? '今日首次免费开炉已用' : '今日首次开炉免收投料费用';
     }
     if (tid === 'stock_talisman') {
-      const parts = [];
-      if (state.talismanPotencyStacks) parts.push(`药力加成 ${state.talismanPotencyStacks}/5 层`);
-      const charges = state.heavyDiscountCharges || 0;
-      parts.push(`灵材减免券 ${charges}/2`);
-      return parts.join(' · ');
-    }
-    if (tid === 'client_contract' && state.clientContractStacks) {
-      return `已叠 ${state.clientContractStacks}/4 层（整局炸炉率降低，装备期间生效）`;
-    }
-    if (tid === 'market_tag' && (state.marketTagSales || 0) > 0) {
-      return `已累计售丹 ${state.marketTagSales}/6 笔${state.marketTagSales >= 6 ? '（催炼 +6 已生效）' : ''}`;
+      const stacks = state.talismanPotencyStacks || 0;
+      const mult = Math.pow(1.10, stacks);
+      return stacks > 0 ? `已成交 ${stacks} 笔 · 炼丹药力 ×${mult.toFixed(2)}` : '每卖成 1 枚丹药，本轮炼丹药力永久 ×1.1';
     }
     if (tid === 'consign_plate') {
-      if (state.scentSaleDay === state.day) return '今日首枚隔夜留香 +25% 已用';
-      const hasOvernightScent = (state.rack || []).some(p => p && p.scented && p.collectedDay < state.day);
-      return hasOvernightScent ? '展架有隔夜留香丹 · 售出享 +25%' : '今日首枚隔夜留香 +25% 待用';
+      return '卖给豪客时售价 ×1.8';
     }
     if (tid === 'pattern_tray') {
       if (pill && !pill.ended && (pill.safeBuffer || 0) > 0) return `护炉免炸生效中 · 剩 ${pill.safeBuffer} 步`;
@@ -10459,74 +10620,84 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       }
       if (tid === 'hearth_pin') {
         const left = Math.max(0, 5 - (pill.refineCount || 0));
-        return left > 0 ? `强稳火（-40%）剩 ${left} 步，之后常驻 -15%` : '常驻稳火中 · 炸炉率 -15%';
+        return left > 0 ? `炸炉率减半剩 ${left} 步` : '本炉前 5 步减半已用完';
       }
       if (tid === 'pulse_ring') {
-        return (pill.turn || 1) < 20 ? '20 转前强稳火 · 炸炉率 -40%（之后常驻 -16%）' : '常驻稳火中 · 炸炉率 -16%';
+        return `已跨过 ${(pill.pulseTenNode || 0) * 10} 转节点 · 每跨 10 转药力 ×1.5`;
+      }
+      if (tid === 'quiet_lamp') {
+        return `连稳 ${pill.quietLampStreak || 0}/3 步 · 满 3 步药力 ×1.3`;
       }
       if (tid === 'repair' && (pill.repairSteps || 0) > 0) return `护炉生效中 · 剩 ${pill.repairSteps} 步`;
       if (tid === 'chain') {
-        return (pill.successChain || 0) % 2 === 1 ? '已连成 1 次 · 下次成功/大成额外 +2转、药力+6%' : '连成 0/2（需连续两次成功或大成）';
+        return (pill.successChain || 0) % 2 === 1 ? '已连成 1 次 · 下次成功/大成额外 +2转、药力×1.15' : '连成 0/2（需连续两次成功或大成）';
       }
-      if (tid === 'still_incense' && pill.stillDamp) return '已蓄势 · 下次有险催炼炸炉率减半';
-      if (tid === 'reverse_fire' && pill.pendingReverseFire) return '已蓄势 · 下次成功或大成额外 +2 转';
-      if (tid === 'broken_link' && pill.brokenLinkBoost) return '已蓄势 · 下一步催炼更容易成功 (+10)';
+      if (tid === 'still_incense' && (pill.stillDamp || pill.stillTurnBonus)) {
+        if (pill.stillDamp && pill.stillTurnBonus) return '已蓄势 · 下一步炸炉率减半，下次成功额外 +1 转';
+        return pill.stillDamp ? '已蓄势 · 下一步炸炉率减半' : '已蓄势 · 下次成功额外 +1 转';
+      }
+      if (tid === 'reverse_fire' && pill.pendingReverseFire) return '已蓄势 · 下次成功或大成额外 +3 转';
+      if (tid === 'broken_link' && pill.brokenLinkBoost) return '已蓄势 · 下一步成功权重 +16';
       if (tid === 'scorch_seal' && (pill.scars || 0) > 0) {
-        const s = Math.min(4, pill.scars);
-        return `伤痕 ${s}/4 层 · 余火+${s * 24}% · 炸炉率-${s * 9}%`;
+        const s = pill.scars;
+        const pct = Math.round((1 - Math.pow(0.88, s)) * 100);
+        return `伤痕 ${s} 层 · 炸炉率-${pct}%`;
+      }
+      if (tid === 'scar_ruler' && (pill.scars || 0) > 0) {
+        return `伤痕 ${pill.scars} 层 · 大成权重 +${pill.scars * 6}`;
       }
       if (tid === 'fissure_cone') {
         const p = computeProbs(pill);
         const pct = p.available && !p.safeRun ? Math.round((p.risk.explode || 0) * 100) : 0;
         return pct > 0
-          ? `下次有险成功/大成药力 +${pct}%（不限次数）`
-          : '免炸中不加药力，有炸炉风险时按炸炉率等比加药力';
+          ? `下次有炸炉风险时成功或大成药力 ×${(1 + pct / 100).toFixed(2)}`
+          : '有炸炉风险时按当前炸炉率放大药力';
       }
       if (tid === 'risk_ruler') {
         const count = used.ruler || 0;
-        return `${pill.yuanNode >= 1 && (pill.yuanPool || 0) >= 400 ? '余火已满 400，跨节即发 +4 转' : '18 转起跨节且余火满 400 触发'}${count > 0 ? `（本炉已发 ${count} 次）` : ''}`;
+        return `每次跨过九转节点 +3 转且药力 ×1.3${count > 0 ? `（本炉已发 ${count} 次）` : ''}`;
       }
       if (tid === 'ignite_pearl') {
         const count = used.ignite || 0;
-        return `${canUseRitual() && !pill.ritualSafe && pill.turn >= 9 ? '护炉符满 · 可燃符赌炼（成功/大成 +7 转）' : '9 转后满符且炸炉率满 30% 可燃符赌炼'}${count > 0 ? `（本炉已发 ${count} 次）` : ''}`;
+        return `${canUseRitual() && !pill.ritualSafe ? '护炉符满 · 可燃符赌炼（成功/大成 +8 转且 ×2）' : '护炉符满时可燃符赌炼'}${count > 0 ? `（本炉已发 ${count} 次）` : ''}`;
       }
       if (tid === 'ember_scale' && (pill.emberScaleStacks || 0) > 0) {
-        const s = Math.min(2, pill.emberScaleStacks);
-        return `已蓄势 ${s}/2 层（下次成功/大成药力 +${s * 22}%）`;
+        const s = pill.emberScaleStacks;
+        return `已蓄势 ${s} 层（下次成功/大成药力 ×${Math.pow(1.3, s).toFixed(2)}）`;
       }
       if (tid === 'talisman_bell' && (pill.ritualCharge || 0) > 0) {
         const rMax = getRitualChargeMax(state);
         const c = Math.min(rMax, pill.ritualCharge);
-        return `护炉符 ${c}/${rMax} 格 · 炸炉率 -${c * 2}%`;
+        return `护炉符 ${c}/${rMax} 格 · 收丹药力 ×${Math.pow(1.1, c).toFixed(2)}`;
       }
-      if (tid === 'spark_seal' && pill.sparkShield) return '余温护盾就绪 · 下次有险催炼炸炉率减半';
+      if (tid === 'spark_seal' && pill.sparkShield) return '余温护盾就绪 · 下一步炸炉率减半';
       if (tid === 'yin_yang_fan') {
         if (pill.yinYangFlipped) return '本炉已翻药性（限 1 次）';
-        if (pill.nature === 'warm' || pill.nature === 'cool') return '可手动翻转药性并提药力 +15%';
+        if (pill.nature === 'warm' || pill.nature === 'cool') return '可手动翻转药性并使药力 ×1.15';
         return '平性丹不可翻转';
       }
       if (tid === 'frost_core' && pill.nature === 'cool') {
-        return `已触发 ${pill.frostCoreCount || 0}/5 次 · 连稳 ${pill.frostCoreStreak || 0}/2 步`;
+        return `已触发 ${pill.frostCoreCount || 0} 次 · 连稳 ${pill.frostCoreStreak || 0}/2 步`;
       }
       if (tid === 'spirit_mold' && pill.craftKind) {
-        return `器灵 ${pill.spiritMoldStacks || 0}/4 层${(pill.spiritMoldStacks || 0) >= 3 ? '（收丹药力+25%·免1伤痕）' : ''}`;
+        return `本炉丹器大成 ${Math.min(3, pill.spiritMoldStacks || 0)}/3 次${(pill.spiritMoldStacks || 0) >= 3 ? '（收丹药力×1.5·清1伤痕）' : ''}`;
       }
     }
     if (tid === 'broker_scale' && state.tomorrowMarket) {
-      return `明日预告：${state.tomorrowMarket.text}`;
+      return `明日预告：${state.tomorrowMarket.text} · 顺行情售价 ×1.6`;
     }
     if (tid === 'vip_token') {
-      return state.vipTokenRepDay === state.day ? '每日多 1 豪客（+15%）· 今日额外名望已领' : '每日多 1 豪客（+15%）· 热/寒/丹器成交 +1 名望待领';
+      return '每日额外多来 1 位豪客';
     }
     if (tid === 'seal_ledger') {
-      const cnt = (state.rack || []).filter(p => p && (p.turn || 1) >= 18).length;
-      return `展架 18 转+ 共 ${cnt} 枚 · 切日茶水费 ${Math.min(1200, cnt * 300)} 文`;
+      const cnt = (state.rack || []).length;
+      return `展架现存 ${cnt} 枚丹药 · 售丹每留存 1 枚售价 ×1.2`;
     }
     if (tid === 'gold_plaque') {
-      return state.goldPlaqueRepDay === state.day ? '今日 18 转+ 额外名望已领' : '今日首笔 18 转+ 成交额外 +1 名望待领';
+      return '名望带来的售丹倍率增幅翻倍';
     }
     if (tid === 'guest_ledger') {
-      return state.guestLedgerRerollDay === state.day ? '普通客门槛 -2 转 · 今日免费刷新已用' : '普通客门槛 -2 转 · 今日免费刷新货单待用';
+      return '前堂普通客最低转数要求 -3 转';
     }
     return '';
   }
@@ -10535,73 +10706,59 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (pill && !pill.ended) {
       const used = pill.toolUses || {};
       if (tid === 'seal' || tid === 'phoenix' || tid === 'guard_casket') return Math.max(0, 2 - (used[tid] || 0));
-      if (tid === 'hearth_pin') return (pill.refineCount || 0) < 5 ? (5 - (pill.refineCount || 0)) : '-15%';
-      if (tid === 'pulse_ring') return (pill.turn || 1) < 20 ? '-40%' : '-16%';
+      if (tid === 'hearth_pin') return (pill.refineCount || 0) < 5 ? (5 - (pill.refineCount || 0)) : null;
+      if (tid === 'quiet_lamp') return `${pill.quietLampStreak || 0}/3`;
       if (tid === 'repair') return Math.max(0, pill.repairSteps || 0);
       if (tid === 'chain' && (pill.successChain || 0) % 2 === 1) return '1/2';
-      if (tid === 'still_incense' && pill.stillDamp) return '蓄';
+      if (tid === 'still_incense' && (pill.stillDamp || pill.stillTurnBonus)) return '蓄';
       if (tid === 'reverse_fire' && pill.pendingReverseFire) return '蓄';
       if (tid === 'broken_link' && pill.brokenLinkBoost) return '蓄';
-      if (tid === 'scorch_seal' && (pill.scars || 0) > 0) return `${Math.min(4, pill.scars)}/4`;
+      if (tid === 'scorch_seal' && (pill.scars || 0) > 0) return `${pill.scars}`;
+      if (tid === 'scar_ruler' && (pill.scars || 0) > 0) return `${pill.scars}`;
       if (tid === 'fissure_cone') {
         const p = computeProbs(pill);
         const pct = p.available && !p.safeRun ? Math.round((p.risk.explode || 0) * 100) : 0;
-        return pct > 0 ? `+${pct}%` : null;
+        return pct > 0 ? `×${(1 + pct / 100).toFixed(2)}` : null;
       }
-      if (tid === 'risk_ruler' && pill.yuanNode >= 1 && (pill.yuanPool || 0) >= 400) return '就绪';
-      if (tid === 'ignite_pearl' && canUseRitual() && !pill.ritualSafe && pill.turn >= 9) return '赌';
+      if (tid === 'ignite_pearl' && canUseRitual() && !pill.ritualSafe) return '赌';
       if (tid === 'pattern_tray' && (pill.safeBuffer || 0) > 0) return pill.safeBuffer;
-      if (tid === 'ember_scale' && (pill.emberScaleStacks || 0) > 0) return `${Math.min(2, pill.emberScaleStacks)}/2`;
-      if (tid === 'talisman_bell' && (pill.ritualCharge || 0) > 0) return `-${Math.min(getRitualChargeMax(state), pill.ritualCharge) * 2}%`;
+      if (tid === 'ember_scale' && (pill.emberScaleStacks || 0) > 0) return `${pill.emberScaleStacks}`;
+      if (tid === 'talisman_bell' && (pill.ritualCharge || 0) > 0) return `×${Math.pow(1.1, Math.min(getRitualChargeMax(state), pill.ritualCharge)).toFixed(1)}`;
       if (tid === 'spark_seal' && pill.sparkShield) return '盾';
       if (tid === 'yin_yang_fan' && !pill.yinYangFlipped && (pill.nature === 'warm' || pill.nature === 'cool')) return '翻';
-      if (tid === 'frost_core' && pill.nature === 'cool') return `${pill.frostCoreCount || 0}/5`;
-      if (tid === 'spirit_mold' && pill.craftKind && (pill.spiritMoldStacks || 0) > 0) return `${pill.spiritMoldStacks}/4`;
+      if (tid === 'frost_core' && pill.nature === 'cool') return `${pill.frostCoreCount || 0}`;
+      if (tid === 'spirit_mold' && pill.craftKind && (pill.spiritMoldStacks || 0) > 0) return `${Math.min(3, pill.spiritMoldStacks || 0)}/3`;
     }
-    if (tid === 'guest_ledger' && state.guestLedgerRerollDay !== state.day) return '免';
-    if (tid === 'gold_plaque' && state.goldPlaqueRepDay !== state.day) return '望';
+    if (tid === 'material_scale' && state.firstFurnaceFreeDay !== state.day) return '免';
     if (tid === 'pattern_tray' && (state.nextRiskBuffer || 0) > 0) return '护';
     if (tid === 'ash_box' && ((state.ashCarry || 0) > 0 || state.ashTurnCarry)) return '蓄';
-    if (tid === 'consign_plate' && state.scentSaleDay !== state.day && (state.rack || []).some(p => p && p.scented && p.collectedDay < state.day)) return '香';
-    if (tid === 'material_pouch') {
-      if ((state.pouchRiskStacks || 0) > 0) return `${state.pouchRiskStacks}/5`;
-      if ((state.regularDiscountCharges || 0) > 0) return `券${state.regularDiscountCharges}`;
-    }
-    if (tid === 'stock_talisman') {
-      if ((state.talismanPotencyStacks || 0) > 0) return `${state.talismanPotencyStacks}/5`;
-      if ((state.heavyDiscountCharges || 0) > 0) return `券${state.heavyDiscountCharges}`;
-    }
-    if (tid === 'client_contract' && (state.clientContractStacks || 0) > 0) return `${state.clientContractStacks}/4`;
-    if (tid === 'market_tag' && (state.marketTagSales || 0) > 0) return state.marketTagSales >= 6 ? '+6' : `${state.marketTagSales}/6`;
+    if (tid === 'stock_talisman' && (state.talismanPotencyStacks || 0) > 0) return `${state.talismanPotencyStacks}`;
     return null;
   }
 
   function isToolReady(tid, pill = state.furnace) {
     if (pill && !pill.ended) {
-      const used = pill.toolUses || {};
       if (tid === 'chain' && (pill.successChain || 0) % 2 === 1) return true;
-      if (tid === 'still_incense' && pill.stillDamp) return true;
+      if (tid === 'still_incense' && (pill.stillDamp || pill.stillTurnBonus)) return true;
       if (tid === 'reverse_fire' && pill.pendingReverseFire) return true;
       if (tid === 'broken_link' && pill.brokenLinkBoost) return true;
       if (tid === 'repair' && (pill.repairSteps || 0) > 0) return true;
       if (tid === 'scorch_seal' && (pill.scars || 0) > 0) return true;
+      if (tid === 'scar_ruler' && (pill.scars || 0) > 0) return true;
       if (tid === 'fissure_cone') {
         const p = computeProbs(pill);
         if (p.available && !p.safeRun && (p.risk.explode || 0) > 0) return true;
       }
-      if (tid === 'risk_ruler' && pill.yuanNode >= 1 && (pill.yuanPool || 0) >= 400) return true;
-      if (tid === 'ignite_pearl' && canUseRitual() && !pill.ritualSafe && pill.turn >= 9) return true;
+      if (tid === 'ignite_pearl' && canUseRitual() && !pill.ritualSafe) return true;
       if (tid === 'pattern_tray' && (pill.safeBuffer || 0) > 0) return true;
       if (tid === 'ember_scale' && (pill.emberScaleStacks || 0) > 0) return true;
       if (tid === 'spark_seal' && pill.sparkShield) return true;
       if (tid === 'yin_yang_fan' && !pill.yinYangFlipped && (pill.nature === 'warm' || pill.nature === 'cool')) return true;
       if (tid === 'spirit_mold' && pill.craftKind && (pill.spiritMoldStacks || 0) >= 3) return true;
     }
-    if (tid === 'guest_ledger' && state.guestLedgerRerollDay !== state.day) return true;
+    if (tid === 'material_scale' && state.firstFurnaceFreeDay !== state.day) return true;
     if (tid === 'pattern_tray' && (state.nextRiskBuffer || 0) > 0) return true;
     if (tid === 'ash_box' && ((state.ashCarry || 0) > 0 || state.ashTurnCarry)) return true;
-    if (tid === 'consign_plate' && state.scentSaleDay !== state.day && (state.rack || []).some(p => p && p.scented && p.collectedDay < state.day)) return true;
-    if (tid === 'market_tag' && (state.marketTagSales || 0) >= 6) return true;
     return false;
   }
 
@@ -10854,7 +11011,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
             ${state.tutorial.step === '1C' && potency >= 60 ? '<div class="fs-tut-overheat-note" id="fsTutOverheatNote">现下可收；再催价更高，但怕过火</div>' : ''}
           `;
         })() : ''}
-        ${pillIsFinal ? '<div class="fs-final-ready-line">长生仙丹已达标！收丹后即可献丹通关</div>' : ''}
+        ${pillIsFinal ? '<div class="fs-final-ready-line">长生仙丹已达标！收丹后即可献丹交旨</div>' : ''}
 
         ${matchedCustomers.length > 0 && bestCust ? `
           <div class="fs-match-chip fs-num" title="当前炉内丹药已满足来客要求">
@@ -11020,13 +11177,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         ${activeTab === 'craft' ? '<div class="fs-stock-market-note">丹器可交 [收丹器] 掌柜、任意丹或高转客求</div>' : ''}
         ${(() => {
           const discHints = [];
-          if (hasTool('material_scale')) discHints.push('工料秤 75折');
-          if (activeTab === 'pill' && tierForPrimer === 'regular' && (state.regularDiscount || 0) > 0) {
-            discHints.push(`余料囊 -${state.regularDiscount}钱（余${state.regularDiscountCharges || 1}次）`);
-          }
-          if (activeTab === 'pill' && tierForPrimer === 'heavy' && (state.heavyDiscount || 0) > 0) {
-            discHints.push(`进货符 -${state.heavyDiscount}钱（余${state.heavyDiscountCharges || 1}次）`);
-          }
+          if (isFirstFurnaceFreeToday()) discHints.push('工料秤 · 今日首炉免费');
+          if (hasTool('material_pouch')) discHints.push('余料囊 半价');
           return discHints.length > 0 ? `<div class="fs-stock-market-note fs-num">法器折抵：${esc(discHints.join(' · '))}</div>` : '';
         })()}
         <div class="fs-herb-grid">
@@ -11105,7 +11257,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               <strong>长生仙丹出炉 · ${lastCollectedFinalBanner.turn}转</strong>
               <small>药力 ${lastCollectedFinalBanner.potency}，已满足终考门槛</small>
             </div>
-            ${anyFinalIdx >= 0 ? `<button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmit">${state.day < 21 ? '提前献丹通关' : '献丹通关'}</button>` : ''}
+            ${anyFinalIdx >= 0 ? `<button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmit">${state.day < 21 ? '提前献丹交旨' : '献丹交旨'}</button>` : ''}
           </div>
         ` : ''}
         ${productItems.length === 0 ? `
@@ -11137,7 +11289,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               </div>
               ${isFinalQualified(selItem) ? `
                 <div class="fs-match-line">长生仙丹 · 已护持（防误卖）</div>
-                <button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmitCard" style="width:100%;">${state.day < 21 ? '提前献丹通关' : '献丹通关'}</button>
+                <button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmitCard" style="width:100%;">${state.day < 21 ? '提前献丹交旨' : '献丹交旨'}</button>
               ` : ''}
               ${canReforgePill(selItem) ? `
                 <button type="button" class="fs-btn-jade fs-btn-sm" id="btnReforgeRackPill" data-reforge-rack="${selIdx}" style="width:100%;margin-bottom:6px;">回炉续炼（保留当前转数与炉符）</button>
@@ -11157,7 +11309,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
                     </button>`;
                   }
                   if (c.kind === 'final') {
-                    return `<button type="button" class="fs-choice-btn fs-btn-gold" data-stock-deliver="${c.cid}"><span>交付长生仙丹</span><strong>献丹通关</strong></button>`;
+                    return `<button type="button" class="fs-choice-btn fs-btn-gold" data-stock-deliver="${c.cid}"><span>交付长生仙丹</span><strong>献丹交旨</strong></button>`;
                   }
                   return `<button type="button" class="fs-choice-btn ${isPrimary ? 'fs-btn-primary' : ''}" data-stock-deliver="${c.cid}">
                     <span class="fs-choice-left"><img class="fs-choice-icon" src="assets/warm-cinnabar/ui/submit-mark.svg" alt="" /><span>交付${esc(c.name)}</span></span>
@@ -11381,7 +11533,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         </button>
         <div class="fs-empty-hearth-note" id="holdRefineHint" ${!holdRefineActive && (state.uiHints?.holdUses || 0) >= 3 ? 'hidden' : ''}>${holdRefineActive ? '连催中 · 遇变即停' : '按住可连催'}</div>
         ${hasTool('yin_yang_fan') && !pill.yinYangFlipped && (pill.nature === 'warm' || pill.nature === 'cool') ? `<button type="button" class="fs-btn-sm" id="btnFlipNature">阴阳扇 · 翻药性（转${pill.nature === 'warm' ? '寒' : '热'}）</button>` : ''}
-        ${hasTool('ignite_pearl') && canUseRitual() && !pill.ritualSafe && pill.turn >= 9 && probs.available && riskExplode >= 0.3 ? '<button type="button" class="fs-btn-sm" id="btnWagerRefine">引爆珠 · 燃符赌炼</button>' : ''}
+        ${hasTool('ignite_pearl') && canUseRitual() && !pill.ritualSafe && probs.available ? '<button type="button" class="fs-btn-sm" id="btnWagerRefine">引爆珠 · 燃符赌炼</button>' : ''}
       `) : (() => {
         if (extremeBroke) {
           return `<button type="button" class="fs-broke-end-btn" id="btnBrokeEndDay">今日已无本钱起炉，请点「敲铃打烊」明日领免费草再战</button>`;
@@ -11866,7 +12018,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           : '';
         statusText = `可接：${currentBestMatch.item.turn}转${currentBestMatch.item.craftKind ? '丹器' : '成丹'}${bonusNote}`;
         ctaText = c.kind === 'final'
-          ? '献丹通关'
+          ? '献丹交旨'
           : c.kind === 'treasure'
             ? `交${currentBestMatch.item.turn}转丹换法器`
             : `交${currentBestMatch.item.turn}转丹 +${pillMarketQuote(currentBestMatch.item, c)}钱`;
@@ -12031,7 +12183,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
                 </div>
               `;
             })() : ''}
-            ${state.day < 21 && state.rack.some(isFinalQualified) ? `<button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmit" style="pointer-events:auto;">提前献丹通关</button>` : ''}
+            ${state.day < 21 && state.rack.some(isFinalQualified) ? `<button type="button" class="fs-btn-gold fs-btn-sm" id="btnEarlyFinalSubmit" style="pointer-events:auto;">提前献丹交旨</button>` : ''}
           </div>
           ${unserved.length > 0 ? `
             <div class="fs-counter-queue" id="fsCounterQueue" role="tablist" aria-label="堂外候客">
@@ -12086,7 +12238,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               ${activeGuestMatches.map(({ item, i }) => `
                 <button type="button" class="fs-choice-btn ${activeGuest.kind === 'treasure' ? 'fs-btn-gold' : 'fs-btn-primary'}" data-guest-sell-rack="${i}">
                   <span><strong>交付：${esc(item.name)}（${item.turn}转）</strong><small>药力 ${pillPotency(item)}</small></span>
-                  <strong>${activeGuest.kind === 'final' ? '献丹通关' : activeGuest.kind === 'treasure' ? '三选一法器' : `+${pillMarketQuote(item, activeGuest)} 钱`}</strong>
+                  <strong>${activeGuest.kind === 'final' ? '献丹交旨' : activeGuest.kind === 'treasure' ? '三选一法器' : `+${pillMarketQuote(item, activeGuest)} 钱`}</strong>
                 </button>
               `).join('')}
               <button type="button" class="fs-btn-jade" id="btnLetterGoForge">${state.furnace && !state.furnace.ended ? '去炉前继续 ›' : '去炉前开炼 ›'}</button>
@@ -12302,7 +12454,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           if (bestGuest) focusedGuestId = bestGuest.cid;
         } else {
           showToast(isFinalQualified(pill) && state.day < 21
-            ? '长生仙丹已可点上方「提前献丹通关」，或留待第 21 天京使验丹'
+            ? '长生仙丹已可点上方「提前献丹交旨」，或留待第 21 天京使验丹'
             : '今日无匹配此丹的来客，可直接点「回炉续炼」或留待次日');
         }
         render();
@@ -12363,7 +12515,8 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         const metaLockedTools = TOOL_DEFS.filter(t => !discoveredSet.has(t.id) && !isToolUnlocked(t.id));
         const undiscoveredTools = TOOL_DEFS.filter(t => !discoveredSet.has(t.id) && isToolUnlocked(t.id));
         bodyHtml = `
-          <div class="fs-subtext" style="margin-top:6px;">本局已收录 ${discoveredSet.size} / ${TOOL_DEFS.length} 件法器（携炉 ${state.equipped.length}/${state.slots} 槽 · 前堂 ${counter.length}/${getCounterToolSlots(state)} 槽 · 备匣 ${reserve.length}/${RESERVE_SLOTS} 格）</div>
+          <div class="fs-subtext" style="margin-top:6px;">本轮已收录 ${discoveredSet.size} / ${TOOL_DEFS.length} 件法器（携炉 ${state.equipped.length}/${state.slots} 槽 · 前堂 ${counter.length}/${getCounterToolSlots(state)} 槽 · 备匣 ${reserve.length}/${RESERVE_SLOTS} 格）</div>
+          <div class="fs-subtext" style="margin-top:4px;opacity:0.9;">通用规则：① 镇炉印/返生鼎符触发的挡炸永不计入伤痕、不触发受损类法器；② 免炸冲刺期间所有防炸护盾与充能效果自动暂停、不消耗；③ 前堂加价对客商售丹生效，不含终考献丹。</div>
           ${discoveredTools.length > 0 ? `
             <div class="fs-choice-list">
               ${discoveredTools.map(t => {
@@ -12400,7 +12553,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
                     <img class="fs-tool-icon is-locked" src="${toolImagePath(t.id)}" alt="" />
                     <div class="fs-demand-meta">
                       <strong>${esc(t.name)} <em class="fs-note-seal">${esc(schoolName)}</em> <em class="fs-note-seal fs-tier-${esc(t.tier || 'common')}">${esc(tierLabel)}</em></strong>
-                      <small>解锁条件：${esc(rule?.hint || '完成局内挑战')}</small>
+                      <small>解锁条件：${esc(rule?.hint || '达成坊内历练')}</small>
                     </div>
                   </div>
                   <span class="fs-demand-right">未解锁</span>
@@ -12476,7 +12629,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
       const finalReq = getFinalRequirements(state);
       el.innerHTML = `
         <div class="fs-dock-head">
-          <h2>本局规则 · ${esc(fDef.name)}${examRank > 0 ? ` · ${examRank}阶` : ''}</h2>
+          <h2>本轮考规 · ${esc(fDef.name)}${examRank > 0 ? ` · ${examRank}阶` : ''}</h2>
           <button type="button" class="fs-btn-sm" id="btnCloseFurnaceInfo">合上 ×</button>
         </div>
         <div class="fs-receipt-box" style="margin-top:10px;text-align:left;line-height:1.6;">
@@ -12531,7 +12684,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <div class="fs-choice-list">
           <div class="fs-upgrade-group-title">一 · 丹炉与法器槽</div>
           <div class="fs-upgrade-row">
-            <div><strong class="fs-num">常驻法器槽（${state.slots}/${slotCap}）</strong><small>${slotLocked6 ? `可在「丹坊传承」中解锁第 ${nextUnlockCap} 槽扩建许可（局内售价 ${nextUnlockCostText} 文）` : '多放一件法器在炉旁生效，无需来回换装'}</small></div>
+            <div><strong class="fs-num">常驻法器槽（${state.slots}/${slotCap}）</strong><small>${slotLocked6 ? `可在「丹坊传承」中解锁第 ${nextUnlockCap} 槽扩建许可（坊内扩建价 ${nextUnlockCostText} 文）` : '多放一件法器在炉旁生效，无需来回换装'}</small></div>
             <button type="button" class="fs-upgrade-btn fs-num ${slotCost !== null && state.coins >= slotCost ? 'fs-btn-gold' : ''}" data-up="slot" ${slotCost === null || state.coins < slotCost ? 'disabled' : ''}>${slotCost === null ? (slotLocked6 ? `传承解锁${nextUnlockCap}槽` : `已满${slotCap}槽`) : `${slotCost} 文`}</button>
           </div>
           <div class="fs-upgrade-row">
@@ -12628,7 +12781,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           <h2>${esc(modal.title)}</h2>
           <button type="button" class="fs-btn-sm" id="btnCloseToolShop">暂不购买 ×</button>
         </div>
-        <div class="fs-subtext fs-num">${esc(modal.subtitle)} · 现钱 <strong>${state.coins}</strong> 文${(state.toolsBoughtCount || 0) > 0 ? ` · 本局已购 ${state.toolsBoughtCount} 件` : ''}</div>
+        <div class="fs-subtext fs-num">${esc(modal.subtitle)} · 现钱 <strong>${state.coins}</strong> 文${(state.toolsBoughtCount || 0) > 0 ? ` · 本轮已购 ${state.toolsBoughtCount} 件` : ''}</div>
         ${renderModalEquippedStripHtml({ allowPawn: true })}
         ${tradablePills.length > 0 ? `
           <div class="fs-shop-trade-bar">
@@ -12718,7 +12871,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
           })()}
         </div>
         <div class="fs-shop-foot">
-          ${canReroll ? `<button type="button" class="fs-btn-sm" id="btnRerollToolShop" ${rerollCost > 0 && state.coins < rerollCost ? 'disabled' : ''}>${rerollCost === 0 ? (hasGuestLedgerFreeReroll() ? '重随货单（招客簿今日免费）' : '重随货单（本局首次免费）') : `重随货单（${rerollCost} 文）`}</button>` : '<span class="fs-subtext">在「丹坊传承」解锁行商重随</span>'}
+          ${canReroll ? `<button type="button" class="fs-btn-sm" id="btnRerollToolShop" ${rerollCost > 0 && state.coins < rerollCost ? 'disabled' : ''}>${rerollCost === 0 ? (hasGuestLedgerFreeReroll() ? '换一批货（招客簿今日免费）' : '换一批货（本轮首次免费）') : `换一批货（${rerollCost} 文）`}</button>` : '<span class="fs-subtext">在「丹坊传承」解锁行商换货</span>'}
         </div>
       `;
       document.getElementById('btnCloseToolShop')?.addEventListener('click', closeModal);
@@ -12783,13 +12936,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
     if (modal.type === 'legacy') {
       const meta = loadMetaState();
-      const groups = ['进阶机制解锁', '开局遗产', '保底底蕴'];
+      const groups = ['丹坊进阶', '祖传家底', '炉火底蕴'];
       el.innerHTML = `
         <div class="fs-dock-head">
           <h2 class="fs-num">丹坊传承 · 传承点 ${meta.legacyPoints}</h2>
           <button type="button" class="fs-btn-sm" id="btnCloseLegacy">合上 ×</button>
         </div>
-        <div class="fs-subtext fs-num" style="margin-top:4px;">已历 ${meta.runsCompleted} 局 · 累计获得 ${meta.totalEarned} 传承点（开局遗产于新局生效，机制与底蕴即刻生效）</div>
+        <div class="fs-subtext fs-num" style="margin-top:4px;">已历 ${meta.runsCompleted} 轮 · 累计获得 ${meta.totalEarned} 传承点（祖传家底于新轮生效，进阶与底蕴即刻生效）</div>
         <div class="fs-choice-list">
           ${groups.map(groupName => {
             const items = META_UPGRADE_DEFS.filter(d => d.group === groupName);
@@ -12937,13 +13090,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (modal.type === 'confirm-early-final') {
       const item = state.rack[modal.pillIdx] || state.rack.find(isFinalQualified);
       el.innerHTML = `
-        <h2>确认提前献丹通关？</h2>
+        <h2>确认提前献丹交旨？</h2>
         <div class="fs-receipt-box">
           ${item ? `<div>已选中：<strong>${esc(item.name)}（${item.turn}转 · 药力 ${pillPotency(item)}）</strong></div>` : ''}
-          <div>交出此丹即刻通关，也可留场继续经营至第 21 天。</div>
+          <div>交出此丹即刻完考交旨，也可留坊继续经营至第 21 天。</div>
         </div>
         <div class="fs-choice-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" class="fs-btn-gold" id="btnConfirmEarlyFinal">确认提前通关</button>
+          <button type="button" class="fs-btn-gold" id="btnConfirmEarlyFinal">确认提前交旨</button>
           <button type="button" id="btnCancelEarlyFinal">留场继续经营</button>
         </div>
       `;
@@ -12968,7 +13121,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         ` : ''}
         <div class="fs-choice-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           ${modal.missingDay1Gift ? '<button type="button" class="fs-btn-gold" id="btnClaimDay1FromConfirm" style="grid-column:1 / -1;">免费领赠宝法器（三选一）</button>' : ''}
-          ${canEarlyFinal ? '<button type="button" class="fs-btn-gold" id="btnEarlyFinalSubmit" style="grid-column:1 / -1;">提前献丹通关</button>' : ''}
+          ${canEarlyFinal ? '<button type="button" class="fs-btn-gold" id="btnEarlyFinalSubmit" style="grid-column:1 / -1;">提前献丹交旨</button>' : ''}
           <button type="button" class="fs-btn-primary" id="btnCancelEndDay">返回继续营业</button>
           <button type="button" id="btnConfirmEndDay">${modal.missingDay1Gift ? '先打烊，明日再看' : '确认打烊'}</button>
         </div>
@@ -13043,7 +13196,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
             if (isFinalLocked) {
               return `
                 <button type="button" class="fs-choice-btn is-locked-final" disabled aria-disabled="true">
-                  <span><strong>${esc(item.name)}（${item.turn}转 · 长生仙丹）</strong><small>药力 ${pillPotency(item)} · 通关所需，已锁定防误卖</small></span>
+                  <span><strong>${esc(item.name)}（${item.turn}转 · 长生仙丹）</strong><small>药力 ${pillPotency(item)} · 终考所需，已护持防误卖</small></span>
                   <strong>已锁定</strong>
                 </button>
               `;
@@ -13055,7 +13208,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
               </button>
             `;
           }).join('')}
-          ${canEarlyFinal ? '<button type="button" class="fs-choice-btn fs-btn-gold" id="btnEarlyFinalFromRent"><span><strong>直接献出长生仙丹通关</strong></span><strong>提前通关</strong></button>' : ''}
+          ${canEarlyFinal ? '<button type="button" class="fs-choice-btn fs-btn-gold" id="btnEarlyFinalFromRent"><span><strong>直接献出长生仙丹交旨</strong></span><strong>提前交旨</strong></button>' : ''}
           <button type="button" class="fs-choice-btn" id="btnForceEndDay"><span>${(state.misses || 0) >= 1 ? '暂不急售 · 再欠铺租将直接关张' : '暂不急售 · 记欠租并打烊（差额记账，再欠一次将封灶关张）'}</span><span></span></button>
           <button type="button" class="fs-choice-btn" id="btnCancelRent"><span>返回继续炼丹</span><span></span></button>
         </div>
@@ -13086,7 +13239,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
     if (modal.type === 'confirm-reset') {
       el.innerHTML = `
         <h2>确认重开新局？</h2>
-        <div class="fs-subtext">清空当前第 ${state.day} 天进度，重新开局。</div>
+        <div class="fs-subtext">清空当前第 ${state.day} 天进度，重开丹坊。</div>
         <label class="fs-subtext" style="display:flex;align-items:center;gap:6px;margin:8px 0 12px;cursor:pointer;">
           <input type="checkbox" id="chkResetSkipTut" />
           <span>跳过开场与首日引导</span>
@@ -13220,10 +13373,10 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
         <div class="fs-receipt-box fs-num">
           存活 <strong>第 ${state.day}/21 天</strong> · 最高转数 <strong>${maxTurn} 转</strong> · 累计售丹 <strong>${state.stats.sold} 枚</strong>
           <br>常驻法器 <strong>${state.equipped.length}/${state.slots} 件</strong> · 最终名望 <strong>${state.rep}/10</strong> · 结余铜钱 <strong>${state.coins} 文</strong>
-          <br>本局获得传承点 <strong>+${legacyInfo.earned}</strong>${runRank > 0 ? `（${runRank}阶 +${runRank * 10}%）` : ''} · 当前总传承点 <strong>${legacyInfo.total}</strong>
+          <br>本轮获得传承点 <strong>+${legacyInfo.earned}</strong>${runRank > 0 ? `（${runRank}阶 +${runRank * 10}%）` : ''} · 当前总传承点 <strong>${legacyInfo.total}</strong>
         </div>
         ${unlockedRankNow !== null ? `<div class="fs-furnace-unlock-banner fs-rank-unlock-banner">进阶解锁：已开启 <strong>${unlockedRankNow} 阶考级</strong>（${esc(getExamRankDef(unlockedRankNow).name)}）</div>` : ''}
-        ${unlockedNames.length > 0 ? `<div class="fs-furnace-unlock-banner">解锁新丹炉：<strong>${esc(unlockedNames.join('、'))}</strong> · 下局开炉可选用</div>` : ''}
+        ${unlockedNames.length > 0 ? `<div class="fs-furnace-unlock-banner">解锁新丹炉：<strong>${esc(unlockedNames.join('、'))}</strong> · 下轮开坊可选用</div>` : ''}
         ${state.equipped.length > 0 ? `<p class="fs-subtext">携炉法器：${state.equipped.map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、')}${getReserveTools().length > 0 ? ` · 备匣：${getReserveTools().map(id => TOOL_DEFS.find(t => t.id === id)?.name || id).join('、')}` : ''}</p>` : ''}
         ${epilogues.length > 0 ? `
           <div class="fs-epilogue-list" style="text-align:left;margin-top:10px;">
@@ -13852,7 +14005,7 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
                     <span class="spot-furnace-meta">
                       <em class="fs-note-seal">${esc(f.tag)}</em>
                       ${maxRank > 0 ? `<em class="spot-furnace-rank fs-num">最高 ${maxRank} 阶</em>` : ''}
-                      ${wins > 0 ? `<em class="spot-furnace-win fs-num">通关 ${wins}</em>` : ''}
+                      ${wins > 0 ? `<em class="spot-furnace-win fs-num">完考 ${wins}</em>` : ''}
                       ${selected ? '<em class="spot-furnace-cur">已选用</em>' : !unlocked ? '<em class="spot-furnace-lock">未解锁</em>' : ''}
                     </span>
                   </div>
@@ -13954,13 +14107,13 @@ window.AlchemySpotCraftFrames = {"bird":[[16,32,224,191],[272,30,224,196],[535,1
 
       const renderEntryLegacyDialog = () => {
         const meta = loadMetaState();
-        const groups = ['进阶机制解锁', '开局遗产', '保底底蕴'];
+        const groups = ['丹坊进阶', '祖传家底', '炉火底蕴'];
         legacyDialog.innerHTML = `
           <header>
             <h2>丹坊传承 · ${meta.legacyPoints} 点</h2>
             <button type="button" data-close>合上 ×</button>
           </header>
-          <p class="spot-legacy-sub fs-num">已历 ${meta.runsCompleted} 局 · 累计传承点 ${meta.totalEarned}</p>
+          <p class="spot-legacy-sub fs-num">已历 ${meta.runsCompleted} 轮 · 累计传承点 ${meta.totalEarned}</p>
           <div class="spot-legacy-list">
             ${groups.map(groupName => {
               const items = META_UPGRADE_DEFS.filter(d => d.group === groupName);
